@@ -1,69 +1,304 @@
-import Image from "next/image";
+import { createClient } from '@/lib/supabase/server'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { BookOpen, FileQuestion, CheckCircle, BookMarked, ClipboardList, FlaskConical, GraduationCap, Search } from 'lucide-react'
+import Link from 'next/link'
 
-export default function Home() {
+export default async function HomePage() {
+  const supabase = await createClient()
+
+  // Fetch resource types
+  const { data: resourceTypes } = await supabase
+    .from('resource_types')
+    .select('*')
+    .eq('is_active', true)
+    .order('display_order')
+    .limit(6)
+
+  // Fetch recent resources
+  const { data: recentResources } = await supabase
+    .from('resources')
+    .select(`
+      *,
+      resource_types (name, slug),
+      subjects (name, code),
+      courses (name, code)
+    `)
+    .eq('is_published', true)
+    .eq('status', 'approved')
+    .order('created_at', { ascending: false })
+    .limit(6)
+
+  // Fetch courses
+  const { data: courses } = await supabase
+    .from('courses')
+    .select('*, universities(name)')
+    .eq('is_active', true)
+    .order('display_order')
+    .limit(3)
+
+  const iconMap: Record<string, any> = {
+    BookOpen,
+    FileQuestion,
+    CheckCircle,
+    BookMarked,
+    ClipboardList,
+    FlaskConical,
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="min-h-screen">
+      {/* Hero Section */}
+      <section className="relative bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
+        <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]" />
+        <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <div className="mb-6 flex justify-center">
+              <GraduationCap className="h-16 w-16" />
+            </div>
+            <h1 className="mb-6 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+              Excel in Your Academics
+            </h1>
+            <p className="mx-auto mb-8 max-w-2xl text-xl text-blue-100">
+              Access quality notes, previous year questions, solved papers, and all the resources you need for AKTU courses
+            </p>
+            
+            {/* Search Bar */}
+            <div className="mx-auto max-w-2xl">
+              <div className="flex gap-2">
+                <div className="relative flex-1">
+                  <Search className="absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400" />
+                  <input
+                    type="text"
+                    placeholder="Search for notes, subjects, courses..."
+                    className="w-full rounded-lg border-0 py-3 pl-10 pr-4 text-gray-900 placeholder-gray-500 shadow-sm focus:ring-2 focus:ring-white"
+                  />
+                </div>
+                <Button size="lg" variant="secondary">
+                  Search
+                </Button>
+              </div>
+            </div>
+
+            <div className="mt-8 flex flex-wrap justify-center gap-4">
+              <Button size="lg" asChild>
+                <Link href="/notes">Browse Notes</Link>
+              </Button>
+              <Button size="lg" variant="outline" className="bg-white/10 text-white hover:bg-white/20" asChild>
+                <Link href="/pyqs">View PYQs</Link>
+              </Button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Resource Types */}
+      <section className="py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-12 text-center">
+            <h2 className="text-3xl font-bold text-gray-900">Explore Resources</h2>
+            <p className="mt-4 text-lg text-gray-600">
+              Everything you need to succeed in your studies
+            </p>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {resourceTypes?.map((type) => {
+              const Icon = iconMap[type.icon || 'BookOpen'] || BookOpen
+              return (
+                <Link href={`/${type.slug}`} key={type.id}>
+                  <Card className="h-full transition-all hover:shadow-lg hover:scale-[1.02]">
+                    <CardHeader>
+                      <div className="mb-4 inline-flex rounded-lg bg-blue-100 p-3 text-blue-600">
+                        <Icon className="h-6 w-6" />
+                      </div>
+                      <CardTitle>{type.name}</CardTitle>
+                      <CardDescription>{type.description}</CardDescription>
+                    </CardHeader>
+                  </Card>
+                </Link>
+              )
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Courses */}
+      <section className="bg-gray-50 py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-12 text-center">
+            <h2 className="text-3xl font-bold text-gray-900">Popular Courses</h2>
+            <p className="mt-4 text-lg text-gray-600">
+              Select your course to access study materials
+            </p>
+          </div>
+
+          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {courses?.map((course) => (
+              <Link href={`/courses/${course.code?.toLowerCase()}`} key={course.id}>
+                <Card className="h-full transition-all hover:shadow-lg hover:scale-[1.02]">
+                  <CardHeader>
+                    <CardTitle className="text-xl">{course.code}</CardTitle>
+                    <CardDescription>
+                      <div className="text-base font-medium text-gray-900">{course.name}</div>
+                      <div className="mt-1 text-sm">{(course.universities as any)?.name}</div>
+                      <div className="mt-2 text-sm">{course.duration_years} years</div>
+                    </CardDescription>
+                  </CardHeader>
+                </Card>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Recent Resources */}
+      {recentResources && recentResources.length > 0 && (
+        <section className="py-16">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+            <div className="mb-12 text-center">
+              <h2 className="text-3xl font-bold text-gray-900">Recently Added</h2>
+              <p className="mt-4 text-lg text-gray-600">
+                Latest study materials uploaded by our team
+              </p>
+            </div>
+
+            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {recentResources.map((resource) => (
+                <Card key={resource.id} className="transition-all hover:shadow-lg">
+                  <CardHeader>
+                    <div className="mb-2">
+                      <span className="inline-flex items-center rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-medium text-blue-800">
+                        {(resource.resource_types as any)?.name}
+                      </span>
+                    </div>
+                    <CardTitle className="line-clamp-2 text-lg">{resource.title}</CardTitle>
+                    <CardDescription>
+                      <div className="text-sm">
+                        {(resource.subjects as any)?.name} ({(resource.subjects as any)?.code})
+                      </div>
+                      <div className="mt-1 text-xs text-gray-500">
+                        {(resource.courses as any)?.name}
+                      </div>
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Button variant="outline" size="sm" className="w-full" asChild>
+                      <Link href={`/resources/${resource.id}`}>View Resource</Link>
+                    </Button>
+                  </CardContent>
+                </Card>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Features */}
+      <section className="bg-blue-50 py-16">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="mb-12 text-center">
+            <h2 className="text-3xl font-bold text-gray-900">Why Choose CampusDesk?</h2>
+          </div>
+
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-white">
+                <BookOpen className="h-8 w-8" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold">Quality Content</h3>
+              <p className="text-sm text-gray-600">Curated study materials from reliable sources</p>
+            </div>
+
+            <div className="text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-600 text-white">
+                <CheckCircle className="h-8 w-8" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold">Verified Resources</h3>
+              <p className="text-sm text-gray-600">All content reviewed and approved by experts</p>
+            </div>
+
+            <div className="text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-purple-600 text-white">
+                <FileQuestion className="h-8 w-8" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold">PYQ Collection</h3>
+              <p className="text-sm text-gray-600">Comprehensive previous year question papers</p>
+            </div>
+
+            <div className="text-center">
+              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange-600 text-white">
+                <GraduationCap className="h-8 w-8" />
+              </div>
+              <h3 className="mb-2 text-lg font-semibold">Free Access</h3>
+              <p className="text-sm text-gray-600">All resources available at no cost</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="bg-gradient-to-r from-blue-600 to-indigo-700 py-16 text-white">
+        <div className="mx-auto max-w-7xl px-4 text-center sm:px-6 lg:px-8">
+          <h2 className="mb-4 text-3xl font-bold">Ready to Excel?</h2>
+          <p className="mb-8 text-xl text-blue-100">
+            Join thousands of students using CampusDesk for their studies
           </p>
+          <div className="flex flex-wrap justify-center gap-4">
+            <Button size="lg" variant="secondary" asChild>
+              <Link href="/sign-up">Create Account</Link>
+            </Button>
+            <Button size="lg" variant="outline" className="bg-white/10 text-white hover:bg-white/20" asChild>
+              <Link href="/about">Learn More</Link>
+            </Button>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+      </section>
+
+      {/* Footer */}
+      <footer className="bg-gray-900 py-12 text-gray-400">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <h3 className="mb-4 text-lg font-semibold text-white">CampusDesk</h3>
+              <p className="text-sm">Your complete academic resource hub for AKTU students.</p>
+            </div>
+
+            <div>
+              <h4 className="mb-4 font-semibold text-white">Resources</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/notes" className="hover:text-white">Notes</Link></li>
+                <li><Link href="/pyqs" className="hover:text-white">PYQs</Link></li>
+                <li><Link href="/solved-papers" className="hover:text-white">Solved Papers</Link></li>
+                <li><Link href="/syllabus" className="hover:text-white">Syllabus</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="mb-4 font-semibold text-white">Company</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/about" className="hover:text-white">About Us</Link></li>
+                <li><Link href="/contact" className="hover:text-white">Contact</Link></li>
+                <li><Link href="/privacy" className="hover:text-white">Privacy Policy</Link></li>
+                <li><Link href="/terms" className="hover:text-white">Terms of Service</Link></li>
+              </ul>
+            </div>
+
+            <div>
+              <h4 className="mb-4 font-semibold text-white">Account</h4>
+              <ul className="space-y-2 text-sm">
+                <li><Link href="/sign-in" className="hover:text-white">Sign In</Link></li>
+                <li><Link href="/sign-up" className="hover:text-white">Sign Up</Link></li>
+                <li><Link href="/student" className="hover:text-white">Dashboard</Link></li>
+              </ul>
+            </div>
+          </div>
+
+          <div className="mt-12 border-t border-gray-800 pt-8 text-center text-sm">
+            <p>&copy; {new Date().getFullYear()} CampusDesk. All rights reserved.</p>
+          </div>
         </div>
-      </main>
+      </footer>
     </div>
-  );
+  )
 }
