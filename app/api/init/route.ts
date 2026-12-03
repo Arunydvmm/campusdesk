@@ -7,76 +7,116 @@ export async function GET() {
   const email    = process.env.SUPER_ADMIN_EMAIL    || 'superadmin@campusdesk.com'
   const password = process.env.SUPER_ADMIN_PASSWORD || 'SuperAdmin@123456'
   const name     = process.env.SUPER_ADMIN_NAME     || 'Super Administrator'
-  const userId   = '00bde98f-168b-4a52-b040-f8764d161164' // known user ID from diagnostics
+  const knownId  = '00bde98f-168b-4a52-b040-f8764d161164'
 
   if (!url || !key) {
     return NextResponse.json({ error: 'Missing SUPABASE env vars' }, { status: 500 })
   }
 
-  // Use service role with explicit headers
-  const supabase = createClient(url, key, {
-    auth: { autoRefreshToken: false, persistSession: false },
-    db: { schema: 'public' },
-    global: { headers: { Authorization: `Bearer ${key}`, apikey: key } }
-  })
-
   const steps: string[] = []
 
+  // Service client - bypasses RLS when properly configured
+  const sb = createClient(url, key, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: { headers: { apikey: key, Authorization: `Bearer ${key}` } }
+  })
+
   try {
-    // Update password just in case
-    const { error: pwErr } = await supabase.auth.admin.updateUserById(userId, {
+    // 1. Ensure password is correct
+    const { error: pwErr } = await sb.auth.admin.updateUserById(knownId, {
       password, email_confirm: true
     })
-    steps.push(pwErr ? '❌ password update: ' + pwErr.message : '✅ password updated')
+    steps.push(pwErr ? '❌ password: ' + pwErr.message : '✅ password ok')
 
-    // Try inserting profile using service_role key - should bypass RLS
-    // Use raw SQL via RPC if available, otherwise try the REST API
-    let profileOk = false
+    // 2. Try SQL directly via postgres REST endpoint
+    // Supabase exposes a /rest/v1/rpc endpoint we can use
+    // But better: use the pg connection via supabase-js admin
+    
+    // Try upsert with explicit schema
+    const { error: e1 } = await sb
+      .schema('public')
+      .from('profiles')
+      .upsert({
+        id: knownId,
+        email,
+        full_name: name,
+        role: 'super_admin',
+        is_active: true,
+      }, { onConflict: 'id' }) as any
 
-    // Attempt 1: direct upsert
-    const { error: e1 } = await supabase.from('profiles').upsert({
-      id: userId, email, full_name: name,
-      role: 'super_admin', is_active: true
-    }, { onConflict: 'id' }) as any
-    if (!e1) { profileOk = true; steps.push('✅ profile upsert OK') }
-    else steps.push('⚠️ upsert failed: ' + e1.message)
+    if (!e1) {
+      steps.push('✅ profile created via schema upsert')
+    } else {
+      steps.push('⚠️ schema upsert: ' + e1.message)
 
-    if (!profileOk) {
-      // Attempt 2: SQL via postgres function
-      const { error: e2 } = await supabase.rpc('exec_sql', {
-        query: `INSERT INTO profiles (id,email,full_name,role,is_active,created_at,updated_at) VALUES ('${userId}','${email}','${name}','super_admin',true,NOW(),NOW()) ON CONFLICT(id) DO UPDATE SET role='super_admin',is_active=true,updated_at=NOW()`
-      }) as any
-      if (!e2) { profileOk = true; steps.push('✅ SQL insert OK') }
-      else steps.push('⚠️ SQL insert failed: ' + e2.message)
-    }
-
-    if (!profileOk) {
-      // Attempt 3: auth.admin.updateUserById with metadata then check auth.users
-      // The profile might need to be created differently - let's check if profiles
-      // table has a trigger that creates it from auth.users
-      steps.push('❌ All insert attempts failed - RLS is blocking service role')
-      steps.push('ACTION REQUIRED: Run this SQL in Supabase SQL Editor:')
-      steps.push(`INSERT INTO profiles (id,email,full_name,role,is_active,created_at,updated_at) VALUES ('${userId}','${email}','${name}','super_admin',true,NOW(),NOW()) ON CONFLICT(id) DO UPDATE SET role='super_admin',is_active=true;`)
-
-      return NextResponse.json({
-        partialSuccess: true,
-        authUserExists: true,
-        profileMissing: true,
-        userId,
-        steps,
-        manualFix: `Run this ONE LINE in Supabase SQL Editor to fix:\n\nINSERT INTO profiles (id,email,full_name,role,is_active,created_at,updated_at) VALUES ('${userId}','${email}','${name}','super_admin',true,NOW(),NOW()) ON CONFLICT(id) DO UPDATE SET role='super_admin',is_active=true;`
+      // Try raw SQL via Supabase postgres API
+      const pgUrl = url.replace('https://', 'https://').replace('.supabase.co', '.supabase.co') + '/rest/v1/profiles'
+      const r = await fetch(pgUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': key,
+          'Authorization': `Bearer ${key}`,
+          'Prefer': 'resolution=merge-duplicates',
+        },
+        body: JSON.stringify({
+          id: knownId,
+          email,
+          full_name: name,
+          role: 'super_admin',
+          is_active: true,
+        })
       })
+      const rText = await r.text()
+      steps.push(r.ok ? '✅ REST insert ok' : '❌ REST insert: ' + r.status + ' ' + rText)
+
+      if (!r.ok) {
+        // Last resort: provide exact curl command
+        return NextResponse.json({
+          error: 'Cannot insert profile automatically due to RLS',
+          steps,
+          MANUAL_FIX: {
+            instruction: 'Go to Supabase → Authentication → Users → find user 00bde98f → then go to Table Editor → profiles → Insert row',
+            id: knownId,
+            email,
+            full_name: name,
+            role: 'super_admin',
+            is_active: true,
+            OR_run_this_SQL: `INSERT INTO profiles (id,email,full_name,role,is_active) SELECT '${knownId}','${email}','${name}','super_admin',true WHERE NOT EXISTS (SELECT 1 FROM profiles WHERE id='${knownId}');`
+          }
+        }, { status: 500 })
+      }
     }
 
-    // Verify sign-in now works
-    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
-    const anonClient = createClient(url, anonKey)
-    const { data: signIn, error: signInErr } = await anonClient.auth.signInWithPassword({ email, password })
-    await anonClient.auth.signOut()
+    // 3. Verify profile exists
+    const { data: verify, error: vErr } = await sb
+      .from('profiles')
+      .select('id, email, role, is_active')
+      .eq('id', knownId)
+      .single() as any
 
+    steps.push('verify: ' + (vErr ? vErr.message : JSON.stringify(verify)))
+
+    if (!verify) {
+      return NextResponse.json({
+        error: 'Profile still not found after insert attempt',
+        steps,
+        MANUAL_SQL: `INSERT INTO profiles (id,email,full_name,role,is_active) VALUES ('${knownId}','${email}','${name}','super_admin',true) ON CONFLICT(id) DO UPDATE SET role='super_admin',is_active=true;`
+      }, { status: 500 })
+    }
+
+    // 4. Test sign in
+    const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || ''
+    const anon = createClient(url, anonKey)
+    const { error: signInErr } = await anon.auth.signInWithPassword({ email, password })
+    await anon.auth.signOut()
     steps.push(signInErr ? '❌ sign-in: ' + signInErr.message : '✅ sign-in PASSED')
 
-    return NextResponse.json({ success: true, steps, email, loginUrl: '/superadmin-login' })
+    return NextResponse.json({
+      success: true,
+      message: '🎉 Done! Go to /superadmin-login',
+      email, steps, profile: verify
+    })
 
   } catch (e: any) {
     return NextResponse.json({ error: e.message, steps }, { status: 500 })
