@@ -30,7 +30,7 @@ export default async function SuperAdminDashboard() {
   try {
     const [r, p, s, a, q] = await Promise.all([
       service.from('resources').select('*', { count: 'exact', head: true }),
-      service.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+      service.from('approvals').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
       service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
       service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'admin'),
       service.from('queries').select('*', { count: 'exact', head: true }).eq('status', 'open'),

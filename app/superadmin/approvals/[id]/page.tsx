@@ -14,22 +14,32 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
   let approval: any = null
   try {
     const service = createServiceClient()
-    const { data } = await service
+
+    // Get approval record
+    const { data: approvalData } = await service
       .from('approvals')
-      .select(`
-        *,
-        resources(id, title, description, file_url, file_size, year, tags,
-          subjects(name, code),
-          resource_types(name),
-          universities(name),
-          courses(name, code),
-          semesters(name, semester_number)
-        ),
-        profiles!approvals_requested_by_fkey(full_name, email)
-      `)
+      .select('*')
       .eq('id', id)
       .single() as any
-    approval = data
+
+    if (!approvalData) { approval = null }
+    else {
+      // Get resource
+      const { data: resource } = await service
+        .from('resources')
+        .select('id, title, description, file_url, file_size, year, tags, subjects(name, code), resource_types(name), universities(name), courses(name, code), semesters(name, semester_number)')
+        .eq('id', approvalData.entity_id)
+        .single() as any
+
+      // Get submitter
+      const { data: submitter } = await service
+        .from('profiles')
+        .select('full_name, email')
+        .eq('id', approvalData.requested_by)
+        .single() as any
+
+      approval = { ...approvalData, resources: resource, profiles: submitter }
+    }
   } catch {}
 
   if (!approval) {

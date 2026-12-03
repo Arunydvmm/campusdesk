@@ -1,149 +1,97 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@/components/ui/select';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-
-
-// Force dynamic rendering
+'use client'
 export const dynamic = 'force-dynamic'
 
-async function getResources() {
-  const supabase = await createServerSupabaseClient();
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import Link from 'next/link'
 
-  const { data, error } = await supabase
-    .from('resources')
-    .select(`
-      id,
-      title,
-      resource_type:resource_types(name),
-      subject:subjects(name, code)
-    `)
-    .eq('status', 'published')
-    .order('created_at', { ascending: false })
-    .limit(100);
+export default function NewQueryPage() {
+  const router = useRouter()
+  const [loading, setLoading] = useState(false)
+  const [error, setError]     = useState('')
+  const [success, setSuccess] = useState('')
 
-  if (error) {
-    console.error('Error fetching resources:', error);
-    return [];
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setLoading(true); setError(''); setSuccess('')
+
+    const fd = new FormData(e.currentTarget)
+    try {
+      const res = await fetch('/api/queries', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title:       fd.get('title'),
+          description: fd.get('description'),
+          category:    fd.get('category'),
+          priority:    fd.get('priority'),
+          resource_id: fd.get('resource_id') || null,
+        }),
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error || 'Failed to submit query'); return }
+      setSuccess('✅ Query submitted! We will get back to you soon.')
+      setTimeout(() => router.push('/student/queries'), 2000)
+    } catch (err: any) {
+      setError(err.message || 'Failed to submit')
+    } finally { setLoading(false) }
   }
 
-  return data || [];
-}
-
-export default async function NewQueryPage() {
-  const resources = await getResources();
+  const inp: any = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff' }
+  const lbl: any = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <Button asChild variant="outline" size="sm" className="mb-4">
-          <Link href="/student/queries">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Queries
-          </Link>
-        </Button>
-        <h1 className="text-3xl font-bold mb-2">Submit a Query</h1>
-        <p className="text-muted-foreground">
-          Ask a question or report an issue
-        </p>
+    <div style={{ padding: '32px 24px', maxWidth: 700, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <Link href="/student/queries" style={{ color: '#059669', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← My Queries</Link>
+      <div style={{ margin: '20px 0 28px' }}>
+        <h1 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: 0 }}>💬 Submit a Query</h1>
+        <p style={{ color: '#64748b', marginTop: 4 }}>Ask a question or report an issue to our team</p>
       </div>
 
-      <Card className="p-6 max-w-3xl">
-        <form action="/api/queries" method="POST" className="space-y-6">
-          {/* Title */}
-          <div>
-            <Label htmlFor="title">Query Title *</Label>
-            <Input
-              id="title"
-              name="title"
-              required
-              placeholder="Brief description of your query"
-            />
-          </div>
+      {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', marginBottom: 20, color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
+      {success && <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '12px 16px', marginBottom: 20, color: '#16a34a', fontSize: 14 }}>{success}</div>}
 
-          {/* Category */}
-          <div>
-            <Label htmlFor="category">Category *</Label>
-            <Select id="category" name="category" required>
-              <option value="">Select a category</option>
-              <option value="resource_issue">Resource Issue</option>
-              <option value="technical_support">Technical Support</option>
-              <option value="content_request">Content Request</option>
-              <option value="account_issue">Account Issue</option>
-              <option value="general_inquiry">General Inquiry</option>
-              <option value="feedback">Feedback</option>
-            </Select>
-          </div>
+      <form onSubmit={handleSubmit} style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', display: 'flex', flexDirection: 'column', gap: 20 }}>
+        <div>
+          <label style={lbl}>Title *</label>
+          <input name="title" required placeholder="Brief description of your query" style={inp} disabled={loading} />
+        </div>
 
-          {/* Priority */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
           <div>
-            <Label htmlFor="priority">Priority *</Label>
-            <Select id="priority" name="priority" required defaultValue="medium">
-              <option value="low">Low - General question</option>
-              <option value="medium">Medium - Standard issue</option>
-              <option value="high">High - Urgent issue</option>
-            </Select>
+            <label style={lbl}>Category *</label>
+            <select name="category" required style={{ ...inp, cursor: 'pointer' }} disabled={loading}>
+              <option value="">Select…</option>
+              <option value="general">General Inquiry</option>
+              <option value="technical">Technical Support</option>
+              <option value="content">Content Request</option>
+              <option value="access">Access Issue</option>
+            </select>
           </div>
-
-          {/* Related Resource */}
           <div>
-            <Label htmlFor="resource_id">Related Resource (Optional)</Label>
-            <Select id="resource_id" name="resource_id">
-              <option value="">None - General query</option>
-              {resources.map((resource) => (
-                <option key={resource.id} value={resource.id}>
-                  {resource.title} - {resource.subject?.name || 'No subject'}
-                </option>
-              ))}
-            </Select>
-            <p className="text-sm text-muted-foreground mt-1">
-              Select a resource if your query is related to a specific document
-            </p>
+            <label style={lbl}>Priority *</label>
+            <select name="priority" defaultValue="low" style={{ ...inp, cursor: 'pointer' }} disabled={loading}>
+              <option value="low">Low — General question</option>
+              <option value="medium">Medium — Standard issue</option>
+              <option value="high">High — Urgent issue</option>
+            </select>
           </div>
+        </div>
 
-          {/* Description */}
-          <div>
-            <Label htmlFor="description">Description *</Label>
-            <Textarea
-              id="description"
-              name="description"
-              required
-              rows={8}
-              placeholder="Provide detailed information about your query. Include any relevant details, error messages, or steps to reproduce if applicable."
-            />
-            <p className="text-sm text-muted-foreground mt-1">
-              The more details you provide, the faster we can help you
-            </p>
-          </div>
+        <div>
+          <label style={lbl}>Description *</label>
+          <textarea name="description" required rows={6} placeholder="Provide detailed information about your query…" style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
+        </div>
 
-          {/* Contact Email */}
-          <div>
-            <Label htmlFor="contact_email">Contact Email (Optional)</Label>
-            <Input
-              id="contact_email"
-              name="contact_email"
-              type="email"
-              placeholder="Alternative email for responses"
-            />
-            <p className="text-sm text-muted-foreground mt-1">
-              We'll use your account email by default
-            </p>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-4">
-            <Button type="submit">Submit Query</Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/student/queries">Cancel</Link>
-            </Button>
-          </div>
-        </form>
-      </Card>
+        <div style={{ display: 'flex', gap: 12 }}>
+          <button type="submit" disabled={loading} style={{ flex: 1, padding: '12px', background: 'linear-gradient(135deg,#059669,#10b981)', color: '#fff', fontWeight: 700, fontSize: 15, border: 'none', borderRadius: 10, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
+            {loading ? '⏳ Submitting…' : '💬 Submit Query'}
+          </button>
+          <button type="button" onClick={() => router.back()} style={{ padding: '12px 20px', background: '#f1f5f9', color: '#374151', fontWeight: 600, fontSize: 15, border: 'none', borderRadius: 10, cursor: 'pointer' }}>
+            Cancel
+          </button>
+        </div>
+      </form>
     </div>
-  );
+  )
 }

@@ -13,13 +13,44 @@ export default async function ApprovalsPage() {
   let approvals: any[] = []
   try {
     const service = createServiceClient()
-    const { data } = await service
+
+    // First get all pending approvals
+    const { data: approvalsRaw, error: appErr } = await service
       .from('approvals')
-      .select('*, resources(id, title, subjects(name), resource_types(name)), profiles!approvals_requested_by_fkey(full_name, email)')
+      .select('*')
       .eq('status', 'pending')
       .order('created_at', { ascending: false }) as any
-    approvals = data || []
-  } catch {}
+
+    if (appErr) throw appErr
+    const rawList = approvalsRaw || []
+
+    // Then fetch the related resource for each approval
+    if (rawList.length > 0) {
+      const resourceIds = rawList.map((a: any) => a.entity_id).filter(Boolean)
+      const { data: resources } = await service
+        .from('resources')
+        .select('id, title, subjects(name, code), resource_types(name), uploaded_by')
+        .in('id', resourceIds) as any
+
+      const resourceMap = Object.fromEntries((resources || []).map((r: any) => [r.id, r]))
+
+      // Fetch submitter profiles
+      const submitterIds = rawList.map((a: any) => a.requested_by).filter(Boolean)
+      const { data: submitters } = await service
+        .from('profiles')
+        .select('id, full_name, email')
+        .in('id', submitterIds) as any
+      const submitterMap = Object.fromEntries((submitters || []).map((p: any) => [p.id, p]))
+
+      approvals = rawList.map((a: any) => ({
+        ...a,
+        resource:  resourceMap[a.entity_id] || null,
+        submitter: submitterMap[a.requested_by] || null,
+      }))
+    }
+  } catch (e: any) {
+    console.error('Approvals fetch error:', e.message)
+  }
 
   const statusBadge = (s: string) => ({
     padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
@@ -50,13 +81,13 @@ export default async function ApprovalsPage() {
           {approvals.map((a, i) => (
             <div key={a.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr', gap: 16, padding: '16px 20px', borderTop: '1px solid #f1f5f9', alignItems: 'center' }}>
               <div>
-                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{(a.resources as any)?.title || 'Unknown'}</div>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{a.resource?.title || 'Unknown Resource'}</div>
                 <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
-                  {(a.resources as any)?.subjects?.name} · {(a.resources as any)?.resource_types?.name}
+                  {a.resource?.subjects?.name} {a.resource?.subjects?.name && a.resource?.resource_types?.name ? '·' : ''} {a.resource?.resource_types?.name}
                 </div>
               </div>
               <div style={{ fontSize: 13, color: '#475569' }}>
-                {(a.profiles as any)?.full_name || (a.profiles as any)?.email || 'Unknown'}
+                {a.submitter?.full_name || a.submitter?.email || 'Unknown'}
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
                 {new Date(a.created_at).toLocaleDateString('en-IN')}

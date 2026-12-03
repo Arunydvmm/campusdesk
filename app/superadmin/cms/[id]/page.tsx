@@ -1,175 +1,42 @@
-import { notFound } from 'next/navigation';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { getSession } from '@/lib/auth/session';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Textarea } from '@/components/ui/textarea';
-import { Select } from '@/components/ui/select';
-import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
-
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
-async function getCMSContent(id: string) {
-  const supabase = await createServerSupabaseClient();
+import { createServiceClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import { redirect } from 'next/navigation'
+import Link from 'next/link'
+import CMSEditForm from './CMSEditForm'
 
-  const { data, error } = await supabase
-    .from('cms_content')
-    .select('*')
-    .eq('id', id)
-    .single();
+export default async function CMSEditPage({ params }: { params: Promise<{ id: string }> }) {
+  const profile = await getUserProfile() as any
+  if (!profile || profile.role !== 'super_admin') redirect('/superadmin-login')
 
-  if (error || !data) {
-    return null;
-  }
+  const { id } = await params
 
-  return data;
-}
-
-export default async function EditCMSContentPage({
-  params,
-}: {
-  params: { id: string };
-}) {
-  const content = await getCMSContent(params.id);
+  let content: any = null
+  try {
+    const service = createServiceClient()
+    const { data } = await service.from('cms_content').select('*').eq('id', id).single() as any
+    content = data
+  } catch {}
 
   if (!content) {
-    notFound();
+    return (
+      <div style={{ padding: 40, textAlign: 'center', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>❌</div>
+        <h2 style={{ color: '#0f172a' }}>Content not found</h2>
+        <Link href="/superadmin/cms" style={{ color: '#7c3aed', fontWeight: 700, textDecoration: 'none' }}>← Back to CMS</Link>
+      </div>
+    )
   }
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <Button asChild variant="outline" size="sm" className="mb-4">
-          <Link href="/super-admin/cms">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to CMS
-          </Link>
-        </Button>
-        <h1 className="text-3xl font-bold mb-2">Edit Content</h1>
-        <p className="text-muted-foreground">
-          Update content for {content.page_type} page
-        </p>
+    <div style={{ padding: '32px 24px', maxWidth: 800, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <Link href="/superadmin/cms" style={{ color: '#7c3aed', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← CMS</Link>
+      <div style={{ margin: '20px 0 28px' }}>
+        <h1 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: 0 }}>📝 Edit Content</h1>
+        <p style={{ color: '#64748b', marginTop: 4 }}>{content.page_type} · {content.section_key}</p>
       </div>
-
-      <Card className="p-6">
-        <form action={`/api/cms/${content.id}`} method="POST" className="space-y-6">
-          {/* Page Type */}
-          <div>
-            <Label htmlFor="page_type">Page Type</Label>
-            <Select
-              id="page_type"
-              name="page_type"
-              required
-              defaultValue={content.page_type}
-            >
-              <option value="home">Home Page</option>
-              <option value="about">About Us</option>
-              <option value="contact">Contact</option>
-              <option value="faq">FAQ</option>
-              <option value="terms">Terms & Conditions</option>
-              <option value="privacy">Privacy Policy</option>
-            </Select>
-          </div>
-
-          {/* Section Key */}
-          <div>
-            <Label htmlFor="section_key">Section Key (optional)</Label>
-            <Input
-              id="section_key"
-              name="section_key"
-              placeholder="e.g., hero, features, testimonials"
-              defaultValue={content.section_key || ''}
-            />
-            <p className="text-sm text-muted-foreground mt-1">
-              Identifier for specific page sections
-            </p>
-          </div>
-
-          {/* Title */}
-          <div>
-            <Label htmlFor="title">Title</Label>
-            <Input
-              id="title"
-              name="title"
-              required
-              placeholder="Content title"
-              defaultValue={content.title}
-            />
-          </div>
-
-          {/* Content */}
-          <div>
-            <Label htmlFor="content">Content</Label>
-            <Textarea
-              id="content"
-              name="content"
-              rows={12}
-              placeholder="Enter content (supports JSON for structured data)"
-              defaultValue={
-                typeof content.content === 'string'
-                  ? content.content
-                  : JSON.stringify(content.content, null, 2)
-              }
-            />
-            <p className="text-sm text-muted-foreground mt-1">
-              For structured content, use JSON format
-            </p>
-          </div>
-
-          {/* Meta Title */}
-          <div>
-            <Label htmlFor="meta_title">Meta Title (SEO)</Label>
-            <Input
-              id="meta_title"
-              name="meta_title"
-              placeholder="SEO title for search engines"
-              defaultValue={content.meta_title || ''}
-            />
-          </div>
-
-          {/* Meta Description */}
-          <div>
-            <Label htmlFor="meta_description">Meta Description (SEO)</Label>
-            <Textarea
-              id="meta_description"
-              name="meta_description"
-              rows={3}
-              placeholder="SEO description for search engines"
-              defaultValue={content.meta_description || ''}
-            />
-          </div>
-
-          {/* Published Status */}
-          <div className="flex items-center gap-2">
-            <input
-              type="checkbox"
-              id="is_published"
-              name="is_published"
-              defaultChecked={content.is_published}
-              className="w-4 h-4"
-            />
-            <Label htmlFor="is_published" className="cursor-pointer">
-              Publish this content
-            </Label>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex gap-3 pt-4">
-            <Button type="submit">Save Changes</Button>
-            <Button type="button" variant="outline" asChild>
-              <Link href="/super-admin/cms">Cancel</Link>
-            </Button>
-            <Button type="submit" name="action" value="delete" variant="destructive">
-              Delete Content
-            </Button>
-          </div>
-        </form>
-      </Card>
+      <CMSEditForm content={content} />
     </div>
-  );
+  )
 }
