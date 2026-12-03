@@ -51,6 +51,13 @@ export async function proxy(request: NextRequest) {
 
     const path = request.nextUrl.pathname
 
+    // Never redirect if already on a login/auth page — prevents redirect loops
+    const isAuthPage = path === '/admin-login' || path === '/superadmin-login' ||
+                       path === '/sign-in' || path === '/sign-up' ||
+                       path.startsWith('/api/')
+
+    if (isAuthPage) return response
+
     // ── /admin/* ──
     if (path.startsWith('/admin')) {
       if (!user || (userRole !== 'admin' && userRole !== 'super_admin') || !isActive) {
@@ -87,5 +94,7 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon\\.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|css|js|woff2?)$|admin-login|superadmin-login|sign-in|sign-up|api/auth).*)' 
+  ],
 }
