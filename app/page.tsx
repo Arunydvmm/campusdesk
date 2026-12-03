@@ -1,28 +1,31 @@
-import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 
 export const dynamic = 'force-dynamic'
 
-export default async function HomePage() {
-  let supabase: any = null
-  let resourceTypes: any[] = []
-  let courses: any[] = []
-  let recentResources: any[] = []
-
+// Fetch data safely — never crashes
+async function getData() {
   try {
-    supabase = await createClient()
-  } catch {}
-
-  if (supabase) {
-    try { const { data } = await supabase.from('resource_types').select('*').eq('is_active', true).limit(6) as any; resourceTypes = data || [] } catch {}
-    try { const { data } = await supabase.from('courses').select('*, universities(name)').eq('is_active', true).limit(4) as any; courses = data || [] } catch {}
-    try {
-      const { data } = await supabase.from('resources').select('*, resource_types(name), subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6) as any
-      recentResources = data || []
-    } catch {}
+    const { createClient } = await import('@/lib/supabase/server')
+    const supabase = await createClient()
+    const [rt, cr, rr] = await Promise.allSettled([
+      supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
+      supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).limit(4),
+      supabase.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6),
+    ])
+    return {
+      resourceTypes: rt.status === 'fulfilled' ? (rt.value.data || []) : [],
+      courses:       cr.status === 'fulfilled' ? (cr.value.data || []) : [],
+      recent:        rr.status === 'fulfilled' ? (rr.value.data || []) : [],
+    }
+  } catch {
+    return { resourceTypes: [], courses: [], recent: [] }
   }
+}
 
-  const gradients = [
+export default async function HomePage() {
+  const { resourceTypes, courses, recent } = await getData()
+
+  const G = [
     'linear-gradient(135deg,#667eea,#764ba2)',
     'linear-gradient(135deg,#2563eb,#4f46e5)',
     'linear-gradient(135deg,#059669,#0d9488)',
@@ -32,281 +35,219 @@ export default async function HomePage() {
   ]
 
   const staticResources = [
-    { name: 'Notes', desc: 'Detailed lecture notes for every subject and unit', slug: 'notes' },
-    { name: 'Previous Year Questions', desc: 'Last 10 years exam papers with solutions', slug: 'pyqs' },
-    { name: 'Syllabus', desc: 'Complete syllabus for all AKTU programmes', slug: 'syllabus' },
-    { name: 'Solved Papers', desc: 'Fully solved previous year question papers', slug: 'solved-papers' },
-    { name: 'Lab Manuals', desc: 'Practical experiments and lab work guides', slug: 'lab-manuals' },
-    { name: 'Reference Books', desc: 'Extra reading material and reference books', slug: 'study-material' },
+    { id: '1', name: 'Notes',                    slug: 'notes',         description: 'Detailed lecture notes for every subject' },
+    { id: '2', name: 'Previous Year Questions',  slug: 'pyqs',          description: 'Last 10 years exam papers with solutions' },
+    { id: '3', name: 'Syllabus',                 slug: 'syllabus',      description: 'Complete syllabus for all AKTU programmes' },
+    { id: '4', name: 'Solved Papers',            slug: 'solved-papers', description: 'Fully solved previous year question papers' },
+    { id: '5', name: 'Lab Manuals',              slug: 'lab-manuals',   description: 'Practical experiments and lab work guides' },
+    { id: '6', name: 'Reference Books',          slug: 'study-material',description: 'Extra reading material and reference books' },
   ]
 
   const staticCourses = [
-    { code: 'BCA', name: 'Bachelor of Computer Applications', years: '3 Years' },
-    { code: 'B.Tech CSE', name: 'B.Tech Computer Science & Engineering', years: '4 Years' },
-    { code: 'B.Tech IT', name: 'B.Tech Information Technology', years: '4 Years' },
-    { code: 'MCA', name: 'Master of Computer Applications', years: '2 Years' },
+    { id: '1', code: 'BCA',        name: 'Bachelor of Computer Applications', duration_years: 3 },
+    { id: '2', code: 'B.Tech CSE', name: 'B.Tech Computer Science & Engineering', duration_years: 4 },
+    { id: '3', code: 'B.Tech IT',  name: 'B.Tech Information Technology', duration_years: 4 },
+    { id: '4', code: 'MCA',        name: 'Master of Computer Applications', duration_years: 2 },
   ]
 
-  const features = [
-    { title: 'Verified Content', desc: 'Every resource reviewed by educators before publishing. No spam, only quality study material.', emoji: '✅' },
-    { title: 'Instant Download', desc: 'Find and download PDFs in one click. No sign-up needed to browse resources.', emoji: '⚡' },
-    { title: 'All Subjects', desc: 'BCA, B.Tech CSE, B.Tech IT, MCA — every semester and subject fully covered.', emoji: '📚' },
-    { title: '10 Years PYQs', desc: 'Practice with a decade of previous year questions complete with detailed solutions.', emoji: '🎯' },
-    { title: 'Growing Community', desc: 'Join 5000+ students. Ask questions, share notes and grow together.', emoji: '👥' },
-    { title: '100% Free', desc: 'No subscriptions, no paywalls. Everything is completely free for all AKTU students.', emoji: '🎁' },
-  ]
+  const displayResources = resourceTypes.length > 0 ? resourceTypes : staticResources
+  const displayCourses   = courses.length > 0 ? courses : staticCourses
+  const emojis = ['📝','❓','📋','✅','🧪','📖']
+
+  const css = `
+    .cd-nav { position:fixed;top:0;left:0;right:0;z-index:1000;background:rgba(255,255,255,0.9);backdrop-filter:blur(20px);border-bottom:1px solid #e2e8f0; }
+    .cd-nav-inner { max-width:1200px;margin:0 auto;padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:64px; }
+    .cd-logo { display:flex;align-items:center;gap:10px;text-decoration:none; }
+    .cd-logo-icon { width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#4f46e5);display:flex;align-items:center;justify-content:center;font-size:18px; }
+    .cd-logo-text { font-size:20px;font-weight:800;background:linear-gradient(135deg,#2563eb,#4f46e5);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+    .cd-nav-links { display:flex;align-items:center;gap:28px;font-size:14px;font-weight:500; }
+    .cd-nav-link { color:#475569;text-decoration:none; }
+    .cd-btn-primary { padding:9px 20px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 2px 10px rgba(37,99,235,0.3); }
+    .cd-hero { padding:120px 24px 80px;background:linear-gradient(145deg,#eff6ff,#eef2ff,#f5f3ff);position:relative;overflow:hidden; }
+    .cd-hero-blob1 { position:absolute;top:40px;left:-40px;width:400px;height:400px;border-radius:50%;background:rgba(99,102,241,0.12);filter:blur(80px);pointer-events:none; }
+    .cd-hero-blob2 { position:absolute;top:60px;right:-60px;width:500px;height:500px;border-radius:50%;background:rgba(37,99,235,0.1);filter:blur(80px);pointer-events:none; }
+    .cd-hero-inner { position:relative;max-width:900px;margin:0 auto;text-align:center; }
+    .cd-badge { display:inline-flex;align-items:center;gap:8px;padding:6px 18px;border-radius:999px;background:rgba(37,99,235,0.1);color:#2563eb;font-size:13px;font-weight:600;margin-bottom:24px; }
+    .cd-h1 { font-size:clamp(2.2rem,6vw,4.5rem);font-weight:900;line-height:1.1;color:#0f172a;letter-spacing:-0.03em;margin-bottom:20px; }
+    .cd-grad { background:linear-gradient(135deg,#2563eb,#7c3aed);-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+    .cd-sub { font-size:19px;color:#64748b;max-width:580px;margin:0 auto 36px;line-height:1.7; }
+    .cd-search-wrap { max-width:600px;margin:0 auto 36px;display:flex;align-items:center;gap:8px;background:#fff;border-radius:16px;padding:8px;box-shadow:0 8px 32px rgba(0,0,0,0.1);border:1.5px solid #e2e8f0; }
+    .cd-search-input { flex:1;border:none;outline:none;font-size:15px;color:#374151;background:transparent;padding:8px 4px; }
+    .cd-search-btn { padding:11px 24px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-weight:700;font-size:14px;border:none;border-radius:10px;cursor:pointer;white-space:nowrap; }
+    .cd-ctas { display:flex;gap:14px;justify-content:center;flex-wrap:wrap;margin-bottom:40px; }
+    .cd-cta-main { display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-weight:700;font-size:16px;text-decoration:none;box-shadow:0 4px 20px rgba(37,99,235,0.35); }
+    .cd-cta-sec { display:inline-flex;align-items:center;gap:8px;padding:14px 32px;border-radius:14px;background:#fff;color:#1e293b;font-weight:600;font-size:16px;text-decoration:none;border:1.5px solid #e2e8f0;box-shadow:0 2px 10px rgba(0,0,0,0.07); }
+    .cd-trust { display:flex;flex-wrap:wrap;justify-content:center;gap:20px;font-size:14px;color:#64748b;font-weight:500; }
+    .cd-stats { background:linear-gradient(135deg,#2563eb,#4f46e5,#7c3aed);padding:56px 24px; }
+    .cd-stats-grid { max-width:900px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:32px;text-align:center;color:#fff; }
+    .cd-stat-icon { font-size:32px;margin-bottom:6px; }
+    .cd-stat-num { font-size:36px;font-weight:900;line-height:1; }
+    .cd-stat-label { font-size:13px;color:rgba(255,255,255,0.75);margin-top:6px;font-weight:500; }
+    .cd-section { padding:72px 24px; }
+    .cd-section-bg { padding:72px 24px;background:#f8fafc; }
+    .cd-section-inner { max-width:1200px;margin:0 auto; }
+    .cd-section-head { text-align:center;margin-bottom:48px; }
+    .cd-section-pill { display:inline-flex;align-items:center;gap:6px;padding:5px 16px;border-radius:999px;font-size:12px;font-weight:700;margin-bottom:14px; }
+    .cd-section-h2 { font-size:clamp(1.75rem,4vw,2.75rem);font-weight:900;color:#0f172a;margin:0 0 12px; }
+    .cd-section-p { font-size:17px;color:#64748b;max-width:500px;margin:0 auto; }
+    .cd-grid-3 { display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px; }
+    .cd-grid-4 { display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:20px; }
+    .cd-rcard { position:relative;background:#fff;border-radius:20px;border:1.5px solid #f1f5f9;padding:24px;text-decoration:none;display:block;color:inherit;transition:transform .28s cubic-bezier(.4,0,.2,1),box-shadow .28s ease,border-color .2s; }
+    .cd-rcard:hover { transform:translateY(-6px);box-shadow:0 20px 40px -8px rgba(0,0,0,0.12);border-color:#c7d2fe; }
+    .cd-rcard-icon { width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:18px;box-shadow:0 4px 14px rgba(0,0,0,0.14); }
+    .cd-rcard-title { font-size:17px;font-weight:800;color:#0f172a;margin-bottom:8px; }
+    .cd-rcard-desc { font-size:13px;color:#64748b;line-height:1.6;margin-bottom:14px; }
+    .cd-rcard-link { font-size:13px;font-weight:700;color:#4f46e5; }
+    .cd-ccard { background:#fff;border-radius:18px;border:1.5px solid #f1f5f9;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,0.05);transition:transform .25s ease,box-shadow .25s ease; }
+    .cd-ccard:hover { transform:translateY(-5px);box-shadow:0 16px 32px -8px rgba(0,0,0,0.12); }
+    .cd-ccard-stripe { height:5px; }
+    .cd-ccard-body { padding:22px; }
+    .cd-ccard-code { font-size:24px;font-weight:900;margin-bottom:5px;-webkit-background-clip:text;-webkit-text-fill-color:transparent; }
+    .cd-ccard-name { font-size:13px;font-weight:700;color:#1e293b;margin-bottom:3px; }
+    .cd-ccard-uni { font-size:11px;color:#94a3b8;margin-bottom:14px; }
+    .cd-ccard-pill { display:inline-block;padding:4px 10px;border-radius:999px;background:#eff6ff;color:#3b82f6;font-size:11px;font-weight:700; }
+    .cd-feat-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px; }
+    .cd-feat { padding:26px;border-radius:18px;border:1.5px solid #f1f5f9;background:#fff;transition:transform .25s,box-shadow .25s; }
+    .cd-feat:hover { transform:translateY(-4px);box-shadow:0 14px 28px -6px rgba(0,0,0,0.1); }
+    .cd-feat-icon { width:48px;height:48px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:16px;box-shadow:0 3px 12px rgba(0,0,0,0.12); }
+    .cd-feat-title { font-size:16px;font-weight:800;color:#0f172a;margin-bottom:8px; }
+    .cd-feat-desc { font-size:14px;color:#64748b;line-height:1.65; }
+    .cd-recent-row { display:flex;justify-content:space-between;align-items:center;margin-bottom:36px;flex-wrap:wrap;gap:12px; }
+    .cd-recent-h2 { font-size:26px;font-weight:900;color:#0f172a;margin:0; }
+    .cd-recent-sub { font-size:14px;color:#64748b;margin:4px 0 0; }
+    .cd-ritem { background:#fff;border-radius:16px;border:1.5px solid #f1f5f9;padding:18px;text-decoration:none;display:block;color:inherit;transition:transform .25s,box-shadow .25s; }
+    .cd-ritem:hover { transform:translateY(-4px);box-shadow:0 12px 24px -6px rgba(0,0,0,0.1); }
+    .cd-cta-section { padding:88px 24px;text-align:center;background:linear-gradient(135deg,#1e3a8a,#4338ca,#6d28d9);position:relative;overflow:hidden; }
+    .cd-cta-blob1 { position:absolute;top:-60px;left:-60px;width:350px;height:350px;border-radius:50%;background:rgba(255,255,255,0.05);filter:blur(40px); }
+    .cd-cta-blob2 { position:absolute;bottom:-80px;right:-40px;width:450px;height:450px;border-radius:50%;background:rgba(255,255,255,0.05);filter:blur(40px); }
+    .cd-cta-inner { position:relative;max-width:680px;margin:0 auto; }
+    .cd-cta-pill { display:inline-flex;align-items:center;gap:8px;padding:6px 18px;border-radius:999px;background:rgba(255,255,255,0.15);color:#fff;font-size:13px;font-weight:600;margin-bottom:22px; }
+    .cd-cta-h2 { font-size:clamp(2rem,5vw,3.5rem);font-weight:900;color:#fff;margin-bottom:18px;line-height:1.1; }
+    .cd-cta-sub { font-size:19px;color:rgba(255,255,255,0.75);margin-bottom:40px;line-height:1.6; }
+    .cd-cta-btns { display:flex;gap:14px;justify-content:center;flex-wrap:wrap; }
+    .cd-cta-btn1 { padding:15px 36px;border-radius:12px;background:#fff;color:#3b82f6;font-weight:800;font-size:16px;text-decoration:none;box-shadow:0 6px 24px rgba(0,0,0,0.2); }
+    .cd-cta-btn2 { padding:15px 36px;border-radius:12px;background:rgba(255,255,255,0.12);color:#fff;font-weight:700;font-size:16px;text-decoration:none;border:1.5px solid rgba(255,255,255,0.25);backdrop-filter:blur(8px); }
+    .cd-footer { background:#0f172a;padding:60px 24px 28px;color:#94a3b8; }
+    .cd-footer-grid { max-width:1200px;margin:0 auto; }
+    .cd-footer-cols { display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:36px;margin-bottom:44px; }
+    .cd-footer-logo { display:flex;align-items:center;gap:10px;margin-bottom:14px; }
+    .cd-footer-logo-icon { width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#2563eb,#4f46e5);display:flex;align-items:center;justify-content:center;font-size:17px; }
+    .cd-footer-logo-text { color:#fff;font-weight:800;font-size:17px; }
+    .cd-footer-p { font-size:13px;line-height:1.7; }
+    .cd-footer-h4 { color:#fff;font-weight:700;margin-bottom:14px;font-size:14px; }
+    .cd-footer-ul { list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:9px; }
+    .cd-footer-a { color:#94a3b8;text-decoration:none;font-size:13px;transition:color .15s; }
+    .cd-footer-a:hover { color:#fff; }
+    .cd-footer-bottom { max-width:1200px;margin:0 auto;padding-top:24px;border-top:1px solid #1e293b;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;font-size:13px; }
+    @media(max-width:640px){
+      .cd-nav-links { display:none; }
+      .cd-h1 { font-size:2.2rem; }
+    }
+  `}
 
   return (
-    <div style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif", background: '#fff', minHeight: '100vh' }}>
+    <>
+      <style dangerouslySetInnerHTML={{ __html: css }} />
 
-      {/* ── NAVBAR ── */}
-      <nav className="navbar" style={{ padding: '0 1rem' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 64 }}>
-          {/* Logo */}
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
-            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
-              🎓
-            </div>
-            <span style={{ fontSize: 20, fontWeight: 800, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              CampusDesk
-            </span>
+      {/* NAVBAR */}
+      <nav className="cd-nav">
+        <div className="cd-nav-inner">
+          <Link href="/" className="cd-logo">
+            <div className="cd-logo-icon">🎓</div>
+            <span className="cd-logo-text">CampusDesk</span>
           </Link>
-
-          {/* Nav links */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: 32, fontSize: 14, fontWeight: 500 }}>
-            <Link href="/notes" style={{ color: '#475569', textDecoration: 'none' }}>Notes</Link>
-            <Link href="/pyqs" style={{ color: '#475569', textDecoration: 'none' }}>PYQs</Link>
-            <Link href="/syllabus" style={{ color: '#475569', textDecoration: 'none' }}>Syllabus</Link>
-            <Link href="/sign-in" style={{ color: '#475569', textDecoration: 'none' }}>Sign In</Link>
-            <Link href="/sign-up" style={{
-              padding: '8px 20px', borderRadius: 10,
-              background: 'linear-gradient(135deg,#2563eb,#4f46e5)',
-              color: '#fff', fontWeight: 700, fontSize: 14,
-              textDecoration: 'none',
-              boxShadow: '0 2px 12px rgba(37,99,235,0.3)'
-            }}>
-              Get Started
-            </Link>
+          <div className="cd-nav-links">
+            <Link href="/notes"    className="cd-nav-link">Notes</Link>
+            <Link href="/pyqs"     className="cd-nav-link">PYQs</Link>
+            <Link href="/syllabus" className="cd-nav-link">Syllabus</Link>
+            <Link href="/sign-in"  className="cd-nav-link">Sign In</Link>
+            <Link href="/sign-up"  className="cd-btn-primary">Get Started</Link>
           </div>
         </div>
       </nav>
 
-      {/* ── HERO ── */}
-      <section style={{
-        position: 'relative',
-        paddingTop: 120, paddingBottom: 100,
-        background: 'linear-gradient(145deg, #eff6ff 0%, #eef2ff 50%, #f5f3ff 100%)',
-        overflow: 'hidden'
-      }}>
-        {/* Blobs */}
-        <div style={{ position: 'absolute', top: 60, left: -60, width: 400, height: 400, borderRadius: '50%', background: 'rgba(99,102,241,0.12)', filter: 'blur(80px)' }} />
-        <div style={{ position: 'absolute', top: 100, right: -80, width: 500, height: 500, borderRadius: '50%', background: 'rgba(37,99,235,0.1)', filter: 'blur(80px)' }} />
-        <div style={{ position: 'absolute', bottom: -50, left: '40%', width: 350, height: 350, borderRadius: '50%', background: 'rgba(124,58,237,0.1)', filter: 'blur(80px)' }} />
-
-        <div style={{ position: 'relative', maxWidth: 900, margin: '0 auto', padding: '0 1.5rem', textAlign: 'center' }}>
-          {/* Badge */}
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            padding: '6px 18px', borderRadius: 999,
-            background: 'rgba(37,99,235,0.1)', color: '#2563eb',
-            fontSize: 13, fontWeight: 600, marginBottom: 24
-          }}>
-            ⚡ AKTU's #1 Student Resource Platform
-          </div>
-
-          {/* Headline */}
-          <h1 style={{
-            fontSize: 'clamp(2.5rem, 6vw, 4.5rem)',
-            fontWeight: 900, lineHeight: 1.1, marginBottom: 24,
-            color: '#0f172a', letterSpacing: '-0.03em'
-          }}>
+      {/* HERO */}
+      <section className="cd-hero">
+        <div className="cd-hero-blob1" />
+        <div className="cd-hero-blob2" />
+        <div className="cd-hero-inner">
+          <div className="cd-badge">⚡ AKTU's #1 Student Resource Platform</div>
+          <h1 className="cd-h1">
             Study Smarter,{' '}
-            <span style={{
-              background: 'linear-gradient(135deg,#2563eb 0%,#7c3aed 100%)',
-              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
-            }}>
-              Score Higher
-            </span>
+            <span className="cd-grad">Score Higher</span>
           </h1>
-
-          <p style={{ fontSize: 20, color: '#64748b', maxWidth: 600, margin: '0 auto 40px', lineHeight: 1.7 }}>
+          <p className="cd-sub">
             Access thousands of notes, PYQs, solved papers and syllabus — all free for every AKTU student.
           </p>
-
-          {/* Search bar */}
-          <div style={{
-            maxWidth: 620, margin: '0 auto 40px',
-            display: 'flex', alignItems: 'center', gap: 8,
-            background: '#fff', borderRadius: 16, padding: 8,
-            boxShadow: '0 8px 40px rgba(0,0,0,0.1)', border: '1.5px solid #e2e8f0'
-          }}>
-            <span style={{ padding: '0 8px', fontSize: 20 }}>🔍</span>
-            <input
-              type="text"
-              placeholder="Search notes, PYQs, subjects..."
-              style={{
-                flex: 1, border: 'none', outline: 'none',
-                fontSize: 16, color: '#374151', background: 'transparent',
-                padding: '8px 4px'
-              }}
-            />
-            <button style={{
-              padding: '12px 28px',
-              background: 'linear-gradient(135deg,#2563eb,#4f46e5)',
-              color: '#fff', fontWeight: 700, fontSize: 15,
-              border: 'none', borderRadius: 10, cursor: 'pointer',
-              boxShadow: '0 2px 12px rgba(37,99,235,0.3)', whiteSpace: 'nowrap'
-            }}>
-              Search
-            </button>
+          <div className="cd-search-wrap">
+            <span style={{ padding: '0 8px', fontSize: 18 }}>🔍</span>
+            <input className="cd-search-input" type="text" placeholder="Search notes, PYQs, subjects…" />
+            <button className="cd-search-btn">Search</button>
           </div>
-
-          {/* CTA buttons */}
-          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 48 }}>
-            <Link href="/notes" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              padding: '14px 32px', borderRadius: 14,
-              background: 'linear-gradient(135deg,#2563eb,#4f46e5)',
-              color: '#fff', fontWeight: 700, fontSize: 16, textDecoration: 'none',
-              boxShadow: '0 4px 20px rgba(37,99,235,0.35)'
-            }}>
-              📖 Browse Notes →
-            </Link>
-            <Link href="/sign-up" style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              padding: '14px 32px', borderRadius: 14,
-              background: '#fff', color: '#1e293b',
-              fontWeight: 600, fontSize: 16, textDecoration: 'none',
-              border: '1.5px solid #e2e8f0',
-              boxShadow: '0 2px 10px rgba(0,0,0,0.07)'
-            }}>
-              ⭐ Join Free Today
-            </Link>
+          <div className="cd-ctas">
+            <Link href="/notes"   className="cd-cta-main">📖 Browse Notes →</Link>
+            <Link href="/sign-up" className="cd-cta-sec">⭐ Join Free Today</Link>
           </div>
-
-          {/* Trust badges */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 24, fontSize: 14, color: '#64748b', fontWeight: 500 }}>
-            {['✅ 100% Free', '✅ Verified Content', '✅ 5000+ Students', '✅ All AKTU Courses'].map(b => (
-              <span key={b}>{b}</span>
-            ))}
+          <div className="cd-trust">
+            <span>✅ 100% Free</span>
+            <span>✅ Verified Content</span>
+            <span>✅ 5000+ Students</span>
+            <span>✅ All AKTU Courses</span>
           </div>
         </div>
       </section>
 
-      {/* ── STATS ── */}
-      <section style={{ background: 'linear-gradient(135deg,#2563eb 0%,#4f46e5 60%,#7c3aed 100%)', padding: '56px 1.5rem' }}>
-        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 32 }}>
-          {[
-            { n: '5,000+', l: 'Active Students', e: '👩‍🎓' },
-            { n: '1,200+', l: 'Resources', e: '📚' },
-            { n: '50,000+', l: 'Downloads', e: '⬇️' },
-            { n: '98%', l: 'Success Rate', e: '🏆' },
-          ].map(s => (
-            <div key={s.l} style={{ textAlign: 'center', color: '#fff' }}>
-              <div style={{ fontSize: 36, marginBottom: 4 }}>{s.e}</div>
-              <div style={{ fontSize: 36, fontWeight: 900, lineHeight: 1 }}>{s.n}</div>
-              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', marginTop: 6, fontWeight: 500 }}>{s.l}</div>
+      {/* STATS */}
+      <section className="cd-stats">
+        <div className="cd-stats-grid">
+          {[['👩‍🎓','5,000+','Active Students'],['📚','1,200+','Resources'],['⬇️','50,000+','Downloads'],['🏆','98%','Success Rate']].map(([e,n,l]) => (
+            <div key={l}>
+              <div className="cd-stat-icon">{e}</div>
+              <div className="cd-stat-num">{n}</div>
+              <div className="cd-stat-label">{l}</div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* ── RESOURCE TYPES ── */}
-      <section style={{ padding: '80px 1.5rem', background: '#fff' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 56 }}>
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              padding: '6px 18px', borderRadius: 999,
-              background: '#eef2ff', color: '#4f46e5',
-              fontSize: 13, fontWeight: 600, marginBottom: 16
-            }}>
-              📚 Study Resources
-            </div>
-            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,2.75rem)', fontWeight: 900, color: '#0f172a', margin: 0 }}>
-              Everything You Need
-            </h2>
-            <p style={{ marginTop: 12, fontSize: 18, color: '#64748b' }}>
-              All study materials organised by type. Find what you need in seconds.
-            </p>
+      {/* RESOURCE TYPES */}
+      <section className="cd-section">
+        <div className="cd-section-inner">
+          <div className="cd-section-head">
+            <div className="cd-section-pill" style={{ background: '#eef2ff', color: '#4f46e5' }}>📚 Study Resources</div>
+            <h2 className="cd-section-h2">Everything You Need</h2>
+            <p className="cd-section-p">All study materials organised by type. Find what you need in seconds.</p>
           </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 24 }}>
-            {(resourceTypes && resourceTypes.length > 0 ? resourceTypes : staticResources).map((item: any, i: number) => (
-              <Link href={`/${item.slug || 'notes'}`} key={item.id || i}
-                style={{ textDecoration: 'none', display: 'block' }}
-                className="resource-card card-hover">
-                <div style={{
-                  width: 56, height: 56, borderRadius: 16,
-                  background: gradients[i % gradients.length],
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 24, marginBottom: 20,
-                  boxShadow: '0 4px 16px rgba(0,0,0,0.15)'
-                }}>
-                  {['📝', '❓', '📋', '✅', '🧪', '📖'][i % 6]}
-                </div>
-                <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>
-                  {item.name}
-                </h3>
-                <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, marginBottom: 16 }}>
-                  {item.description || item.desc || 'Access study materials for all subjects'}
-                </p>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#4f46e5', fontSize: 14, fontWeight: 700 }}>
-                  Explore →
-                </div>
+          <div className="cd-grid-3">
+            {displayResources.map((r: any, i: number) => (
+              <Link href={`/${r.slug || 'notes'}`} key={r.id} className="cd-rcard">
+                <div className="cd-rcard-icon" style={{ background: G[i % G.length] }}>{emojis[i % emojis.length]}</div>
+                <div className="cd-rcard-title">{r.name}</div>
+                <div className="cd-rcard-desc">{r.description || 'Access study materials for all subjects'}</div>
+                <div className="cd-rcard-link">Explore →</div>
               </Link>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── COURSES ── */}
-      <section style={{ padding: '80px 1.5rem', background: '#f8fafc' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 56 }}>
-            <div style={{
-              display: 'inline-flex', alignItems: 'center', gap: 8,
-              padding: '6px 18px', borderRadius: 999,
-              background: '#ecfdf5', color: '#059669',
-              fontSize: 13, fontWeight: 600, marginBottom: 16
-            }}>
-              🎓 Courses
-            </div>
-            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,2.75rem)', fontWeight: 900, color: '#0f172a' }}>
-              Pick Your Course
-            </h2>
-            <p style={{ marginTop: 12, fontSize: 18, color: '#64748b' }}>
-              Resources for all major AKTU programmes
-            </p>
+      {/* COURSES */}
+      <section className="cd-section-bg">
+        <div className="cd-section-inner">
+          <div className="cd-section-head">
+            <div className="cd-section-pill" style={{ background: '#ecfdf5', color: '#059669' }}>🎓 Courses</div>
+            <h2 className="cd-section-h2">Pick Your Course</h2>
+            <p className="cd-section-p">Resources for all major AKTU programmes</p>
           </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 20 }}>
-            {(courses && courses.length > 0 ? courses : staticCourses).map((c: any, i: number) => (
-              <div key={c.id || i} className="card-hover" style={{
-                background: '#fff', borderRadius: 20, overflow: 'hidden',
-                border: '1.5px solid #f1f5f9',
-                boxShadow: '0 2px 12px rgba(0,0,0,0.05)'
-              }}>
-                <div style={{ height: 6, background: gradients[i % gradients.length] }} />
-                <div style={{ padding: 24 }}>
-                  <div style={{
-                    fontSize: 28, fontWeight: 900, marginBottom: 6,
-                    background: gradients[i % gradients.length],
-                    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
-                  }}>
-                    {c.code}
-                  </div>
-                  <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', marginBottom: 4 }}>{c.name}</div>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 16 }}>
-                    {c.universities?.name || 'Dr. A.P.J. Abdul Kalam Technical University'}
-                  </div>
-                  <span style={{
-                    display: 'inline-block', padding: '4px 12px', borderRadius: 999,
-                    background: '#eff6ff', color: '#3b82f6',
-                    fontSize: 12, fontWeight: 700
-                  }}>
-                    {c.duration_years ? `${c.duration_years} Years` : c.years}
-                  </span>
+          <div className="cd-grid-4">
+            {displayCourses.map((c: any, i: number) => (
+              <div key={c.id} className="cd-ccard">
+                <div className="cd-ccard-stripe" style={{ background: G[i % G.length] }} />
+                <div className="cd-ccard-body">
+                  <div className="cd-ccard-code" style={{ background: G[i % G.length] }}>{c.code}</div>
+                  <div className="cd-ccard-name">{c.name}</div>
+                  <div className="cd-ccard-uni">{(c.universities as any)?.name || 'Dr. A.P.J. Abdul Kalam Technical University'}</div>
+                  <span className="cd-ccard-pill">{c.duration_years} Years</span>
                 </div>
               </div>
             ))}
@@ -314,77 +255,58 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* ── FEATURES ── */}
-      <section style={{ padding: '80px 1.5rem', background: '#fff' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ textAlign: 'center', marginBottom: 56 }}>
-            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,2.75rem)', fontWeight: 900, color: '#0f172a' }}>
-              Why Students Love CampusDesk
-            </h2>
+      {/* FEATURES */}
+      <section className="cd-section">
+        <div className="cd-section-inner">
+          <div className="cd-section-head">
+            <h2 className="cd-section-h2">Why Students Love CampusDesk</h2>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 24 }}>
-            {features.map((f, i) => (
-              <div key={i} className="card-hover" style={{
-                padding: 28, borderRadius: 20,
-                border: '1.5px solid #f1f5f9',
-                background: '#fff',
-                boxShadow: '0 2px 12px rgba(0,0,0,0.04)'
-              }}>
-                <div style={{
-                  width: 52, height: 52, borderRadius: 14,
-                  background: gradients[i % gradients.length],
-                  display: 'flex', alignItems: 'center', justifyContent: 'center',
-                  fontSize: 24, marginBottom: 18,
-                  boxShadow: '0 4px 14px rgba(0,0,0,0.12)'
-                }}>
-                  {f.emoji}
-                </div>
-                <h3 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>{f.title}</h3>
-                <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.65 }}>{f.desc}</p>
+          <div className="cd-feat-grid">
+            {[
+              { e:'✅', t:'Verified Content',  d:'Every resource reviewed by educators before publishing. No spam, only quality.',  g: G[0] },
+              { e:'⚡', t:'Instant Download',  d:'Find and download PDFs in one click. No sign-up needed to browse.',              g: G[3] },
+              { e:'📚', t:'All Subjects',      d:'BCA, B.Tech CSE, B.Tech IT, MCA — every semester and subject fully covered.',     g: G[2] },
+              { e:'🎯', t:'10 Years PYQs',     d:'Practice with a decade of previous year questions with detailed solutions.',       g: G[4] },
+              { e:'👥', t:'Growing Community', d:'Join 5000+ students. Ask questions, share notes and grow together.',               g: G[1] },
+              { e:'🎁', t:'100% Free',         d:'No subscriptions, no paywalls. Everything is completely free for AKTU students.',  g: G[5] },
+            ].map((f, i) => (
+              <div key={i} className="cd-feat">
+                <div className="cd-feat-icon" style={{ background: f.g }}>{f.e}</div>
+                <div className="cd-feat-title">{f.t}</div>
+                <div className="cd-feat-desc">{f.d}</div>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ── RECENT RESOURCES ── */}
-      {recentResources && recentResources.length > 0 && (
-        <section style={{ padding: '80px 1.5rem', background: '#f8fafc' }}>
-          <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 40, flexWrap: 'wrap', gap: 16 }}>
+      {/* RECENT */}
+      {recent.length > 0 && (
+        <section className="cd-section-bg">
+          <div className="cd-section-inner">
+            <div className="cd-recent-row">
               <div>
-                <h2 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a' }}>Recently Added</h2>
-                <p style={{ fontSize: 15, color: '#64748b', marginTop: 4 }}>Freshly uploaded study materials</p>
+                <h2 className="cd-recent-h2">📂 Recently Added</h2>
+                <p className="cd-recent-sub">Freshly uploaded study materials</p>
               </div>
-              <Link href="/notes" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
-                View All →
-              </Link>
+              <Link href="/notes" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>View All →</Link>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 20 }}>
-              {recentResources.map((r: any, i: number) => (
-                <Link href={`/resources/${r.id}`} key={r.id}
-                  style={{ textDecoration: 'none', display: 'block' }}
-                  className="resource-card card-hover">
-                  <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
-                    <div style={{
-                      width: 44, height: 44, borderRadius: 12, flexShrink: 0,
-                      background: gradients[i % gradients.length],
-                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20
-                    }}>
-                      📄
-                    </div>
+            <div className="cd-grid-3">
+              {recent.map((r: any, i: number) => (
+                <Link href={`/resources/${r.id}`} key={r.id} className="cd-ritem">
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                    <div style={{ width: 42, height: 42, borderRadius: 10, background: G[i % G.length], display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>📄</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
-                        {r.resource_types?.name || 'Resource'}
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
+                        {(r.resource_types as any)?.name || 'Resource'}
                       </div>
-                      <h4 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, margin: 0,
-                        overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as any }}>
+                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as any }}>
                         {r.title}
-                      </h4>
+                      </div>
                     </div>
                   </div>
-                  <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8' }}>
-                    <span>{r.subjects?.name || 'General'}</span>
+                  <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#94a3b8' }}>
+                    <span>{(r.subjects as any)?.name || 'General'}</span>
                     <span style={{ color: '#4f46e5', fontWeight: 600 }}>Download ⬇</span>
                   </div>
                 </Link>
@@ -394,94 +316,52 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ── CTA ── */}
-      <section style={{
-        padding: '100px 1.5rem', textAlign: 'center',
-        background: 'linear-gradient(135deg,#1e3a8a 0%,#4338ca 50%,#6d28d9 100%)',
-        position: 'relative', overflow: 'hidden'
-      }}>
-        <div style={{ position: 'absolute', top: -60, left: -60, width: 350, height: 350, borderRadius: '50%', background: 'rgba(255,255,255,0.05)', filter: 'blur(40px)' }} />
-        <div style={{ position: 'absolute', bottom: -80, right: -40, width: 450, height: 450, borderRadius: '50%', background: 'rgba(255,255,255,0.05)', filter: 'blur(40px)' }} />
-        <div style={{ position: 'relative', maxWidth: 700, margin: '0 auto' }}>
-          <div style={{
-            display: 'inline-flex', alignItems: 'center', gap: 8,
-            padding: '6px 18px', borderRadius: 999,
-            background: 'rgba(255,255,255,0.15)', color: '#fff',
-            fontSize: 13, fontWeight: 600, marginBottom: 24
-          }}>
-            ⭐ Trusted by 5000+ AKTU students
-          </div>
-          <h2 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', fontWeight: 900, color: '#fff', marginBottom: 20, lineHeight: 1.1 }}>
-            Start Your Journey Today
-          </h2>
-          <p style={{ fontSize: 20, color: 'rgba(255,255,255,0.75)', marginBottom: 44, lineHeight: 1.6 }}>
-            Join thousands of AKTU students already using CampusDesk to ace their exams.
-          </p>
-          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
-            <Link href="/sign-up" style={{
-              padding: '16px 40px', borderRadius: 14,
-              background: '#fff', color: '#3b82f6',
-              fontWeight: 800, fontSize: 16, textDecoration: 'none',
-              boxShadow: '0 8px 32px rgba(0,0,0,0.2)'
-            }}>
-              🚀 Create Free Account
-            </Link>
-            <Link href="/notes" style={{
-              padding: '16px 40px', borderRadius: 14,
-              background: 'rgba(255,255,255,0.12)',
-              color: '#fff', fontWeight: 700, fontSize: 16, textDecoration: 'none',
-              border: '1.5px solid rgba(255,255,255,0.25)',
-              backdropFilter: 'blur(8px)'
-            }}>
-              📚 Browse Resources
-            </Link>
+      {/* CTA */}
+      <section className="cd-cta-section">
+        <div className="cd-cta-blob1" /><div className="cd-cta-blob2" />
+        <div className="cd-cta-inner">
+          <div className="cd-cta-pill">⭐ Trusted by 5000+ AKTU students</div>
+          <h2 className="cd-cta-h2">Start Your Journey Today</h2>
+          <p className="cd-cta-sub">Join thousands of AKTU students already using CampusDesk to ace their exams.</p>
+          <div className="cd-cta-btns">
+            <Link href="/sign-up" className="cd-cta-btn1">🚀 Create Free Account</Link>
+            <Link href="/notes"   className="cd-cta-btn2">📚 Browse Resources</Link>
           </div>
         </div>
       </section>
 
-      {/* ── FOOTER ── */}
-      <footer style={{ background: '#0f172a', padding: '64px 1.5rem 32px', color: '#94a3b8' }}>
-        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: 40, marginBottom: 48 }}>
+      {/* FOOTER */}
+      <footer className="cd-footer">
+        <div className="cd-footer-grid">
+          <div className="cd-footer-cols">
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
-                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
-                  🎓
-                </div>
-                <span style={{ color: '#fff', fontWeight: 800, fontSize: 18 }}>CampusDesk</span>
+              <div className="cd-footer-logo">
+                <div className="cd-footer-logo-icon">🎓</div>
+                <span className="cd-footer-logo-text">CampusDesk</span>
               </div>
-              <p style={{ fontSize: 14, lineHeight: 1.7 }}>Your complete AKTU academic resource hub. Free for every student.</p>
+              <p className="cd-footer-p">Your complete AKTU academic resource hub. Free for every student.</p>
             </div>
-
             {[
-              { title: 'Resources', links: [['Notes', '/notes'], ['PYQs', '/pyqs'], ['Syllabus', '/syllabus'], ['Solved Papers', '/solved-papers']] },
-              { title: 'Company', links: [['About', '/about'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms']] },
-              { title: 'Account', links: [['Sign In', '/sign-in'], ['Sign Up', '/sign-up'], ['Dashboard', '/student'], ['Admin', '/admin']] },
+              { title: 'Resources', links: [['Notes','/notes'],['PYQs','/pyqs'],['Syllabus','/syllabus'],['Solved Papers','/solved-papers']] },
+              { title: 'Company',   links: [['About','/about'],['Contact','/contact'],['Privacy','/privacy'],['Terms','/terms']] },
+              { title: 'Account',   links: [['Sign In','/sign-in'],['Sign Up','/sign-up'],['Dashboard','/student'],['Admin','/admin']] },
             ].map(col => (
               <div key={col.title}>
-                <h4 style={{ color: '#fff', fontWeight: 700, marginBottom: 16, fontSize: 15 }}>{col.title}</h4>
-                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                <div className="cd-footer-h4">{col.title}</div>
+                <ul className="cd-footer-ul">
                   {col.links.map(([name, href]) => (
-                    <li key={name}>
-                      <Link href={href} style={{ color: '#94a3b8', textDecoration: 'none', fontSize: 14, transition: 'color 0.2s' }}
-                        onMouseOver={(e) => (e.currentTarget.style.color = '#fff')}
-                        onMouseOut={(e) => (e.currentTarget.style.color = '#94a3b8')}>
-                        {name}
-                      </Link>
-                    </li>
+                    <li key={name}><Link href={href} className="cd-footer-a">{name}</Link></li>
                   ))}
                 </ul>
               </div>
             ))}
           </div>
-
-          <div style={{ borderTop: '1px solid #1e293b', paddingTop: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, fontSize: 13 }}>
+          <div className="cd-footer-bottom">
             <span>© {new Date().getFullYear()} CampusDesk. All rights reserved.</span>
             <span>Built for AKTU students ❤️</span>
           </div>
         </div>
       </footer>
-
-    </div>
+    </>
   )
 }
