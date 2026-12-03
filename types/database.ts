@@ -1,6 +1,5 @@
 // Supabase Database Types
-// This file will be auto-generated using: supabase gen types typescript --local
-// For now, we define the main types manually
+// Generated to match actual database schema from migrations
 
 export type Json =
   | string
@@ -12,18 +11,6 @@ export type Json =
 
 export type UserRole = 'student' | 'admin' | 'super_admin'
 
-export type ApprovalStatus = 'draft' | 'pending' | 'approved' | 'rejected' | 'archived'
-
-export type ApprovalEntityType = 'resource' | 'website_content' | 'announcement' | 'media'
-
-export type ApprovalAction = 'approved' | 'rejected' | 'modification_requested'
-
-export type QueryStatus = 'open' | 'assigned' | 'in_progress' | 'waiting_student' | 'escalated' | 'resolved' | 'closed'
-
-export type NotificationType = 'approval_request' | 'approval_decision' | 'query_assigned' | 'query_reply' | 'query_status' | 'announcement' | 'system'
-
-export type AdPlacement = 'homepage_top' | 'homepage_sidebar' | 'homepage_bottom' | 'resource_sidebar' | 'resource_bottom' | 'in_content'
-
 export interface Database {
   public: {
     Tables: {
@@ -31,419 +18,219 @@ export interface Database {
         Row: {
           id: string
           email: string
-          full_name: string | null
+          full_name: string
           role: UserRole
-          avatar_url: string | null
+          university_id: string | null
+          course_id: string | null
+          semester_id: string | null
           is_active: boolean
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id: string
-          email: string
-          full_name?: string | null
-          role?: UserRole
-          avatar_url?: string | null
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          email?: string
-          full_name?: string | null
-          role?: UserRole
-          avatar_url?: string | null
-          is_active?: boolean
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['profiles']['Row'], 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['profiles']['Insert']>
       }
       universities: {
         Row: {
           id: string
           name: string
-          short_name: string | null
+          short_name: string
           description: string | null
-          logo_url: string | null
-          website: string | null
+          website_url: string | null
           is_active: boolean
-          display_order: number
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id?: string
-          name: string
-          short_name?: string | null
-          description?: string | null
-          logo_url?: string | null
-          website?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          name?: string
-          short_name?: string | null
-          description?: string | null
-          logo_url?: string | null
-          website?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['universities']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['universities']['Insert']>
       }
       courses: {
         Row: {
           id: string
           university_id: string
           name: string
-          code: string | null
-          duration_years: number | null
-          description: string | null
+          code: string
+          duration_years: number
           is_active: boolean
-          display_order: number
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id?: string
-          university_id: string
-          name: string
-          code?: string | null
-          duration_years?: number | null
-          description?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          university_id?: string
-          name?: string
-          code?: string | null
-          duration_years?: number | null
-          description?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['courses']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['courses']['Insert']>
       }
       semesters: {
         Row: {
           id: string
           course_id: string
-          semester_number: number
           name: string
+          short_name: string
+          semester_number: number
           is_active: boolean
-          display_order: number
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id?: string
-          course_id: string
-          semester_number: number
-          name: string
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          course_id?: string
-          semester_number?: number
-          name?: string
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['semesters']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['semesters']['Insert']>
       }
       subjects: {
         Row: {
           id: string
+          university_id: string
+          course_id: string
           semester_id: string
           name: string
           code: string
           credits: number | null
           description: string | null
           is_active: boolean
-          display_order: number
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id?: string
-          semester_id: string
-          name: string
-          code: string
-          credits?: number | null
-          description?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          semester_id?: string
-          name?: string
-          code?: string
-          credits?: number | null
-          description?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['subjects']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['subjects']['Insert']>
       }
       resource_types: {
         Row: {
           id: string
           name: string
           slug: string
-          description: string | null
           icon: string | null
+          description: string | null
           is_active: boolean
-          display_order: number
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id?: string
-          name: string
-          slug: string
-          description?: string | null
-          icon?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          name?: string
-          slug?: string
-          description?: string | null
-          icon?: string | null
-          is_active?: boolean
-          display_order?: number
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['resource_types']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['resource_types']['Insert']>
       }
       resources: {
         Row: {
           id: string
           title: string
           description: string | null
-          university_id: string | null
-          course_id: string | null
-          branch_id: string | null
-          semester_id: string | null
-          subject_id: string | null
-          unit_id: string | null
-          academic_year_id: string | null
           resource_type_id: string
-          tags: string[] | null
-          file_url: string | null
+          subject_id: string
+          university_id: string
+          course_id: string
+          semester_id: string
+          year: string | null
+          file_url: string
           file_size: number | null
-          file_type: string | null
-          page_count: number | null
-          status: ApprovalStatus
+          tags: string[] | null
+          uploaded_by: string
+          status: 'pending' | 'approved' | 'rejected' | 'published'
           is_published: boolean
           published_at: string | null
+          published_by: string | null
           view_count: number
           download_count: number
-          created_by: string
-          updated_by: string | null
-          published_by: string | null
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id?: string
-          title: string
-          description?: string | null
-          university_id?: string | null
-          course_id?: string | null
-          branch_id?: string | null
-          semester_id?: string | null
-          subject_id?: string | null
-          unit_id?: string | null
-          academic_year_id?: string | null
-          resource_type_id: string
-          tags?: string[] | null
-          file_url?: string | null
-          file_size?: number | null
-          file_type?: string | null
-          page_count?: number | null
-          status?: ApprovalStatus
-          is_published?: boolean
-          published_at?: string | null
-          view_count?: number
-          download_count?: number
-          created_by: string
-          updated_by?: string | null
-          published_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
-        Update: {
-          id?: string
-          title?: string
-          description?: string | null
-          university_id?: string | null
-          course_id?: string | null
-          branch_id?: string | null
-          semester_id?: string | null
-          subject_id?: string | null
-          unit_id?: string | null
-          academic_year_id?: string | null
-          resource_type_id?: string
-          tags?: string[] | null
-          file_url?: string | null
-          file_size?: number | null
-          file_type?: string | null
-          page_count?: number | null
-          status?: ApprovalStatus
-          is_published?: boolean
-          published_at?: string | null
-          view_count?: number
-          download_count?: number
-          created_by?: string
-          updated_by?: string | null
-          published_by?: string | null
-          created_at?: string
-          updated_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['resources']['Row'], 'id' | 'view_count' | 'download_count' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['resources']['Insert']>
       }
-      student_queries: {
+      approvals: {
         Row: {
           id: string
-          query_number: string
-          subject: string
-          description: string
-          category_id: string | null
-          status: QueryStatus
-          priority: string
-          submitted_by: string
-          assigned_to: string | null
-          escalated_to: string | null
-          submitted_at: string
-          assigned_at: string | null
-          resolved_at: string | null
-          closed_at: string | null
+          entity_type: 'resource' | 'cms_content'
+          entity_id: string
+          requested_by: string
+          requested_at: string
+          status: 'pending' | 'approved' | 'rejected'
+          reviewed_by: string | null
+          reviewed_at: string | null
+          action: 'approve' | 'reject' | 'request_changes' | null
+          reviewer_notes: string | null
           created_at: string
           updated_at: string
         }
-        Insert: {
-          id?: string
-          query_number: string
-          subject: string
+        Insert: Omit<Database['public']['Tables']['approvals']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['approvals']['Insert']>
+      }
+      bookmarks: {
+        Row: {
+          id: string
+          user_id: string
+          resource_id: string
+          created_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['bookmarks']['Row'], 'id' | 'created_at'>
+        Update: Partial<Database['public']['Tables']['bookmarks']['Insert']>
+      }
+      downloads: {
+        Row: {
+          id: string
+          user_id: string
+          resource_id: string
+          created_at: string
+        }
+        Insert: Omit<Database['public']['Tables']['downloads']['Row'], 'id' | 'created_at'>
+        Update: Partial<Database['public']['Tables']['downloads']['Insert']>
+      }
+      queries: {
+        Row: {
+          id: string
+          student_id: string
+          resource_id: string | null
+          category: 'technical' | 'content' | 'access' | 'general'
+          priority: 'low' | 'medium' | 'high'
+          title: string
           description: string
-          category_id?: string | null
-          status?: QueryStatus
-          priority?: string
-          submitted_by: string
-          assigned_to?: string | null
-          escalated_to?: string | null
-          submitted_at?: string
-          assigned_at?: string | null
-          resolved_at?: string | null
-          closed_at?: string | null
-          created_at?: string
-          updated_at?: string
+          status: 'open' | 'in_progress' | 'resolved' | 'closed'
+          created_at: string
+          updated_at: string
         }
-        Update: {
-          id?: string
-          query_number?: string
-          subject?: string
-          description?: string
-          category_id?: string | null
-          status?: QueryStatus
-          priority?: string
-          submitted_by?: string
-          assigned_to?: string | null
-          escalated_to?: string | null
-          submitted_at?: string
-          assigned_at?: string | null
-          resolved_at?: string | null
-          closed_at?: string | null
-          created_at?: string
-          updated_at?: string
+        Insert: Omit<Database['public']['Tables']['queries']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['queries']['Insert']>
+      }
+      query_responses: {
+        Row: {
+          id: string
+          query_id: string
+          responder_id: string
+          response_text: string
+          created_at: string
         }
+        Insert: Omit<Database['public']['Tables']['query_responses']['Row'], 'id' | 'created_at'>
+        Update: Partial<Database['public']['Tables']['query_responses']['Insert']>
       }
       notifications: {
         Row: {
           id: string
           user_id: string
-          type: NotificationType
+          type: 'approval' | 'resource' | 'query' | 'system'
           title: string
           message: string
-          entity_type: string | null
-          entity_id: string | null
+          link: string | null
           is_read: boolean
-          read_at: string | null
           created_at: string
         }
-        Insert: {
-          id?: string
-          user_id: string
-          type: NotificationType
-          title: string
-          message: string
-          entity_type?: string | null
-          entity_id?: string | null
-          is_read?: boolean
-          read_at?: string | null
-          created_at?: string
+        Insert: Omit<Database['public']['Tables']['notifications']['Row'], 'id' | 'created_at'>
+        Update: Partial<Database['public']['Tables']['notifications']['Insert']>
+      }
+      cms_content: {
+        Row: {
+          id: string
+          page_type: 'home' | 'about' | 'faq' | 'announcement'
+          section_key: string
+          title: string | null
+          content: Json
+          meta_title: string | null
+          meta_description: string | null
+          is_published: boolean
+          published_at: string | null
+          published_by: string | null
+          updated_by: string | null
+          created_at: string
+          updated_at: string
         }
-        Update: {
-          id?: string
-          user_id?: string
-          type?: NotificationType
-          title?: string
-          message?: string
-          entity_type?: string | null
-          entity_id?: string | null
-          is_read?: boolean
-          read_at?: string | null
-          created_at?: string
-        }
+        Insert: Omit<Database['public']['Tables']['cms_content']['Row'], 'id' | 'created_at' | 'updated_at'>
+        Update: Partial<Database['public']['Tables']['cms_content']['Insert']>
       }
     }
-    Views: {
-      [_ in never]: never
-    }
-    Functions: {
-      get_user_role: {
-        Args: Record<PropertyKey, never>
-        Returns: UserRole
-      }
-      is_super_admin: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
-      is_admin: {
-        Args: Record<PropertyKey, never>
-        Returns: boolean
-      }
-    }
-    Enums: {
-      user_role: UserRole
-      approval_status: ApprovalStatus
-      query_status: QueryStatus
-      notification_type: NotificationType
-      ad_placement: AdPlacement
-    }
+    Views: Record<string, never>
+    Functions: Record<string, never>
+    Enums: Record<string, never>
   }
 }
