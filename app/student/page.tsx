@@ -1,282 +1,125 @@
-import { createClient } from '@/lib/supabase/server'
-import { getUserProfile } from '@/lib/auth/session'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import {
-  Bookmark,
-  Download,
-  MessageSquare,
-  FileText,
-  TrendingUp,
-} from 'lucide-react'
-import Link from 'next/link'
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
+import { createServiceClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import Link from 'next/link'
+
 export default async function StudentDashboard() {
-  const profile = await getUserProfile()
-  const supabase = await createClient()
+  const profile = await getUserProfile() as any
 
   if (!profile) {
-    return null
+    return (
+      <div style={{ padding: 40, textAlign: 'center', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>🔒</div>
+        <h2 style={{ color: '#0f172a' }}>Please sign in to access your dashboard</h2>
+        <a href="/sign-in" style={{ display: 'inline-block', marginTop: 16, padding: '10px 24px', background: 'linear-gradient(135deg,#059669,#10b981)', color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none' }}>Sign In</a>
+      </div>
+    )
   }
 
-  // Fetch student statistics
-  const [
-    { count: bookmarkCount },
-    { count: downloadCount },
-    { count: queryCount },
-  ] = await Promise.all([
-    supabase
-      .from('bookmarks')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', profile.id),
-    supabase
-      .from('download_logs')
-      .select('*', { count: 'exact', head: true })
-      .eq('user_id', profile.id),
-    supabase
-      .from('student_queries')
-      .select('*', { count: 'exact', head: true })
-      .eq('submitted_by', profile.id),
-  ])
+  let bookmarks: any[] = []
+  let downloads: any[] = []
+  let recentResources: any[] = []
+  let queryCount = 0
 
-  // Fetch recent bookmarks
-  const { data: recentBookmarks } = await supabase
-    .from('bookmarks')
-    .select(`
-      *,
-      resources (
-        id,
-        title,
-        resource_types (name),
-        subjects (name, code)
-      )
-    `)
-    .eq('user_id', profile.id)
-    .order('created_at', { ascending: false })
-    .limit(5)
+  try {
+    const service = createServiceClient()
+    const [b, d, r, q] = await Promise.all([
+      service.from('bookmarks').select('id, resources(id,title,resource_types(name))').eq('user_id', profile.id).limit(5),
+      service.from('downloads').select('id, created_at, resources(id,title,resource_types(name))').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(5),
+      service.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6),
+      service.from('queries').select('id', { count: 'exact', head: true }).eq('student_id', profile.id),
+    ]) as any[]
+    bookmarks = b.data || []
+    downloads = d.data || []
+    recentResources = r.data || []
+    queryCount = q.count || 0
+  } catch {}
 
-  // Fetch recent downloads
-  const { data: recentDownloads } = await supabase
-    .from('download_logs')
-    .select(`
-      *,
-      resources (
-        id,
-        title,
-        resource_types (name),
-        subjects (name, code)
-      )
-    `)
-    .eq('user_id', profile.id)
-    .order('downloaded_at', { ascending: false })
-    .limit(5)
-
-  const stats = [
-    {
-      name: 'Bookmarks',
-      value: bookmarkCount || 0,
-      icon: Bookmark,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      href: '/student/bookmarks',
-    },
-    {
-      name: 'Downloads',
-      value: downloadCount || 0,
-      icon: Download,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
-      href: '/student/downloads',
-    },
-    {
-      name: 'My Queries',
-      value: queryCount || 0,
-      icon: MessageSquare,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-      href: '/student/queries',
-    },
-  ]
+  const G = ['linear-gradient(135deg,#2563eb,#4f46e5)','linear-gradient(135deg,#059669,#0d9488)','linear-gradient(135deg,#7c3aed,#6d28d9)','linear-gradient(135deg,#f97316,#ef4444)']
 
   return (
-    <div className="space-y-6">
+    <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
       {/* Welcome */}
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900">
-          Welcome back, {profile.full_name || 'Student'}!
-        </h2>
-        <p className="text-gray-600">Your learning dashboard</p>
+      <div style={{ marginBottom: 32 }}>
+        <h1 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: 0 }}>
+          👋 Welcome, {profile.full_name || profile.email?.split('@')[0] || 'Student'}!
+        </h1>
+        <p style={{ color: '#64748b', marginTop: 4 }}>Your academic resource hub</p>
       </div>
 
-      {/* Quick Actions */}
-      <div className="flex gap-4">
-        <Link href="/">
-          <Button>
-            <FileText className="mr-2 h-4 w-4" />
-            Browse Resources
-          </Button>
-        </Link>
-        <Link href="/student/queries">
-          <Button variant="outline">
-            <MessageSquare className="mr-2 h-4 w-4" />
-            Ask Question
-          </Button>
-        </Link>
-      </div>
-
-      {/* Statistics Grid */}
-      <div className="grid gap-6 sm:grid-cols-3">
-        {stats.map((stat) => (
-          <Link href={stat.href} key={stat.name}>
-            <Card className="transition-all hover:shadow-lg">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{stat.name}</CardTitle>
-                <div className={`rounded-lg p-2 ${stat.bgColor}`}>
-                  <stat.icon className={`h-4 w-4 ${stat.color}`} />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
-              </CardContent>
-            </Card>
-          </Link>
+      {/* Quick stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(140px,1fr))', gap: 14, marginBottom: 36 }}>
+        {[
+          { label: 'Bookmarks',  value: bookmarks.length,  e: '🔖', color: '#3b82f6', href: '#bookmarks' },
+          { label: 'Downloads',  value: downloads.length,  e: '⬇️', color: '#10b981', href: '#downloads' },
+          { label: 'My Queries', value: queryCount,         e: '💬', color: '#8b5cf6', href: '/student/queries' },
+        ].map(c => (
+          <a key={c.label} href={c.href} style={{ background: '#fff', borderRadius: 14, padding: 18, border: '1.5px solid #f1f5f9', textDecoration: 'none', display: 'block' }}>
+            <div style={{ fontSize: 24, marginBottom: 6 }}>{c.e}</div>
+            <div style={{ fontSize: 26, fontWeight: 900, color: c.color }}>{c.value}</div>
+            <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, fontWeight: 500 }}>{c.label}</div>
+          </a>
         ))}
       </div>
 
-      {/* Recent Bookmarks */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Recent Bookmarks</CardTitle>
-              <CardDescription>Your saved resources for quick access</CardDescription>
-            </div>
-            <Link href="/student/bookmarks">
-              <Button variant="outline" size="sm">
-                View All
-              </Button>
+      {/* Quick access */}
+      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 24, marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+        <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: '0 0 16px' }}>📚 Browse Resources</h2>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+          {[
+            { label: '📝 Notes',    href: '/notes',    bg: 'linear-gradient(135deg,#2563eb,#4f46e5)' },
+            { label: '❓ PYQs',     href: '/pyqs',     bg: 'linear-gradient(135deg,#f97316,#ef4444)' },
+            { label: '📋 Syllabus', href: '/syllabus', bg: 'linear-gradient(135deg,#059669,#0d9488)' },
+            { label: '💬 My Queries', href: '/student/queries', bg: 'linear-gradient(135deg,#7c3aed,#6d28d9)' },
+          ].map(l => (
+            <Link key={l.href} href={l.href} style={{ padding: '10px 20px', background: l.bg, color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+              {l.label}
             </Link>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {recentBookmarks && recentBookmarks.length > 0 ? (
-            <div className="space-y-4">
-              {recentBookmarks.map((bookmark) => {
-                const resource = bookmark.resources as any
-                return (
-                  <div
-                    key={bookmark.id}
-                    className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0"
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium text-gray-900">{resource?.title}</div>
-                      <div className="text-sm text-gray-500">
-                        {resource?.subjects?.name} ({resource?.subjects?.code}) •{' '}
-                        {resource?.resource_types?.name}
-                      </div>
-                    </div>
-                    <Link href={`/resources/${resource?.id}`}>
-                      <Button size="sm">View</Button>
-                    </Link>
-                  </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="text-center text-gray-500 py-8">
-              <Bookmark className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <p>No bookmarks yet. Start bookmarking resources to access them quickly!</p>
-              <Link href="/">
-                <Button className="mt-4">Browse Resources</Button>
-              </Link>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          ))}
+        </div>
+      </div>
 
-      {/* Recent Downloads */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Recent Downloads</CardTitle>
-              <CardDescription>Your download history</CardDescription>
-            </div>
-            <Link href="/student/downloads">
-              <Button variant="outline" size="sm">
-                View All
-              </Button>
-            </Link>
+      {/* Recent resources */}
+      {recentResources.length > 0 && (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>🆕 Recently Added</h2>
+            <Link href="/notes" style={{ color: '#6366f1', fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>View All →</Link>
           </div>
-        </CardHeader>
-        <CardContent>
-          {recentDownloads && recentDownloads.length > 0 ? (
-            <div className="space-y-4">
-              {recentDownloads.map((download) => {
-                const resource = download.resources as any
-                return (
-                  <div
-                    key={download.id}
-                    className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0"
-                  >
-                    <div className="flex-1">
-                      <div className="font-medium text-gray-900">{resource?.title}</div>
-                      <div className="text-sm text-gray-500">
-                        {resource?.subjects?.name} ({resource?.subjects?.code}) •{' '}
-                        {resource?.resource_types?.name}
-                      </div>
-                    </div>
-                    <Link href={`/resources/${resource?.id}`}>
-                      <Button size="sm" variant="outline">View Again</Button>
-                    </Link>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(280px,1fr))', gap: 0 }}>
+            {recentResources.map((r, i) => (
+              <Link key={r.id} href={'/resources/' + r.id} style={{ textDecoration: 'none', display: 'block', padding: '16px 20px', borderBottom: '1px solid #f8fafc', borderRight: i % 2 === 0 ? '1px solid #f8fafc' : 'none' }}>
+                <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+                  <div style={{ width: 36, height: 36, borderRadius: 10, background: G[i % G.length], display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 16, flexShrink: 0 }}>📄</div>
+                  <div>
+                    <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{r.title}</div>
+                    <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{(r.subjects as any)?.name}</div>
                   </div>
-                )
-              })}
-            </div>
-          ) : (
-            <div className="text-center text-gray-500 py-8">
-              <Download className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <p>No downloads yet. Start downloading resources to build your collection!</p>
-              <Link href="/">
-                <Button className="mt-4">Browse Resources</Button>
+                </div>
               </Link>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* Study Progress */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Study Activity</CardTitle>
-          <CardDescription>Your learning progress</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-green-600" />
-                <span className="text-sm font-medium">Resources Accessed</span>
+      {/* Bookmarks */}
+      {bookmarks.length > 0 && (
+        <div id="bookmarks" style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9' }}>
+            <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>🔖 My Bookmarks</h2>
+          </div>
+          {bookmarks.map((b, i) => (
+            <Link key={b.id} href={'/resources/' + (b.resources as any)?.id} style={{ display: 'flex', alignItems: 'center', gap: 14, padding: '14px 24px', borderBottom: i < bookmarks.length - 1 ? '1px solid #f1f5f9' : 'none', textDecoration: 'none', color: 'inherit' }}>
+              <span style={{ fontSize: 20 }}>🔖</span>
+              <div>
+                <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a' }}>{(b.resources as any)?.title}</div>
+                <div style={{ fontSize: 12, color: '#94a3b8' }}>{(b.resources as any)?.resource_types?.name}</div>
               </div>
-              <div className="text-sm font-bold">{(bookmarkCount || 0) + (downloadCount || 0)}</div>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-gray-200">
-              <div
-                className="h-full bg-green-600 transition-all"
-                style={{
-                  width: `${Math.min(((bookmarkCount || 0) + (downloadCount || 0)) / 50 * 100, 100)}%`,
-                }}
-              />
-            </div>
-            <div className="text-xs text-gray-500 text-center">
-              Keep learning! Access more resources to level up.
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+            </Link>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
