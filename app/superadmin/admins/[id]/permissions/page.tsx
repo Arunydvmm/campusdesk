@@ -6,7 +6,7 @@ import { redirect } from 'next/navigation'
 import { ALL_PERMISSIONS, PERMISSION_LABELS } from '@/lib/permissions'
 import PermissionsClient from './PermissionsClient'
 
-export default async function PermissionsPage({ params }: { params: { id: string } }) {
+export default async function PermissionsPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await getUserProfile() as any
   if (!profile || profile.role !== 'super_admin') redirect('/superadmin-login')
 
@@ -17,14 +17,30 @@ export default async function PermissionsPage({ params }: { params: { id: string
 
   try {
     const supabase = await createClient()
-    const { data } = await supabase.from('profiles').select('id, full_name, email, is_active').eq('id', id).single() as any
-    admin = data
+    const { data: adminData } = await supabase
+      .from('profiles')
+      .select('id, full_name, email, is_active')
+      .eq('id', id)
+      .single() as any
+    admin = adminData
 
-    const { data: perms } = await supabase.from('admin_permissions').select('permission').eq('admin_id', id).eq('is_active', true) as any
-    activePerms = (perms || []).map((p: any) => p.permission)
+    const { data: permsData } = await supabase
+      .from('admin_permissions')
+      .select('permission')
+      .eq('admin_id', id)
+      .eq('is_active', true) as any
+    activePerms = (permsData || []).map((p: any) => p.permission)
   } catch {}
 
   if (!admin) redirect('/superadmin/admins')
 
-  return <PermissionsClient admin={admin} activePerms={activePerms} allPermissions={ALL_PERMISSIONS} labels={PERMISSION_LABELS} grantedBy={profile.id} />
+  return (
+    <PermissionsClient
+      admin={admin}
+      activePerms={activePerms}
+      allPermissions={ALL_PERMISSIONS}
+      labels={PERMISSION_LABELS as Record<string, string>}
+      grantedBy={profile.id}
+    />
+  )
 }
