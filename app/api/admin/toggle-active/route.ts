@@ -14,7 +14,12 @@ export async function POST(request: Request) {
     if (!adminId) return NextResponse.json({ error: 'adminId required' }, { status: 400 })
 
     const service = createServiceClient()
-    const { error } = await service.from('profiles').update({ is_active: isActive }).eq('id', adminId).eq('role', 'admin') as any
+    const { error } = await service
+      .from('profiles')
+      .update({ is_active: isActive })
+      .eq('id', adminId)
+      .eq('role', 'admin') as any
+
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
 
     if (!isActive) {
@@ -22,17 +27,14 @@ export async function POST(request: Request) {
     }
 
     await logActivity({
-      adminId: profile.id, adminName: profile.full_name,
+      adminId: profile.id,
+      adminName: profile.full_name,
       action: `${isActive ? 'Activated' : 'Deactivated'} admin account`,
-      category: 'permission', resourceId: adminId, resourceType: 'admin_account',
+      category: 'permission',
+      resourceId: adminId,
+      resourceType: 'admin_account',
       newValue: { is_active: isActive }
     })
-
-    return NextResponse.json({ success: true })
-  } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Internal error' }, { status: 500 })
-  }
-}
 
     return NextResponse.json({ success: true })
   } catch (e: any) {
