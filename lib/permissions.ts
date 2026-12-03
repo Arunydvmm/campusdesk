@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 
 export type Permission =
   | 'upload_resources'
@@ -40,12 +40,19 @@ export const PERMISSION_LABELS: Record<Permission, string> = {
 
 export async function getAdminPermissions(adminId: string): Promise<Permission[]> {
   try {
-    const supabase = await createClient()
-    const { data } = await supabase
+    // Use service role to bypass RLS on admin_permissions table
+    const service = createServiceClient()
+    const { data, error } = await service
       .from('admin_permissions')
       .select('permission')
       .eq('admin_id', adminId)
       .eq('is_active', true) as any
+
+    if (error) {
+      // Table may not exist yet
+      console.error('getAdminPermissions error:', error.message)
+      return []
+    }
     return (data || []).map((r: any) => r.permission) as Permission[]
   } catch {
     return []
@@ -73,8 +80,9 @@ export interface ActivityLogParams {
 
 export async function logActivity(params: ActivityLogParams): Promise<void> {
   try {
-    const supabase = await createClient()
-    await supabase.from('activity_logs').insert({
+    // Use service role to bypass RLS on activity_logs table
+    const service = createServiceClient()
+    await service.from('activity_logs').insert({
       admin_id:        params.adminId,
       admin_name:      params.adminName,
       action:          params.action,
@@ -87,6 +95,6 @@ export async function logActivity(params: ActivityLogParams): Promise<void> {
       ip_address:      params.ipAddress,
     }) as any
   } catch {
-    // Logging must never crash the app
+    // Never crash the app due to logging failure
   }
 }
