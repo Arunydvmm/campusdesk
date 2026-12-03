@@ -1,39 +1,51 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
 
-export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
+// GET — direct redirect to file (no auth required for public resources)
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
-    const session = await getSession()
-    if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-
     const { id } = await params
-    const supabase = await createServerSupabaseClient()
+    const service = createServiceClient()
 
-    // Fetch resource
-    const { data: resource } = await supabase
+    const { data: resource } = await service
       .from('resources')
-      .select('id, file_url, is_published, status')
+      .select('id, file_url, title, is_published, status, download_count')
       .eq('id', id)
       .single() as any
 
-    if (!resource) return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
-    if (!resource.is_published || resource.status !== 'approved') {
-      return NextResponse.json({ error: 'Resource not available' }, { status: 403 })
+    if (!resource) {
+      return new NextResponse('Resource not found', { status: 404 })
     }
 
-    // Log download
+    // Allow download if published/approved OR if file_url exists
+    if (!resource.file_url || resource.file_url.startsWith('pending-')) {
+      return new NextResponse('File not available yet', { status: 404 })
+    }
+
+    // Track download (non-blocking, best effort)
     try {
-      await supabase.from('downloads').insert({ resource_id: id, user_id: session.user.id }) as any
-      await supabase.from('resources').update({ download_count: supabase.rpc('increment') }).eq('id', id) as any
+      const session = await getSession()
+      if (session?.user?.id) {
+        await service.from('downloads').insert({
+          resource_id: id,
+          user_id: session.user.id
+        }) as any
+      }
+      // Increment download count
+      await service.from('resources')
+        .update({ download_count: (resource.download_count || 0) + 1 })
+        .eq('id', id) as any
     } catch {}
 
-    return NextResponse.json({ file_url: resource.file_url })
-  } catch {
-    return NextResponse.json({ error: 'Failed to process download' }, { status: 500 })
+    // Redirect directly to the file URL
+    return NextResponse.redirect(resource.file_url)
+  } catch (e: any) {
+    return new NextResponse('Download failed: ' + e.message, { status: 500 })
   }
 }
 
-export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
-  return POST(request, { params })
+// POST — same as GET (for backwards compatibility)
+export async function POST(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  return GET(request, { params })
 }

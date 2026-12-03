@@ -148,52 +148,17 @@ export default async function ResourceDetailPage({
 
             {/* Actions */}
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              {resource.file_url && resource.file_url.startsWith('https://drive.google.com/uc?export=download') ? (
+              {resource.file_url && !resource.file_url.startsWith('pending-') ? (
                 <a
-                  href={resource.file_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                  href={`/api/resources/${resource.id}/download`}
                   style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.3)' }}
                 >
                   ⬇️ Download PDF
                 </a>
-              ) : resource.file_url && resource.file_url.startsWith('https://drive.google.com/file/d/') ? (
-                <a
-                  href={resource.file_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.3)' }}
-                >
-                  👁️ View PDF
-                </a>
-              ) : resource.file_url && resource.file_url.startsWith('https://drive.google.com') ? (
-                <>
-                  <a
-                    href={resource.file_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: '#fff', color: '#1e293b', fontWeight: 700, fontSize: 15, textDecoration: 'none', border: '1.5px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
-                  >
-                    👁️ View PDF
-                  </a>
-                  <a
-                    href={resource.file_url.replace('/view', '').replace('https://drive.google.com/file/d/', 'https://drive.google.com/uc?export=download&id=')}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.3)' }}
-                  >
-                    ⬇️ Download PDF
-                  </a>
-                </>
               ) : (
-                <a
-                  href={`/api/resources/${resource.id}/download`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.3)' }}
-                >
-                  ⬇️ Download
-                </a>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: '#f1f5f9', color: '#94a3b8', fontWeight: 700, fontSize: 15 }}>
+                  ⏳ File not available yet
+                </span>
               )}
               {session?.user && (
                 <form action={`/api/resources/${resource.id}/bookmark`} method="POST" style={{ display: 'inline' }}>
