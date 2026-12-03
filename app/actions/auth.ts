@@ -23,11 +23,11 @@ export async  function signIn(data: SignInInput) {
   } = await supabase.auth.getUser()
 
   if (user) {
-    const { data: profile } = await supabase
+    const { data: profile } = (await supabase
       .from('profiles')
       .select('role')
       .eq('id', user.id)
-      .single()
+      .single()) as any
 
     if (profile) {
       revalidatePath('/', 'layout')
@@ -65,12 +65,12 @@ export async function signUp(data: SignUpInput) {
 
   // Create profile
   if (authData.user) {
-    const { error: profileError } = await supabase.from('profiles').insert({
+    const { error: profileError } = (await supabase.from('profiles').insert({
       id: authData.user.id,
       email: data.email,
       full_name: data.fullName,
       role: 'student', // Default role
-    })
+    })) as any
 
     if (profileError) {
       return { error: 'Failed to create profile' }

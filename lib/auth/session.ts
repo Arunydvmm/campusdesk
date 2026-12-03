@@ -31,7 +31,7 @@ export const getUserProfile = cache(async () => {
     .from('profiles')
     .select('*')
     .eq('id', user.id)
-    .single()
+    .single() as any
   
   return profile
 })

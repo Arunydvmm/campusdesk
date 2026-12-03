@@ -17,34 +17,34 @@ export async function approveResource(approvalRequestId: string, notes?: string)
     }
 
     // Get the approval request
-    const { data: approval, error: approvalError } = await supabase
-      .from('approval_requests')
+    const { data: approval, error: approvalError } = (await supabase
+      .from('approvals')
       .select('*, resources(*)')
       .eq('id', approvalRequestId)
-      .single()
+      .single()) as any
 
     if (approvalError || !approval) {
       return { error: 'Approval request not found' }
     }
 
     // Update the approval request
-    const { error: updateApprovalError } = await supabase
-      .from('approval_requests')
+    const { error: updateApprovalError } = (await supabase
+      .from('approvals')
       .update({
         status: 'approved',
         reviewed_by: user.id,
         reviewed_at: new Date().toISOString(),
-        action: 'approved',
+        action: 'approve',
         reviewer_notes: notes,
       })
-      .eq('id', approvalRequestId)
+      .eq('id', approvalRequestId)) as any
 
     if (updateApprovalError) {
       return { error: 'Failed to update approval status' }
     }
 
     // Update the resource status
-    const { error: updateResourceError } = await supabase
+    const { error: updateResourceError } = (await supabase
       .from('resources')
       .update({
         status: 'approved',
@@ -52,29 +52,20 @@ export async function approveResource(approvalRequestId: string, notes?: string)
         published_at: new Date().toISOString(),
         published_by: user.id,
       })
-      .eq('id', approval.entity_id)
+      .eq('id', (approval as any).entity_id)) as any
 
     if (updateResourceError) {
       return { error: 'Failed to update resource status' }
     }
 
-    // Create approval history entry
-    await supabase.from('approval_history').insert({
-      approval_request_id: approvalRequestId,
-      action: 'approved',
-      performed_by: user.id,
-      notes,
-    })
-
     // Create notification for the submitter
     await supabase.from('notifications').insert({
-      user_id: approval.requested_by,
-      type: 'approval_decision',
+      user_id: (approval as any).requested_by,
+      type: 'approval',
       title: 'Resource Approved',
-      message: `Your resource "${(approval.resources as any)?.title}" has been approved and published.`,
-      entity_type: 'resource',
-      entity_id: approval.entity_id,
-    })
+      message: `Your resource "${((approval as any).resources as any)?.title}" has been approved and published.`,
+      link: `/resources/${(approval as any).entity_id}`,
+    }) as any
 
     revalidatePath('/super-admin/approvals')
     revalidatePath('/admin')
@@ -100,62 +91,53 @@ export async function rejectResource(approvalRequestId: string, notes: string) {
     }
 
     // Get the approval request
-    const { data: approval, error: approvalError } = await supabase
-      .from('approval_requests')
+    const { data: approval, error: approvalError } = (await supabase
+      .from('approvals')
       .select('*, resources(*)')
       .eq('id', approvalRequestId)
-      .single()
+      .single()) as any
 
     if (approvalError || !approval) {
       return { error: 'Approval request not found' }
     }
 
     // Update the approval request
-    const { error: updateApprovalError } = await supabase
-      .from('approval_requests')
+    const { error: updateApprovalError } = (await supabase
+      .from('approvals')
       .update({
         status: 'rejected',
         reviewed_by: user.id,
         reviewed_at: new Date().toISOString(),
-        action: 'rejected',
+        action: 'reject',
         reviewer_notes: notes,
       })
-      .eq('id', approvalRequestId)
+      .eq('id', approvalRequestId)) as any
 
     if (updateApprovalError) {
       return { error: 'Failed to update approval status' }
     }
 
     // Update the resource status
-    const { error: updateResourceError } = await supabase
+    const { error: updateResourceError } = (await supabase
       .from('resources')
       .update({
         status: 'rejected',
         is_published: false,
       })
-      .eq('id', approval.entity_id)
+      .eq('id', (approval as any).entity_id)) as any
 
     if (updateResourceError) {
       return { error: 'Failed to update resource status' }
     }
 
-    // Create approval history entry
-    await supabase.from('approval_history').insert({
-      approval_request_id: approvalRequestId,
-      action: 'rejected',
-      performed_by: user.id,
-      notes,
-    })
-
     // Create notification for the submitter
     await supabase.from('notifications').insert({
-      user_id: approval.requested_by,
-      type: 'approval_decision',
+      user_id: (approval as any).requested_by,
+      type: 'approval',
       title: 'Resource Rejected',
-      message: `Your resource "${(approval.resources as any)?.title}" has been rejected. Reason: ${notes}`,
-      entity_type: 'resource',
-      entity_id: approval.entity_id,
-    })
+      message: `Your resource "${((approval as any).resources as any)?.title}" has been rejected. Reason: ${notes}`,
+      link: `/admin/resources`,
+    }) as any
 
     revalidatePath('/super-admin/approvals')
     revalidatePath('/admin')
@@ -181,61 +163,52 @@ export async function requestModification(approvalRequestId: string, notes: stri
     }
 
     // Get the approval request
-    const { data: approval, error: approvalError } = await supabase
-      .from('approval_requests')
+    const { data: approval, error: approvalError } = (await supabase
+      .from('approvals')
       .select('*, resources(*)')
       .eq('id', approvalRequestId)
-      .single()
+      .single()) as any
 
     if (approvalError || !approval) {
       return { error: 'Approval request not found' }
     }
 
     // Update the approval request
-    const { error: updateApprovalError } = await supabase
-      .from('approval_requests')
+    const { error: updateApprovalError } = (await supabase
+      .from('approvals')
       .update({
         status: 'pending',
         reviewed_by: user.id,
         reviewed_at: new Date().toISOString(),
-        action: 'modification_requested',
+        action: 'request_changes',
         reviewer_notes: notes,
       })
-      .eq('id', approvalRequestId)
+      .eq('id', approvalRequestId)) as any
 
     if (updateApprovalError) {
       return { error: 'Failed to update approval status' }
     }
 
     // Update the resource status
-    const { error: updateResourceError } = await supabase
+    const { error: updateResourceError } = (await supabase
       .from('resources')
       .update({
-        status: 'draft',
+        status: 'pending',
       })
-      .eq('id', approval.entity_id)
+      .eq('id', (approval as any).entity_id)) as any
 
     if (updateResourceError) {
       return { error: 'Failed to update resource status' }
     }
 
-    // Create approval history entry
-    await supabase.from('approval_history').insert({
-      approval_request_id: approvalRequestId,
-      action: 'modification_requested',
-      performed_by: user.id,
-      notes,
-    })
-
     // Create notification for the submitter
     await supabase.from('notifications').insert({
-      user_id: approval.requested_by,
-      type: 'approval_decision',
+      user_id: (approval as any).requested_by,
+      type: 'approval',
       title: 'Modification Requested',
-      message: `Your resource "${(approval.resources as any)?.title}" needs modifications. Feedback: ${notes}`,
-      entity_type: 'resource',
-      entity_id: approval.entity_id,
-    })
+      message: `Your resource "${((approval as any).resources as any)?.title}" needs modifications. Feedback: ${notes}`,
+      link: `/admin/resources`,
+    }) as any
 
     revalidatePath('/super-admin/approvals')
     revalidatePath('/admin')
