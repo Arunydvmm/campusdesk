@@ -1,23 +1,19 @@
 'use client'
-
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
-interface Props {
-  universities: any[]
-  resourceTypes: any[]
-  academicYears?: any[]
-}
+interface Props { universities: any[]; resourceTypes: any[]; academicYears?: any[] }
 
 export function ResourceUploadForm({ universities, resourceTypes }: Props) {
   const router = useRouter()
   const supabase = createClient()
+  const [loading, setLoading] = useState(false)
+  const [error, setError]     = useState('')
+  const [success, setSuccess] = useState('')
+  const [file, setFile]       = useState<File | null>(null)
 
-  const [loading, setLoading]           = useState(false)
-  const [error, setError]               = useState('')
-  const [success, setSuccess]           = useState('')
-  const [file, setFile]                 = useState<File | null>(null)
+  // Optional cascading selects
   const [universityId, setUniversityId] = useState('')
   const [courseId, setCourseId]         = useState('')
   const [semesterId, setSemesterId]     = useState('')
@@ -49,72 +45,45 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
     if (!f) return
     if (f.type !== 'application/pdf') { setError('Only PDF files are allowed'); return }
     if (f.size > 50 * 1024 * 1024) { setError('File must be under 50MB'); return }
-    setFile(f)
-    setError('')
+    setFile(f); setError('')
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
     if (!file) { setError('Please select a PDF file'); return }
-
-    setLoading(true)
-    setError('')
-    setSuccess('')
-
+    setLoading(true); setError(''); setSuccess('')
     try {
       const fd = new FormData(e.currentTarget)
       fd.append('file', file)
-      fd.set('universityId', universityId)
-      fd.set('courseId', courseId)
-      fd.set('semesterId', semesterId)
-      fd.set('subjectId', subjectId)
-
+      fd.set('universityId', universityId || '')
+      fd.set('courseId', courseId || '')
+      fd.set('semesterId', semesterId || '')
+      fd.set('subjectId', subjectId || '')
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
       const json = await res.json()
-
-      if (!res.ok) {
-        setError(json.error || 'Upload failed')
-        return
-      }
-
+      if (!res.ok) { setError(json.error || 'Upload failed'); return }
       setSuccess(json.message || '✅ Submitted for approval!')
       setTimeout(() => router.push('/admin'), 2500)
     } catch (err: any) {
       setError(err.message || 'Upload failed')
-    } finally {
-      setLoading(false)
-    }
+    } finally { setLoading(false) }
   }
 
-  const inp: any = {
-    width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0',
-    borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff'
-  }
+  const inp: any = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff' }
   const sel: any = { ...inp, cursor: 'pointer' }
   const lbl: any = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
+  const optional: any = { ...lbl, fontWeight: 500, color: '#64748b' }
 
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 20, fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
 
-      {error && (
-        <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>
-          ⚠️ {error}
-        </div>
-      )}
-      {success && (
-        <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '12px 16px', color: '#16a34a', fontSize: 14 }}>
-          {success}
-        </div>
-      )}
+      {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
+      {success && <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '12px 16px', color: '#16a34a', fontSize: 14 }}>{success}</div>}
 
+      {/* Required fields */}
       <div>
         <label style={lbl}>Title *</label>
-        <input name="title" required placeholder="e.g., Mathematics Unit 1 Notes" style={inp} disabled={loading} />
-      </div>
-
-      <div>
-        <label style={lbl}>Description</label>
-        <textarea name="description" rows={3} placeholder="Brief description..." style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
+        <input name="title" required placeholder="e.g. Mathematics Unit 1 Notes" style={inp} disabled={loading} />
       </div>
 
       <div>
@@ -125,95 +94,82 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
         </select>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <div>
-          <label style={lbl}>University</label>
-          <select value={universityId} onChange={e => setUniversityId(e.target.value)} style={sel} disabled={loading}>
-            <option value="">Select…</option>
-            {universities.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={lbl}>Course</label>
-          <select value={courseId} onChange={e => setCourseId(e.target.value)} style={sel} disabled={loading || !universityId}>
-            <option value="">Select…</option>
-            {courses.map(c => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={lbl}>Semester</label>
-          <select value={semesterId} onChange={e => setSemesterId(e.target.value)} style={sel} disabled={loading || !courseId}>
-            <option value="">Select…</option>
-            {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
-          </select>
-        </div>
-        <div>
-          <label style={lbl}>Subject</label>
-          <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={sel} disabled={loading || !semesterId}>
-            <option value="">Select…</option>
-            {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
-          </select>
-        </div>
+      <div>
+        <label style={lbl}>PDF File * (max 50MB)</label>
+        <input type="file" accept=".pdf,application/pdf" onChange={handleFile} required disabled={loading}
+          style={{ ...inp, padding: '8px', cursor: 'pointer' }} />
+        {file && <div style={{ marginTop: 6, fontSize: 13, color: '#16a34a', fontWeight: 600 }}>✅ {file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)</div>}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
-        <div>
-          <label style={lbl}>Year</label>
-          <input name="year" placeholder="e.g. 2024" style={inp} disabled={loading} />
+      {/* Optional fields */}
+      <div style={{ background: '#f8fafc', borderRadius: 12, padding: 20, border: '1px solid #e2e8f0' }}>
+        <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', marginBottom: 16 }}>Optional Details</div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+          <div>
+            <label style={optional}>University</label>
+            <select value={universityId} onChange={e => { setUniversityId(e.target.value); setCourseId(''); setSemesterId(''); setSubjectId('') }} style={sel} disabled={loading}>
+              <option value="">Any university</option>
+              {universities.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={optional}>Course</label>
+            <select value={courseId} onChange={e => { setCourseId(e.target.value); setSemesterId(''); setSubjectId('') }} style={sel} disabled={loading}>
+              <option value="">Any course</option>
+              {courses.map(c => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={optional}>Semester</label>
+            <select value={semesterId} onChange={e => { setSemesterId(e.target.value); setSubjectId('') }} style={sel} disabled={loading}>
+              <option value="">Any semester</option>
+              {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
+            </select>
+          </div>
+          <div>
+            <label style={optional}>Subject</label>
+            <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={sel} disabled={loading}>
+              <option value="">Any subject</option>
+              {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+            </select>
+          </div>
         </div>
-        <div>
-          <label style={lbl}>Tags (comma-separated)</label>
-          <input name="tags" placeholder="exam, unit1, important" style={inp} disabled={loading} />
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 14 }}>
+          <div>
+            <label style={optional}>Year</label>
+            <input name="year" placeholder="e.g. 2024" style={inp} disabled={loading} />
+          </div>
+          <div>
+            <label style={optional}>Tags (comma-separated)</label>
+            <input name="tags" placeholder="exam, unit1, important" style={inp} disabled={loading} />
+          </div>
         </div>
       </div>
 
       <div>
-        <label style={lbl}>PDF File * (max 50MB)</label>
-        <input
-          type="file" accept=".pdf,application/pdf"
-          onChange={handleFile} required disabled={loading}
-          style={{ ...inp, padding: '8px', cursor: 'pointer' }}
-        />
-        {file && (
-          <div style={{ marginTop: 6, fontSize: 13, color: '#16a34a', fontWeight: 600 }}>
-            ✅ {file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)
-          </div>
-        )}
-        <div style={{ marginTop: 4, fontSize: 12, color: '#94a3b8' }}>
-          PDF will be uploaded to Google Drive (if configured) and submitted for Super Admin approval.
-        </div>
+        <label style={optional}>Description</label>
+        <textarea name="description" rows={3} placeholder="Brief description..." style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
       </div>
 
       <div style={{ display: 'flex', gap: 12 }}>
-        <button
-          type="submit"
-          disabled={loading || !file}
-          style={{
-            flex: 1, padding: '13px 24px',
-            background: (loading || !file) ? '#94a3b8' : 'linear-gradient(135deg,#2563eb,#4f46e5)',
-            color: '#fff', fontWeight: 700, fontSize: 15,
-            border: 'none', borderRadius: 10,
-            cursor: (loading || !file) ? 'not-allowed' : 'pointer',
-          }}
-        >
+        <button type="submit" disabled={loading || !file} style={{
+          flex: 1, padding: '13px 24px',
+          background: (loading || !file) ? '#94a3b8' : 'linear-gradient(135deg,#2563eb,#4f46e5)',
+          color: '#fff', fontWeight: 700, fontSize: 15, border: 'none', borderRadius: 10,
+          cursor: (loading || !file) ? 'not-allowed' : 'pointer'
+        }}>
           {loading ? '⏳ Uploading…' : '⬆️ Submit for Approval'}
         </button>
-        <button
-          type="button"
-          onClick={() => router.back()}
-          disabled={loading}
-          style={{
-            padding: '13px 20px', background: '#f1f5f9',
-            color: '#374151', fontWeight: 600, fontSize: 15,
-            border: 'none', borderRadius: 10, cursor: 'pointer',
-          }}
-        >
+        <button type="button" onClick={() => router.back()} disabled={loading}
+          style={{ padding: '13px 20px', background: '#f1f5f9', color: '#374151', fontWeight: 600, fontSize: 15, border: 'none', borderRadius: 10, cursor: 'pointer' }}>
           Cancel
         </button>
       </div>
 
       <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '12px 16px', fontSize: 13, color: '#1d4ed8' }}>
-        ℹ️ Resources require Super Admin approval before being visible to students.
+        ℹ️ Only Title, Resource Type and PDF are required. All other fields are optional.
       </div>
     </form>
   )
