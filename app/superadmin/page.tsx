@@ -2,12 +2,26 @@ export const dynamic = 'force-dynamic'
 
 import { createClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
-import { redirect } from 'next/navigation'
 import Link from 'next/link'
 
 export default async function SuperAdminDashboard() {
   const profile = await getUserProfile() as any
-  if (!profile || profile.role !== 'super_admin') redirect('/superadmin-login')
+
+  // Show login prompt instead of redirecting (redirecting causes loops)
+  if (!profile || profile.role !== 'super_admin') {
+    return (
+      <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: '#f8fafc', padding: 24 }}>
+        <div style={{ background: '#fff', borderRadius: 20, padding: 40, maxWidth: 400, width: '100%', boxShadow: '0 4px 24px rgba(0,0,0,0.08)', textAlign: 'center' }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>🔒</div>
+          <h1 style={{ fontSize: 22, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>Super Admin Access Required</h1>
+          <p style={{ color: '#64748b', fontSize: 15, marginBottom: 24 }}>You need to sign in with a Super Admin account to access this page.</p>
+          <a href="/sign-in" style={{ display: 'inline-block', padding: '12px 28px', background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 15 }}>
+            Sign In
+          </a>
+        </div>
+      </div>
+    )
+  }
 
   const supabase = await createClient()
 

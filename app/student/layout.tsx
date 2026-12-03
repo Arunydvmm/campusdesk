@@ -1,22 +1,16 @@
 export const dynamic = 'force-dynamic'
 
-import { redirect } from 'next/navigation'
-import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
 
+// Layout does NOT redirect - pages handle their own auth
 export default async function StudentLayout({ children }: { children: React.ReactNode }) {
-  let profile: any = null
-  try { profile = await getUserProfile() } catch {}
-
-  if (!profile) redirect('/sign-in')
-
   const navItems = [
-    { href: '/student',                label: '🏠 Dashboard' },
-    { href: '/notes',                  label: '📝 Notes' },
-    { href: '/pyqs',                   label: '❓ PYQs' },
-    { href: '/syllabus',               label: '📋 Syllabus' },
-    { href: '/student/queries',        label: '💬 My Queries' },
-    { href: '/student/queries/new',    label: '+ New Query' },
+    { href: '/student',               label: '🏠 Dashboard' },
+    { href: '/notes',                 label: '📝 Notes' },
+    { href: '/pyqs',                  label: '❓ PYQs' },
+    { href: '/syllabus',              label: '📋 Syllabus' },
+    { href: '/student/queries',       label: '💬 My Queries' },
+    { href: '/student/queries/new',   label: '+ New Query' },
   ]
 
   return (
@@ -33,8 +27,7 @@ export default async function StudentLayout({ children }: { children: React.Reac
             </Link>
           ))}
         </nav>
-        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.1)', fontSize: 12 }}>
-          <div style={{ color: 'rgba(255,255,255,0.6)', marginBottom: 6 }}>{profile.full_name || profile.email}</div>
+        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
           <form action="/api/auth/signout" method="POST">
             <button type="submit" style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600 }}>Sign Out →</button>
           </form>
