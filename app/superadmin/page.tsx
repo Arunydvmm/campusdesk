@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic'
 
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
 
@@ -23,17 +23,17 @@ export default async function SuperAdminDashboard() {
     )
   }
 
-  const supabase = await createClient()
+  const service = createServiceClient()
 
   let stats = { resources: 0, pending: 0, students: 0, admins: 0, queries: 0, downloads: 0 }
 
   try {
     const [r, p, s, a, q] = await Promise.all([
-      supabase.from('resources').select('*', { count: 'exact', head: true }),
-      supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
-      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'admin'),
-      supabase.from('queries').select('*', { count: 'exact', head: true }).eq('status', 'open'),
+      service.from('resources').select('*', { count: 'exact', head: true }),
+      service.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+      service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
+      service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'admin'),
+      service.from('queries').select('*', { count: 'exact', head: true }).eq('status', 'open'),
     ]) as any[]
     stats.resources = r.count || 0
     stats.pending   = p.count || 0
@@ -43,13 +43,13 @@ export default async function SuperAdminDashboard() {
   } catch {}
 
   try {
-    const { data: dl } = await supabase.from('resources').select('download_count') as any
+    const { data: dl } = await service.from('resources').select('download_count') as any
     stats.downloads = (dl || []).reduce((s: number, r: any) => s + (r.download_count || 0), 0)
   } catch {}
 
   let pendingItems: any[] = []
   try {
-    const { data } = await supabase
+    const { data } = await service
       .from('resources')
       .select('id, title, status, created_at, subjects(name), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
       .eq('status', 'pending')

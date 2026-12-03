@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic'
 
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -11,8 +11,8 @@ export default async function LoginHistoryPage() {
 
   let history: any[] = []
   try {
-    const supabase = await createClient()
-    const { data } = await supabase
+    const service = createServiceClient()
+    const { data } = await service
       .from('login_history')
       .select('*')
       .order('logged_in_at', { ascending: false })
