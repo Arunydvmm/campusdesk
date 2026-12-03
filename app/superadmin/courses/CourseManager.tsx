@@ -222,7 +222,7 @@ export default function CourseManager({ courses: initialCourses, universities }:
       </div>
 
       <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1.5fr 80px 80px 160px', gap: 10, padding: '12px 20px', background: '#f8fafc', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1.5fr 80px 80px 220px', gap: 10, padding: '12px 20px', background: '#f8fafc', fontSize: 11, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' }}>
           <span>Name</span><span>Code</span><span>University</span><span>Years</span><span>Status</span><span>Actions</span>
         </div>
         {courses.length === 0 ? (
@@ -231,7 +231,7 @@ export default function CourseManager({ courses: initialCourses, universities }:
             <div style={{ fontWeight: 600 }}>No courses found</div>
           </div>
         ) : courses.map(c => (
-          <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1.5fr 80px 80px 160px', gap: 10, padding: '14px 20px', borderTop: '1px solid #f1f5f9', alignItems: 'center' }}>
+          <div key={c.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1.5fr 80px 80px 220px', gap: 10, padding: '14px 20px', borderTop: '1px solid #f1f5f9', alignItems: 'center' }}>
             <div>
               <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{c.name}</div>
               {c.short_name && <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 1 }}>{c.short_name}</div>}
@@ -244,9 +244,13 @@ export default function CourseManager({ courses: initialCourses, universities }:
                 {c.is_active ? 'Active' : 'Inactive'}
               </span>
             </div>
-            <div style={{ display: 'flex', gap: 6 }}>
-              <button onClick={() => openEdit(c)} style={{ padding: '5px 12px', background: '#ede9fe', color: '#7c3aed', fontWeight: 600, fontSize: 12, border: 'none', borderRadius: 7, cursor: 'pointer' }}>Edit</button>
-              <button onClick={() => handleToggle(c)} disabled={loading} style={{ padding: '5px 12px', background: c.is_active ? '#fee2e2' : '#dcfce7', color: c.is_active ? '#dc2626' : '#16a34a', fontWeight: 600, fontSize: 12, border: 'none', borderRadius: 7, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.6 : 1 }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' as any }}>
+              <a href={`/superadmin/courses/${c.id}/semesters`}
+                style={{ padding: '5px 10px', background: '#eff6ff', color: '#3b82f6', fontWeight: 700, fontSize: 11, border: 'none', borderRadius: 7, cursor: 'pointer', textDecoration: 'none', display: 'inline-block' }}>
+                📋 Semesters
+              </a>
+              <button onClick={() => openEdit(c)} style={{ padding: '5px 10px', background: '#ede9fe', color: '#7c3aed', fontWeight: 600, fontSize: 11, border: 'none', borderRadius: 7, cursor: 'pointer' }}>Edit</button>
+              <button onClick={() => handleToggle(c)} disabled={loading} style={{ padding: '5px 10px', background: c.is_active ? '#fee2e2' : '#dcfce7', color: c.is_active ? '#dc2626' : '#16a34a', fontWeight: 600, fontSize: 11, border: 'none', borderRadius: 7, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.6 : 1 }}>
                 {c.is_active ? 'Disable' : 'Enable'}
               </button>
             </div>
