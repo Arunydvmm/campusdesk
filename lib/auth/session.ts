@@ -1,4 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { cache } from 'react'
 
 export const getSession = cache(async () => {
@@ -21,12 +22,15 @@ export const getUserProfile = cache(async () => {
   try {
     const user = await getCurrentUser()
     if (!user) return null
-    const supabase = await createClient()
-    const { data: profile } = await supabase
+
+    // Use service role to bypass RLS on profiles table
+    const service = createServiceClient()
+    const { data: profile } = await service
       .from('profiles')
       .select('*')
       .eq('id', user.id)
       .single() as any
+
     return profile || null
   } catch { return null }
 })
