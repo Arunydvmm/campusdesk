@@ -1,241 +1,159 @@
-import { createClient } from '@/lib/supabase/server'
-import { getUserProfile } from '@/lib/auth/session'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import {
-  FileText,
-  Clock,
-  CheckCircle,
-  XCircle,
-  MessageSquare,
-  Upload,
-  TrendingUp,
-} from 'lucide-react'
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
+import { createClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import { getAdminPermissions } from '@/lib/permissions'
+import { redirect } from 'next/navigation'
+import Link from 'next/link'
+
 export default async function AdminDashboard() {
-  const profile = await getUserProfile()
-  const supabase = await createClient()
+  let profile: any = null
+  try { profile = await getUserProfile() } catch {}
+  if (!profile || (profile.role !== 'admin' && profile.role !== 'super_admin')) redirect('/admin-login')
+  if (!profile.is_active) redirect('/admin-login')
 
-  if (!profile) {
-    return null
-  }
+  let permissions: string[] = []
+  try { permissions = await getAdminPermissions(profile.id) } catch {}
 
-  // Fetch admin statistics
-  const [
-    { count: totalResources },
-    { count: pendingResources },
-    { count: approvedResources },
-    { count: rejectedResources },
-    { count: assignedQueries },
-  ] = await Promise.all([
-    supabase
-      .from('resources')
-      .select('*', { count: 'exact', head: true })
-      .eq('created_by', profile.id),
-    supabase
-      .from('resources')
-      .select('*', { count: 'exact', head: true })
-      .eq('created_by', profile.id)
-      .eq('status', 'pending'),
-    supabase
-      .from('resources')
-      .select('*', { count: 'exact', head: true })
-      .eq('created_by', profile.id)
-      .eq('status', 'approved'),
-    supabase
-      .from('resources')
-      .select('*', { count: 'exact', head: true })
-      .eq('created_by', profile.id)
-      .eq('status', 'rejected'),
-    supabase
-      .from('student_queries')
-      .select('*', { count: 'exact', head: true })
-      .eq('assigned_to', profile.id)
-      .neq('status', 'closed'),
-  ])
+  let stats = { total: 0, pending: 0, approved: 0, rejected: 0 }
+  let recentResources: any[] = []
 
-  // Fetch recent resources
-  const { data: recentResources } = await supabase
-    .from('resources')
-    .select(`
-      *,
-      resource_types (name),
-      subjects (name, code)
-    `)
-    .eq('created_by', profile.id)
-    .order('created_at', { ascending: false })
-    .limit(5)
+  try {
+    const supabase = await createClient()
+    const uploadedBy = profile.role === 'admin' ? profile.id : undefined
 
-  const stats = [
-    {
-      name: 'Total Resources',
-      value: totalResources || 0,
-      icon: FileText,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-    },
-    {
-      name: 'Pending Approval',
-      value: pendingResources || 0,
-      icon: Clock,
-      color: 'text-yellow-600',
-      bgColor: 'bg-yellow-50',
-    },
-    {
-      name: 'Approved',
-      value: approvedResources || 0,
-      icon: CheckCircle,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
-    },
-    {
-      name: 'Rejected',
-      value: rejectedResources || 0,
-      icon: XCircle,
-      color: 'text-red-600',
-      bgColor: 'bg-red-50',
-    },
-    {
-      name: 'Assigned Queries',
-      value: assignedQueries || 0,
-      icon: MessageSquare,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-    },
-  ]
+    let q = supabase.from('resources').select('*', { count: 'exact', head: true }) as any
+    if (uploadedBy) q = q.eq('uploaded_by', uploadedBy)
+    const { count: total } = await q
+
+    let q2 = supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'pending') as any
+    if (uploadedBy) q2 = q2.eq('uploaded_by', uploadedBy)
+    const { count: pending } = await q2
+
+    let q3 = supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'approved') as any
+    if (uploadedBy) q3 = q3.eq('uploaded_by', uploadedBy)
+    const { count: approved } = await q3
+
+    let q4 = supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'rejected') as any
+    if (uploadedBy) q4 = q4.eq('uploaded_by', uploadedBy)
+    const { count: rejected } = await q4
+
+    stats = { total: total || 0, pending: pending || 0, approved: approved || 0, rejected: rejected || 0 }
+
+    let rq = supabase.from('resources').select('id, title, status, created_at, subjects(name), resource_types(name)').order('created_at', { ascending: false }).limit(8) as any
+    if (uploadedBy) rq = rq.eq('uploaded_by', uploadedBy)
+    const { data } = await rq
+    recentResources = data || []
+  } catch {}
+
+  const statusStyle = (s: string) => ({
+    padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+    background: s === 'approved' ? '#dcfce7' : s === 'pending' ? '#fef9c3' : s === 'rejected' ? '#fee2e2' : '#f1f5f9',
+    color: s === 'approved' ? '#16a34a' : s === 'pending' ? '#ca8a04' : s === 'rejected' ? '#dc2626' : '#64748b',
+  } as any)
 
   return (
-    <div className="space-y-6">
-      {/* Welcome */}
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900">
-          Welcome back, {profile.full_name || 'Admin'}!
-        </h2>
-        <p className="text-gray-600">Here's an overview of your activity</p>
+    <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto' }}>
+      {/* Header */}
+      <div style={{ marginBottom: 32 }}>
+        <h1 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: 0 }}>
+          🛡️ Welcome, {profile.full_name || 'Admin'}
+        </h1>
+        <p style={{ color: '#64748b', marginTop: 4, fontSize: 14 }}>
+          {permissions.length} permission{permissions.length !== 1 ? 's' : ''} granted
+          {profile.role === 'super_admin' && ' · Super Admin access'}
+        </p>
       </div>
 
-      {/* Quick Actions */}
-      <div className="flex gap-4">
-        <Link href="/admin/resources/upload">
-          <Button>
-            <Upload className="mr-2 h-4 w-4" />
-            Upload Resource
-          </Button>
-        </Link>
-        <Link href="/admin/queries">
-          <Button variant="outline">
-            <MessageSquare className="mr-2 h-4 w-4" />
-            View Queries
-          </Button>
-        </Link>
-      </div>
+      {/* Permissions notice */}
+      {permissions.length === 0 && profile.role !== 'super_admin' && (
+        <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 12, padding: '16px 20px', marginBottom: 28, color: '#92400e', fontSize: 14 }}>
+          ⚠️ <strong>No permissions assigned.</strong> Contact the Super Admin to get permissions assigned to your account.
+        </div>
+      )}
 
-      {/* Statistics Grid */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-5">
-        {stats.map((stat) => (
-          <Card key={stat.name}>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{stat.name}</CardTitle>
-              <div className={`rounded-lg p-2 ${stat.bgColor}`}>
-                <stat.icon className={`h-4 w-4 ${stat.color}`} />
-              </div>
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stat.value}</div>
-            </CardContent>
-          </Card>
+      {/* Stats */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 16, marginBottom: 36 }}>
+        {[
+          { label: 'Total Uploads',  value: stats.total,    color: '#3b82f6', bg: '#eff6ff', emoji: '📚' },
+          { label: 'Pending Review', value: stats.pending,  color: '#f59e0b', bg: '#fffbeb', emoji: '⏳' },
+          { label: 'Approved',       value: stats.approved, color: '#10b981', bg: '#ecfdf5', emoji: '✅' },
+          { label: 'Rejected',       value: stats.rejected, color: '#ef4444', bg: '#fef2f2', emoji: '❌' },
+        ].map(c => (
+          <div key={c.label} style={{ background: '#fff', borderRadius: 14, padding: 20, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+            <div style={{ fontSize: 24, marginBottom: 8 }}>{c.emoji}</div>
+            <div style={{ fontSize: 28, fontWeight: 900, color: c.color }}>{c.value}</div>
+            <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, fontWeight: 500 }}>{c.label}</div>
+          </div>
         ))}
       </div>
 
-      {/* Recent Resources */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Resources</CardTitle>
-          <CardDescription>Your latest resource submissions</CardDescription>
-        </CardHeader>
-        <CardContent>
-          {recentResources && recentResources.length > 0 ? (
-            <div className="space-y-4">
-              {recentResources.map((resource) => (
-                <div
-                  key={resource.id}
-                  className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0"
-                >
-                  <div className="flex-1">
-                    <div className="font-medium text-gray-900">{resource.title}</div>
-                    <div className="text-sm text-gray-500">
-                      {(resource.subjects as any)?.name} ({(resource.subjects as any)?.code}) •{' '}
-                      {(resource.resource_types as any)?.name}
-                    </div>
-                  </div>
-                  <Badge
-                    variant={
-                      resource.status === 'approved'
-                        ? 'success'
-                        : resource.status === 'rejected'
-                        ? 'destructive'
-                        : resource.status === 'pending'
-                        ? 'warning'
-                        : 'default'
-                    }
-                  >
-                    {resource.status}
-                  </Badge>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center text-gray-500 py-8">
-              <FileText className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <p>No resources yet. Upload your first resource to get started!</p>
-              <Link href="/admin/resources/upload">
-                <Button className="mt-4">Upload Resource</Button>
-              </Link>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Performance Overview */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Performance Overview</CardTitle>
-          <CardDescription>Your contribution statistics</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="h-5 w-5 text-green-600" />
-                <span className="text-sm font-medium">Approval Rate</span>
-              </div>
-              <div className="text-sm font-bold">
-                {totalResources && totalResources > 0
-                  ? Math.round(((approvedResources || 0) / totalResources) * 100)
-                  : 0}
-                %
-              </div>
-            </div>
-            <div className="h-2 overflow-hidden rounded-full bg-gray-200">
-              <div
-                className="h-full bg-green-600 transition-all"
-                style={{
-                  width: `${
-                    totalResources && totalResources > 0
-                      ? ((approvedResources || 0) / totalResources) * 100
-                      : 0
-                  }%`,
-                }}
-              />
-            </div>
+      {/* Quick actions */}
+      <div style={{ display: 'flex', gap: 12, marginBottom: 32, flexWrap: 'wrap' }}>
+        {permissions.includes('upload_resources') || profile.role === 'super_admin' ? (
+          <Link href="/admin/resources/upload" style={{ padding: '10px 20px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
+            ⬆️ Upload Resource
+          </Link>
+        ) : (
+          <div style={{ padding: '10px 20px', background: '#f1f5f9', color: '#94a3b8', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'not-allowed' }}>
+            ⬆️ Upload Resource (no permission)
           </div>
-        </CardContent>
-      </Card>
+        )}
+        <Link href="/admin/resources" style={{ padding: '10px 20px', background: '#fff', color: '#374151', borderRadius: 10, fontWeight: 600, fontSize: 14, textDecoration: 'none', border: '1.5px solid #e2e8f0' }}>
+          📚 My Resources
+        </Link>
+      </div>
+
+      {/* Permissions list */}
+      {permissions.length > 0 && (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: '20px 24px', marginBottom: 32, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', marginBottom: 14 }}>🔑 Your Permissions</h2>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {permissions.map(p => (
+              <span key={p} style={{ padding: '5px 12px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 12, fontWeight: 700 }}>
+                {p.replace(/_/g, ' ')}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Recent resources */}
+      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+        <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>📂 Recent Uploads</h2>
+          <Link href="/admin/resources" style={{ fontSize: 13, color: '#6366f1', fontWeight: 700, textDecoration: 'none' }}>View All →</Link>
+        </div>
+
+        {recentResources.length === 0 ? (
+          <div style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
+            <div style={{ fontSize: 40, marginBottom: 12 }}>📂</div>
+            <div style={{ fontWeight: 600 }}>No uploads yet</div>
+            {(permissions.includes('upload_resources') || profile.role === 'super_admin') && (
+              <Link href="/admin/resources/upload" style={{ display: 'inline-block', marginTop: 16, padding: '10px 24px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+                Upload First Resource
+              </Link>
+            )}
+          </div>
+        ) : (
+          recentResources.map((r, i) => (
+            <div key={r.id} style={{ padding: '16px 24px', borderBottom: i < recentResources.length - 1 ? '1px solid #f1f5f9' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{r.title}</div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
+                  {(r.subjects as any)?.name} · {(r.resource_types as any)?.name}
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <span style={statusStyle(r.status)}>{r.status}</span>
+                {r.status === 'pending' && (
+                  <span style={{ fontSize: 11, color: '#94a3b8' }}>Waiting for approval</span>
+                )}
+              </div>
+            </div>
+          ))
+        )}
+      </div>
     </div>
   )
 }

@@ -1,286 +1,154 @@
-import { createClient } from '@/lib/supabase/server'
-import { getUserProfile } from '@/lib/auth/session'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Badge } from '@/components/ui/badge'
-import {
-  FileText,
-  Users,
-  UserCog,
-  MessageSquare,
-  CheckSquare,
-  TrendingUp,
-  Download,
-  Eye,
-} from 'lucide-react'
-import Link from 'next/link'
-import { Button } from '@/components/ui/button'
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
+import { createClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import { redirect } from 'next/navigation'
+import Link from 'next/link'
+
 export default async function SuperAdminDashboard() {
-  const profile = await getUserProfile()
+  const profile = await getUserProfile() as any
+  if (!profile || profile.role !== 'super_admin') redirect('/superadmin-login')
+
   const supabase = await createClient()
 
-  if (!profile) {
-    return null
-  }
+  let stats = { resources: 0, pending: 0, students: 0, admins: 0, queries: 0, downloads: 0 }
 
-  // Fetch platform statistics
-  const [
-    { count: totalResources },
-    { count: pendingApprovals },
-    { count: totalStudents },
-    { count: totalAdmins },
-    { count: totalQueries },
-    { count: openQueries },
-  ] = await Promise.all([
-    supabase.from('resources').select('*', { count: 'exact', head: true }),
-    supabase
+  try {
+    const [r, p, s, a, q] = await Promise.all([
+      supabase.from('resources').select('*', { count: 'exact', head: true }),
+      supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
+      supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'admin'),
+      supabase.from('queries').select('*', { count: 'exact', head: true }).eq('status', 'open'),
+    ]) as any[]
+    stats.resources = r.count || 0
+    stats.pending   = p.count || 0
+    stats.students  = s.count || 0
+    stats.admins    = a.count || 0
+    stats.queries   = q.count || 0
+  } catch {}
+
+  try {
+    const { data: dl } = await supabase.from('resources').select('download_count') as any
+    stats.downloads = (dl || []).reduce((s: number, r: any) => s + (r.download_count || 0), 0)
+  } catch {}
+
+  let pendingItems: any[] = []
+  try {
+    const { data } = await supabase
       .from('resources')
-      .select('*', { count: 'exact', head: true })
-      .eq('status', 'pending'),
-    supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .eq('role', 'student'),
-    supabase
-      .from('profiles')
-      .select('*', { count: 'exact', head: true })
-      .eq('role', 'admin'),
-    supabase.from('student_queries').select('*', { count: 'exact', head: true }),
-    supabase
-      .from('student_queries')
-      .select('*', { count: 'exact', head: true })
-      .in('status', ['open', 'assigned', 'in_progress']),
-  ])
+      .select('id, title, status, created_at, subjects(name), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(5) as any
+    pendingItems = data || []
+  } catch {}
 
-  // Fetch recent pending approvals
-  const { data: pendingItems } = await supabase
-    .from('resources')
-    .select(`
-      *,
-      resource_types (name),
-      subjects (name, code),
-      profiles!resources_created_by_fkey (full_name, email)
-    `)
-    .eq('status', 'pending')
-    .order('created_at', { ascending: false })
-    .limit(5)
+  const cards = [
+    { label: 'Total Resources',    value: stats.resources, emoji: '📚', color: '#3b82f6', bg: '#eff6ff', href: '/superadmin/approvals' },
+    { label: 'Pending Approvals',  value: stats.pending,   emoji: '⏳', color: '#f59e0b', bg: '#fffbeb', href: '/superadmin/approvals' },
+    { label: 'Total Students',     value: stats.students,  emoji: '👩‍🎓', color: '#10b981', bg: '#ecfdf5', href: '/superadmin/analytics' },
+    { label: 'Active Admins',      value: stats.admins,    emoji: '👮', color: '#8b5cf6', bg: '#f5f3ff', href: '/superadmin/admins' },
+    { label: 'Open Queries',       value: stats.queries,   emoji: '💬', color: '#f97316', bg: '#fff7ed', href: '/superadmin/analytics' },
+    { label: 'Total Downloads',    value: stats.downloads, emoji: '⬇️', color: '#6366f1', bg: '#eef2ff', href: '/superadmin/analytics' },
+  ]
 
-  // Fetch resource statistics
-  const { data: resourceStats } = await supabase
-    .from('resources')
-    .select('download_count, view_count')
-
-  const totalDownloads = resourceStats?.reduce((sum, r) => sum + (r.download_count || 0), 0) || 0
-  const totalViews = resourceStats?.reduce((sum, r) => sum + (r.view_count || 0), 0) || 0
-
-  const stats = [
-    {
-      name: 'Total Resources',
-      value: totalResources || 0,
-      icon: FileText,
-      color: 'text-blue-600',
-      bgColor: 'bg-blue-50',
-      href: '/super-admin/resources',
-    },
-    {
-      name: 'Pending Approvals',
-      value: pendingApprovals || 0,
-      icon: CheckSquare,
-      color: 'text-yellow-600',
-      bgColor: 'bg-yellow-50',
-      href: '/super-admin/approvals',
-    },
-    {
-      name: 'Total Students',
-      value: totalStudents || 0,
-      icon: Users,
-      color: 'text-green-600',
-      bgColor: 'bg-green-50',
-      href: '/super-admin/students',
-    },
-    {
-      name: 'Active Admins',
-      value: totalAdmins || 0,
-      icon: UserCog,
-      color: 'text-purple-600',
-      bgColor: 'bg-purple-50',
-      href: '/super-admin/admins',
-    },
-    {
-      name: 'Open Queries',
-      value: openQueries || 0,
-      icon: MessageSquare,
-      color: 'text-orange-600',
-      bgColor: 'bg-orange-50',
-      href: '/super-admin/queries',
-    },
-    {
-      name: 'Total Downloads',
-      value: totalDownloads,
-      icon: Download,
-      color: 'text-indigo-600',
-      bgColor: 'bg-indigo-50',
-      href: '/super-admin/analytics',
-    },
+  const navLinks = [
+    { label: '👥 Manage Admins',      href: '/superadmin/admins',        desc: 'Create, edit, activate admins' },
+    { label: '✅ Approvals Queue',     href: '/superadmin/approvals',     desc: 'Review pending submissions' },
+    { label: '📊 Analytics',           href: '/superadmin/analytics',     desc: 'Platform statistics' },
+    { label: '📋 Activity Logs',       href: '/superadmin/activity',      desc: 'Full audit trail' },
+    { label: '🔐 Login History',       href: '/superadmin/login-history', desc: 'Admin login events' },
+    { label: '🏫 Universities',        href: '/superadmin/universities',  desc: 'Manage universities' },
+    { label: '📖 Subjects',            href: '/superadmin/subjects',      desc: 'Manage subjects' },
+    { label: '📝 CMS',                 href: '/superadmin/cms',           desc: 'Manage website content' },
   ]
 
   return (
-    <div className="space-y-6">
-      {/* Welcome */}
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900">
-          Welcome, {profile.full_name || 'Super Admin'}!
-        </h2>
-        <p className="text-gray-600">Platform overview and management</p>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="flex gap-4">
-        <Link href="/super-admin/approvals">
-          <Button>
-            <CheckSquare className="mr-2 h-4 w-4" />
-            Review Approvals ({pendingApprovals || 0})
-          </Button>
-        </Link>
-        <Link href="/super-admin/queries">
-          <Button variant="outline">
-            <MessageSquare className="mr-2 h-4 w-4" />
-            Manage Queries
-          </Button>
-        </Link>
-        <Link href="/super-admin/analytics">
-          <Button variant="outline">
-            <TrendingUp className="mr-2 h-4 w-4" />
-            View Analytics
-          </Button>
-        </Link>
-      </div>
-
-      {/* Statistics Grid */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-        {stats.map((stat) => (
-          <Link href={stat.href} key={stat.name}>
-            <Card className="transition-all hover:shadow-lg">
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{stat.name}</CardTitle>
-                <div className={`rounded-lg p-2 ${stat.bgColor}`}>
-                  <stat.icon className={`h-4 w-4 ${stat.color}`} />
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">{stat.value}</div>
-              </CardContent>
-            </Card>
-          </Link>
-        ))}
-      </div>
-
-      {/* Pending Approvals */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Pending Approvals</CardTitle>
-              <CardDescription>Resources waiting for your review</CardDescription>
-            </div>
-            <Link href="/super-admin/approvals">
-              <Button variant="outline" size="sm">
-                View All
-              </Button>
+    <div style={{ minHeight: '100vh', background: '#f8fafc' }}>
+      {/* Top bar */}
+      <div style={{ background: 'linear-gradient(135deg,#4c1d95,#7c3aed)', padding: '24px 32px', color: '#fff' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 16 }}>
+          <div>
+            <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontWeight: 600, marginBottom: 4 }}>👑 SUPER ADMIN DASHBOARD</div>
+            <h1 style={{ fontSize: 26, fontWeight: 900, margin: 0 }}>Welcome, {profile.full_name || 'Super Admin'}</h1>
+          </div>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <Link href="/superadmin/admins" style={{ padding: '10px 20px', background: 'rgba(255,255,255,0.15)', color: '#fff', borderRadius: 10, fontWeight: 700, fontSize: 14, textDecoration: 'none', border: '1px solid rgba(255,255,255,0.3)' }}>
+              + New Admin
+            </Link>
+            <Link href="/superadmin/approvals" style={{ padding: '10px 20px', background: '#fff', color: '#7c3aed', borderRadius: 10, fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
+              Review Approvals {stats.pending > 0 && `(${stats.pending})`}
             </Link>
           </div>
-        </CardHeader>
-        <CardContent>
-          {pendingItems && pendingItems.length > 0 ? (
-            <div className="space-y-4">
-              {pendingItems.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0"
-                >
-                  <div className="flex-1">
-                    <div className="font-medium text-gray-900">{item.title}</div>
-                    <div className="text-sm text-gray-500">
-                      {(item.subjects as any)?.name} ({(item.subjects as any)?.code}) •{' '}
-                      {(item.resource_types as any)?.name}
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 24px' }}>
+        {/* Stats Grid */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: 16, marginBottom: 40 }}>
+          {cards.map(c => (
+            <Link key={c.label} href={c.href} style={{ textDecoration: 'none' }}>
+              <div style={{ background: '#fff', borderRadius: 16, padding: 20, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', transition: 'all 0.2s', cursor: 'pointer' }}>
+                <div style={{ fontSize: 28, marginBottom: 10 }}>{c.emoji}</div>
+                <div style={{ fontSize: 28, fontWeight: 900, color: c.color, lineHeight: 1 }}>{c.value}</div>
+                <div style={{ fontSize: 13, color: '#64748b', marginTop: 6, fontWeight: 500 }}>{c.label}</div>
+              </div>
+            </Link>
+          ))}
+        </div>
+
+        {/* Two column layout */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 320px', gap: 24, alignItems: 'start' }}>
+          {/* Pending approvals */}
+          <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>⏳ Pending Approvals</h2>
+                <p style={{ color: '#64748b', fontSize: 13, marginTop: 2 }}>Resources waiting for review</p>
+              </div>
+              <Link href="/superadmin/approvals" style={{ padding: '8px 16px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none' }}>View All</Link>
+            </div>
+
+            {pendingItems.length === 0 ? (
+              <div style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
+                <div style={{ fontSize: 40, marginBottom: 12 }}>✅</div>
+                <div style={{ fontWeight: 600 }}>All caught up!</div>
+                <div style={{ fontSize: 13, marginTop: 4 }}>No pending approvals</div>
+              </div>
+            ) : (
+              pendingItems.map((item, i) => (
+                <div key={item.id} style={{ padding: '16px 24px', borderBottom: i < pendingItems.length - 1 ? '1px solid #f1f5f9' : 'none', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{item.title}</div>
+                    <div style={{ fontSize: 12, color: '#64748b', marginTop: 3 }}>
+                      {(item.subjects as any)?.name} · {(item.resource_types as any)?.name}
                     </div>
-                    <div className="text-xs text-gray-400 mt-1">
-                      Submitted by {(item.profiles as any)?.full_name || (item.profiles as any)?.email}
+                    <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 2 }}>
+                      by {(item.profiles as any)?.full_name || (item.profiles as any)?.email || 'Unknown'}
                     </div>
                   </div>
-                  <div className="flex gap-2">
-                    <Badge variant="warning">Pending</Badge>
-                    <Link href={`/super-admin/approvals/${item.id}`}>
-                      <Button size="sm">Review</Button>
-                    </Link>
-                  </div>
+                  <Link href={`/superadmin/approvals/${item.id}`} style={{ padding: '8px 14px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' as any }}>
+                    Review →
+                  </Link>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <div className="text-center text-gray-500 py-8">
-              <CheckSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <p>No pending approvals. All caught up!</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
+              ))
+            )}
+          </div>
 
-      {/* Platform Overview */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle>Platform Activity</CardTitle>
-            <CardDescription>Recent platform metrics</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Eye className="h-5 w-5 text-blue-600" />
-                <span className="text-sm font-medium">Total Views</span>
-              </div>
-              <div className="text-sm font-bold">{totalViews.toLocaleString()}</div>
+          {/* Quick nav */}
+          <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', overflow: 'hidden' }}>
+            <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9' }}>
+              <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>🗂️ Quick Navigation</h2>
             </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <Download className="h-5 w-5 text-green-600" />
-                <span className="text-sm font-medium">Total Downloads</span>
-              </div>
-              <div className="text-sm font-bold">{totalDownloads.toLocaleString()}</div>
-            </div>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <MessageSquare className="h-5 w-5 text-purple-600" />
-                <span className="text-sm font-medium">Total Queries</span>
-              </div>
-              <div className="text-sm font-bold">{totalQueries || 0}</div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>System Health</CardTitle>
-            <CardDescription>Platform status</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Database</span>
-              <Badge variant="success">Operational</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Google Drive</span>
-              <Badge variant="success">Connected</Badge>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Authentication</span>
-              <Badge variant="success">Active</Badge>
-            </div>
-          </CardContent>
-        </Card>
+            {navLinks.map((n, i) => (
+              <Link key={n.href} href={n.href} style={{ display: 'block', padding: '14px 20px', borderBottom: i < navLinks.length - 1 ? '1px solid #f8fafc' : 'none', textDecoration: 'none', transition: 'background 0.15s' }}>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{n.label}</div>
+                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>{n.desc}</div>
+              </Link>
+            ))}
+          </div>
+        </div>
       </div>
     </div>
   )

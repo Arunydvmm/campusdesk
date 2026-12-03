@@ -4,20 +4,23 @@ import Link from 'next/link'
 export const dynamic = 'force-dynamic'
 
 export default async function HomePage() {
-  const supabase = await createClient()
+  let supabase: any = null
+  let resourceTypes: any[] = []
+  let courses: any[] = []
+  let recentResources: any[] = []
 
-  const { data: resourceTypes } = await supabase
-    .from('resource_types').select('*').eq('is_active', true).limit(6) as any
+  try {
+    supabase = await createClient()
+  } catch {}
 
-  const { data: courses } = await supabase
-    .from('courses').select('*, universities(name)').eq('is_active', true).limit(4) as any
-
-  const { data: recentResources } = await supabase
-    .from('resources')
-    .select('*, resource_types(name), subjects(name)')
-    .eq('is_published', true)
-    .order('created_at', { ascending: false })
-    .limit(6) as any
+  if (supabase) {
+    try { const { data } = await supabase.from('resource_types').select('*').eq('is_active', true).limit(6) as any; resourceTypes = data || [] } catch {}
+    try { const { data } = await supabase.from('courses').select('*, universities(name)').eq('is_active', true).limit(4) as any; courses = data || [] } catch {}
+    try {
+      const { data } = await supabase.from('resources').select('*, resource_types(name), subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6) as any
+      recentResources = data || []
+    } catch {}
+  }
 
   const gradients = [
     'linear-gradient(135deg,#667eea,#764ba2)',

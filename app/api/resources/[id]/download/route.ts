@@ -1,41 +1,39 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase/server';
+import { NextRequest, NextResponse } from 'next/server'
+import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSession } from '@/lib/auth/session'
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ id: string }> }
-) {
-  const { id } = await params;
+export async function POST(request: NextRequest, { params }: { params: { id: string } }) {
   try {
-    const supabase = await createServerSupabaseClient();
+    const session = await getSession()
+    if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    // Get resource details
-    const { data: resource, error } = await supabase
+    const { id } = await params
+    const supabase = await createServerSupabaseClient()
+
+    // Fetch resource
+    const { data: resource } = await supabase
       .from('resources')
-      .select('id, title, file_url, download_count')
+      .select('id, file_url, is_published, status')
       .eq('id', id)
-      .eq('status', 'published')
-      .single();
+      .single() as any
 
-    if (error || !resource) {
-      return NextResponse.json(
-        { error: 'Resource not found' },
-        { status: 404 }
-      );
+    if (!resource) return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+    if (!resource.is_published || resource.status !== 'approved') {
+      return NextResponse.json({ error: 'Resource not available' }, { status: 403 })
     }
 
-    // Increment download count
-    await supabase.rpc('increment_download_count', {
-      resource_id: id,
-    });
+    // Log download
+    try {
+      await supabase.from('downloads').insert({ resource_id: id, user_id: session.user.id }) as any
+      await supabase.from('resources').update({ download_count: supabase.rpc('increment') }).eq('id', id) as any
+    } catch {}
 
-    // Redirect to file URL (Google Drive)
-    return NextResponse.redirect(resource.file_url);
-  } catch (error) {
-    console.error('Error handling download:', error);
-    return NextResponse.json(
-      { error: 'Failed to process download' },
-      { status: 500 }
-    );
+    return NextResponse.json({ file_url: resource.file_url })
+  } catch {
+    return NextResponse.json({ error: 'Failed to process download' }, { status: 500 })
   }
+}
+
+export async function GET(request: NextRequest, { params }: { params: { id: string } }) {
+  return POST(request, { params })
 }

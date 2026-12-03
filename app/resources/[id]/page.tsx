@@ -1,319 +1,244 @@
 import { notFound } from 'next/navigation';
 import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/auth/session';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
-import {
-  Download,
-  Eye,
-  Bookmark,
-  BookmarkCheck,
-  Share2,
-  Calendar,
-  User,
-  FileText,
-} from 'lucide-react';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
 async function getResource(id: string) {
-  const supabase = await createServerSupabaseClient();
-
-  const { data, error } = await supabase
-    .from('resources')
-    .select(`
-      *,
-      resource_type:resource_types(name, icon, description),
-      university:universities(name, short_name),
-      course:courses(name, short_name),
-      semester:semesters(semester_number, name),
-      subject:subjects(name, code, description),
-      uploaded_by:profiles!resources_uploaded_by_fkey(full_name, email)
-    `)
-    .eq('id', id)
-    .eq('status', 'published')
-    .single();
-
-  if (error || !data) {
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data, error } = await supabase
+      .from('resources')
+      .select(`
+        *,
+        resource_type:resource_types(name, icon, description),
+        university:universities(name, short_name),
+        course:courses(name, short_name),
+        semester:semesters(semester_number, name),
+        subject:subjects(name, code, description),
+        uploaded_by:profiles!resources_uploaded_by_fkey(full_name, email)
+      `)
+      .eq('id', id)
+      .eq('status', 'published')
+      .single();
+    if (error || !data) return null;
+    return data;
+  } catch {
     return null;
   }
-
-  return data;
 }
 
 async function checkUserBookmark(resourceId: string, userId: string | null) {
   if (!userId) return false;
-
-  const supabase = await createServerSupabaseClient();
-  const { data } = await supabase
-    .from('bookmarks')
-    .select('id')
-    .eq('resource_id', resourceId)
-    .eq('user_id', userId)
-    .single();
-
-  return !!data;
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data } = await supabase
+      .from('bookmarks')
+      .select('id')
+      .eq('resource_id', resourceId)
+      .eq('user_id', userId)
+      .single();
+    return !!data;
+  } catch {
+    return false;
+  }
 }
 
 async function incrementViewCount(resourceId: string) {
-  const supabase = await createServerSupabaseClient();
-  await supabase.rpc('increment_view_count', { resource_id: resourceId });
+  try {
+    const supabase = await createServerSupabaseClient();
+    await supabase.rpc('increment_view_count', { resource_id: resourceId });
+  } catch { /* non-critical */ }
 }
 
 async function getRelatedResources(resource: any) {
-  const supabase = await createServerSupabaseClient();
-
-  const { data } = await supabase
-    .from('resources')
-    .select(`
-      id,
-      title,
-      description,
-      resource_type:resource_types(name, icon),
-      subject:subjects(name, code),
-      download_count,
-      view_count
-    `)
-    .eq('status', 'published')
-    .eq('subject_id', resource.subject_id)
-    .neq('id', resource.id)
-    .order('view_count', { ascending: false })
-    .limit(3);
-
-  return data || [];
+  try {
+    const supabase = await createServerSupabaseClient();
+    const { data } = await supabase
+      .from('resources')
+      .select(`id, title, description, resource_type:resource_types(name, icon), subject:subjects(name, code), download_count, view_count`)
+      .eq('status', 'published')
+      .eq('subject_id', resource.subject_id)
+      .neq('id', resource.id)
+      .order('view_count', { ascending: false })
+      .limit(3);
+    return data || [];
+  } catch {
+    return [];
+  }
 }
 
 export default async function ResourceDetailPage({
   params,
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const resource = await getResource(params.id);
+  const { id } = await params;
+  const resource = await getResource(id);
 
   if (!resource) {
     notFound();
   }
 
-  const session = await getSession();
-  const isBookmarked = await checkUserBookmark(params.id, session?.user?.id || null);
+  let session: any = null;
+  try { session = await getSession(); } catch { /* session unavailable */ }
+
+  const isBookmarked = await checkUserBookmark(id, session?.user?.id || null);
   const relatedResources = await getRelatedResources(resource);
 
-  // Increment view count (async, don't await)
-  incrementViewCount(params.id);
+  // Increment view count (fire and forget)
+  incrementViewCount(id);
 
   return (
-    <div className="container mx-auto px-4 py-8">
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Main Content */}
-        <div className="lg:col-span-2">
-          <Card className="p-8">
-            {/* Header */}
-            <div className="mb-6">
-              <div className="flex items-start justify-between mb-4">
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge>{resource.resource_type?.name}</Badge>
-                    {resource.year && <Badge variant="outline">Year {resource.year}</Badge>}
-                  </div>
-                  <h1 className="text-3xl font-bold mb-2">{resource.title}</h1>
-                  <p className="text-muted-foreground">
-                    {resource.subject?.name} ({resource.subject?.code})
-                  </p>
-                </div>
-              </div>
+    <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif', padding: '32px 24px' }}>
+      <div style={{ maxWidth: 1200, margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 24 }}>
 
-              {/* Metadata */}
-              <div className="flex flex-wrap gap-4 text-sm text-muted-foreground">
-                <div className="flex items-center gap-2">
-                  <Calendar className="w-4 h-4" />
-                  <span>
-                    {new Date(resource.created_at).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'long',
-                      day: 'numeric',
-                    })}
+        {/* Main Content */}
+        <div>
+          <div style={{ background: '#fff', borderRadius: 20, padding: 32, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
+            {/* Header */}
+            <div style={{ marginBottom: 24 }}>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                {resource.resource_type?.name && (
+                  <span style={{ padding: '4px 12px', borderRadius: 999, background: '#eff6ff', color: '#3b82f6', fontSize: 12, fontWeight: 700 }}>
+                    {resource.resource_type.name}
                   </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Download className="w-4 h-4" />
-                  <span>{resource.download_count || 0} downloads</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Eye className="w-4 h-4" />
-                  <span>{resource.view_count || 0} views</span>
-                </div>
-                {resource.uploaded_by && (
-                  <div className="flex items-center gap-2">
-                    <User className="w-4 h-4" />
-                    <span>{resource.uploaded_by.full_name}</span>
-                  </div>
+                )}
+                {resource.year && (
+                  <span style={{ padding: '4px 12px', borderRadius: 999, background: '#f1f5f9', color: '#64748b', fontSize: 12, fontWeight: 700 }}>
+                    Year {resource.year}
+                  </span>
                 )}
               </div>
+              <h1 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', marginBottom: 8, lineHeight: 1.3 }}>{resource.title}</h1>
+              <p style={{ color: '#64748b', fontSize: 15 }}>
+                {resource.subject?.name} {resource.subject?.code ? `(${resource.subject.code})` : ''}
+              </p>
+            </div>
+
+            {/* Meta */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, fontSize: 13, color: '#94a3b8', marginBottom: 24 }}>
+              <span>📅 {new Date(resource.created_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}</span>
+              <span>⬇️ {resource.download_count || 0} downloads</span>
+              <span>👁️ {resource.view_count || 0} views</span>
+              {resource.uploaded_by?.full_name && <span>👤 {resource.uploaded_by.full_name}</span>}
             </div>
 
             {/* Description */}
             {resource.description && (
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold mb-3">Description</h2>
-                <p className="text-muted-foreground leading-relaxed whitespace-pre-wrap">
-                  {resource.description}
-                </p>
+              <div style={{ marginBottom: 24 }}>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', marginBottom: 12 }}>Description</h2>
+                <p style={{ color: '#64748b', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>{resource.description}</p>
               </div>
             )}
 
             {/* Tags */}
             {resource.tags && resource.tags.length > 0 && (
-              <div className="mb-6">
-                <h2 className="text-xl font-semibold mb-3">Tags</h2>
-                <div className="flex flex-wrap gap-2">
+              <div style={{ marginBottom: 24 }}>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', marginBottom: 12 }}>Tags</h2>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {resource.tags.map((tag: string) => (
-                    <Badge key={tag} variant="secondary">
-                      {tag}
-                    </Badge>
+                    <span key={tag} style={{ padding: '4px 12px', borderRadius: 999, background: '#f1f5f9', color: '#475569', fontSize: 13, fontWeight: 600 }}>{tag}</span>
                   ))}
                 </div>
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex flex-wrap gap-3">
-              <Button size="lg" asChild>
-                <a
-                  href={`/api/resources/${resource.id}/download`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                >
-                  <Download className="w-5 h-5 mr-2" />
-                  Download
-                </a>
-              </Button>
-              <Button size="lg" variant="outline" asChild>
+            {/* Actions */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
+              <a
+                href={`/api/resources/${resource.id}/download`}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.3)' }}
+              >
+                ⬇️ Download
+              </a>
+              {resource.file_url && (
                 <a
                   href={resource.file_url}
                   target="_blank"
                   rel="noopener noreferrer"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: '#fff', color: '#1e293b', fontWeight: 700, fontSize: 15, textDecoration: 'none', border: '1.5px solid #e2e8f0', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' }}
                 >
-                  <Eye className="w-5 h-5 mr-2" />
-                  Preview
+                  👁️ Preview
                 </a>
-              </Button>
+              )}
               {session?.user && (
-                <form action={`/api/resources/${resource.id}/bookmark`} method="POST">
-                  <Button size="lg" variant="outline" type="submit">
-                    {isBookmarked ? (
-                      <BookmarkCheck className="w-5 h-5 mr-2" />
-                    ) : (
-                      <Bookmark className="w-5 h-5 mr-2" />
-                    )}
-                    {isBookmarked ? 'Bookmarked' : 'Bookmark'}
-                  </Button>
+                <form action={`/api/resources/${resource.id}/bookmark`} method="POST" style={{ display: 'inline' }}>
+                  <button type="submit" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: '#fff', color: '#1e293b', fontWeight: 700, fontSize: 15, border: '1.5px solid #e2e8f0', cursor: 'pointer' }}>
+                    {isBookmarked ? '🔖 Bookmarked' : '🔖 Bookmark'}
+                  </button>
                 </form>
               )}
-              <Button size="lg" variant="outline">
-                <Share2 className="w-5 h-5 mr-2" />
-                Share
-              </Button>
             </div>
-          </Card>
+          </div>
 
-          {/* PDF Preview Placeholder */}
+          {/* PDF Preview placeholder */}
           {resource.file_url && (
-            <Card className="p-8 mt-6">
-              <h2 className="text-xl font-semibold mb-4">Preview</h2>
-              <div className="bg-muted rounded-lg p-12 text-center">
-                <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-                <p className="text-muted-foreground">
-                  PDF preview will be available here
-                </p>
-                <p className="text-sm text-muted-foreground mt-2">
-                  Click the Preview button above to view the full document
-                </p>
+            <div style={{ background: '#fff', borderRadius: 20, padding: 32, border: '1.5px solid #f1f5f9', marginTop: 24 }}>
+              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', marginBottom: 16 }}>Preview</h2>
+              <div style={{ background: '#f8fafc', borderRadius: 12, padding: '48px 24px', textAlign: 'center', border: '1.5px dashed #e2e8f0' }}>
+                <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
+                <p style={{ color: '#64748b', fontSize: 14 }}>Click Preview above to open the full document</p>
               </div>
-            </Card>
+            </div>
           )}
         </div>
 
         {/* Sidebar */}
-        <div className="space-y-6">
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
           {/* Resource Info */}
-          <Card className="p-6">
-            <h3 className="font-semibold mb-4">Resource Information</h3>
-            <div className="space-y-3 text-sm">
-              <div>
-                <span className="text-muted-foreground">University:</span>
-                <p className="font-medium">{resource.university?.name}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Course:</span>
-                <p className="font-medium">{resource.course?.name}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Semester:</span>
-                <p className="font-medium">{resource.semester?.name}</p>
-              </div>
-              <div>
-                <span className="text-muted-foreground">Subject:</span>
-                <p className="font-medium">
-                  {resource.subject?.name} ({resource.subject?.code})
-                </p>
-              </div>
+          <div style={{ background: '#fff', borderRadius: 20, padding: 24, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 16 }}>Resource Information</h3>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, fontSize: 13 }}>
+              {resource.university?.name && (
+                <div><span style={{ color: '#94a3b8' }}>University</span><p style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{resource.university.name}</p></div>
+              )}
+              {resource.course?.name && (
+                <div><span style={{ color: '#94a3b8' }}>Course</span><p style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{resource.course.name}</p></div>
+              )}
+              {resource.semester?.name && (
+                <div><span style={{ color: '#94a3b8' }}>Semester</span><p style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{resource.semester.name}</p></div>
+              )}
+              {resource.subject?.name && (
+                <div><span style={{ color: '#94a3b8' }}>Subject</span><p style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{resource.subject.name} {resource.subject.code ? `(${resource.subject.code})` : ''}</p></div>
+              )}
               {resource.file_size && (
-                <div>
-                  <span className="text-muted-foreground">File Size:</span>
-                  <p className="font-medium">
-                    {(resource.file_size / 1024 / 1024).toFixed(2)} MB
-                  </p>
-                </div>
+                <div><span style={{ color: '#94a3b8' }}>File Size</span><p style={{ fontWeight: 600, color: '#1e293b', marginTop: 2 }}>{(resource.file_size / 1024 / 1024).toFixed(2)} MB</p></div>
               )}
             </div>
-          </Card>
+          </div>
 
           {/* Related Resources */}
           {relatedResources.length > 0 && (
-            <Card className="p-6">
-              <h3 className="font-semibold mb-4">Related Resources</h3>
-              <div className="space-y-4">
-                {relatedResources.map((related) => (
-                  <Link
-                    key={related.id}
-                    href={`/resources/${related.id}`}
-                    className="block hover:bg-muted rounded-lg p-3 transition-colors"
-                  >
-                    <h4 className="font-medium text-sm mb-1 line-clamp-2">
-                      {related.title}
-                    </h4>
-                    <p className="text-xs text-muted-foreground mb-2">
-                      {related.subject?.name}
-                    </p>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                      <span className="flex items-center gap-1">
-                        <Download className="w-3 h-3" />
-                        {related.download_count || 0}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Eye className="w-3 h-3" />
-                        {related.view_count || 0}
-                      </span>
+            <div style={{ background: '#fff', borderRadius: 20, padding: 24, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
+              <h3 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 16 }}>Related Resources</h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {relatedResources.map((related: any) => (
+                  <Link key={related.id} href={`/resources/${related.id}`} style={{ display: 'block', padding: 12, borderRadius: 10, background: '#f8fafc', textDecoration: 'none', border: '1px solid #f1f5f9' }}>
+                    <h4 style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', marginBottom: 4, lineHeight: 1.4 }}>{related.title}</h4>
+                    <p style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6 }}>{related.subject?.name}</p>
+                    <div style={{ display: 'flex', gap: 12, fontSize: 12, color: '#94a3b8' }}>
+                      <span>⬇️ {related.download_count || 0}</span>
+                      <span>👁️ {related.view_count || 0}</span>
                     </div>
                   </Link>
                 ))}
               </div>
-            </Card>
+            </div>
           )}
 
-          {/* Report Issue */}
-          <Card className="p-6">
-            <h3 className="font-semibold mb-2">Report an Issue</h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              Found a problem with this resource? Let us know.
-            </p>
-            <Button variant="outline" size="sm" className="w-full">
+          {/* Report */}
+          <div style={{ background: '#fff', borderRadius: 20, padding: 24, border: '1.5px solid #f1f5f9' }}>
+            <h3 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>Report an Issue</h3>
+            <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16, lineHeight: 1.5 }}>Found a problem with this resource? Let us know.</p>
+            <button style={{ width: '100%', padding: '10px 16px', borderRadius: 8, background: '#f1f5f9', color: '#374151', fontWeight: 600, fontSize: 13, border: '1.5px solid #e2e8f0', cursor: 'pointer' }}>
               Report Issue
-            </Button>
-          </Card>
+            </button>
+          </div>
         </div>
       </div>
     </div>

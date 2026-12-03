@@ -2,56 +2,59 @@ import { createClient } from '@/lib/supabase/server'
 import { cache } from 'react'
 
 export const getSession = cache(async () => {
-  const supabase = await createClient()
-  
-  const {
-    data: { session },
-  } = await supabase.auth.getSession()
-  
-  return session
+  try {
+    const supabase = await createClient()
+    const { data: { session } } = await supabase.auth.getSession()
+    return session
+  } catch { return null }
 })
 
 export const getCurrentUser = cache(async () => {
-  const supabase = await createClient()
-  
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  
-  return user
+  try {
+    const supabase = await createClient()
+    const { data: { user } } = await supabase.auth.getUser()
+    return user
+  } catch { return null }
 })
 
 export const getUserProfile = cache(async () => {
-  const user = await getCurrentUser()
-  
-  if (!user) return null
-  
-  const supabase = await createClient()
-  const { data: profile } = await supabase
-    .from('profiles')
-    .select('*')
-    .eq('id', user.id)
-    .single() as any
-  
-  return profile
+  try {
+    const user = await getCurrentUser()
+    if (!user) return null
+    const supabase = await createClient()
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', user.id)
+      .single() as any
+    return profile || null
+  } catch { return null }
 })
 
 export const getUserRole = cache(async () => {
-  const profile = await getUserProfile()
-  return profile?.role || null
+  try {
+    const profile = await getUserProfile() as any
+    return profile?.role || null
+  } catch { return null }
 })
 
 export const isSuperAdmin = cache(async () => {
-  const profile = await getUserProfile()
-  return profile?.role === 'super_admin' && profile?.is_active
+  try {
+    const profile = await getUserProfile() as any
+    return profile?.role === 'super_admin' && profile?.is_active === true
+  } catch { return false }
 })
 
 export const isAdmin = cache(async () => {
-  const profile = await getUserProfile()
-  return profile?.role === 'admin' && profile?.is_active
+  try {
+    const profile = await getUserProfile() as any
+    return profile?.role === 'admin' && profile?.is_active === true
+  } catch { return false }
 })
 
 export const isStudent = cache(async () => {
-  const profile = await getUserProfile()
-  return profile?.role === 'student' && profile?.is_active
+  try {
+    const profile = await getUserProfile() as any
+    return profile?.role === 'student' && profile?.is_active === true
+  } catch { return false }
 })
