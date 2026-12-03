@@ -3,10 +3,6 @@ import { getUserProfile } from '@/lib/auth/session'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
-
-// Force dynamic rendering
-export const dynamic = 'force-dynamic'
-
   Bookmark,
   Download,
   MessageSquare,
@@ -14,6 +10,9 @@ export const dynamic = 'force-dynamic'
   TrendingUp,
 } from 'lucide-react'
 import Link from 'next/link'
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
 
 export default async function StudentDashboard() {
   const profile = await getUserProfile()

@@ -3,10 +3,6 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
-
-// Force dynamic rendering
-export const dynamic = 'force-dynamic'
-
   Table,
   TableBody,
   TableCell,
@@ -17,6 +13,9 @@ export const dynamic = 'force-dynamic'
 import { formatDate } from '@/lib/utils'
 import Link from 'next/link'
 import { CheckSquare, Eye } from 'lucide-react'
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
 
 export default async function ApprovalsPage() {
   const supabase = await createClient()

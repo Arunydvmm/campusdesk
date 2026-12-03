@@ -6,10 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import {
-
-// Force dynamic rendering
-export const dynamic = 'force-dynamic'
-
   Download,
   Eye,
   Bookmark,
@@ -19,6 +15,9 @@ export const dynamic = 'force-dynamic'
   User,
   FileText,
 } from 'lucide-react';
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
 
 async function getResource(id: string) {
   const supabase = await createServerSupabaseClient();

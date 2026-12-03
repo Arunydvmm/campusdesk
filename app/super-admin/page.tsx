@@ -3,10 +3,6 @@ import { getUserProfile } from '@/lib/auth/session'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import {
-
-// Force dynamic rendering
-export const dynamic = 'force-dynamic'
-
   FileText,
   Users,
   UserCog,
@@ -18,6 +14,9 @@ export const dynamic = 'force-dynamic'
 } from 'lucide-react'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
 
 export default async function SuperAdminDashboard() {
   const profile = await getUserProfile()
