@@ -32,10 +32,10 @@ export default function PermissionsClient({ admin, activePerms, allPermissions, 
         setPerms(next)
         setMsg({ text: `${hasIt ? 'Revoked' : 'Granted'}: ${labels[permission] || permission}`, ok: !hasIt })
       } else {
-        setMsg({ text: json.error || 'Failed to update permission', ok: false })
+        setMsg({ text: (json.error || 'Failed') + (json.hint ? '\n\nFix: ' + json.hint.slice(0,200) : ''), ok: false })
       }
-    } catch {
-      setMsg({ text: 'Network error', ok: false })
+    } catch (e: any) {
+      setMsg({ text: 'Network error: ' + e.message, ok: false })
     } finally {
       setSaving(null)
     }
