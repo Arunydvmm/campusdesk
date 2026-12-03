@@ -24,14 +24,13 @@ export async function POST(request: Request) {
     const profile = await getUserProfile() as any
     if (!profile || profile.role !== 'super_admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const body = await request.json()
-    const { course_id, semester_number, name, short_name } = body
+    const { course_id, semester_number, name } = body
     if (!course_id || !semester_number) return NextResponse.json({ error: 'course_id and semester_number required' }, { status: 400 })
     const service = createServiceClient()
     const { data, error } = await service.from('semesters').insert({
       course_id,
       semester_number: parseInt(semester_number),
       name: name || `Semester ${semester_number}`,
-      short_name: short_name || `Sem ${semester_number}`,
       is_active: true,
     }).select().single() as any
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
