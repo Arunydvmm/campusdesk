@@ -53,12 +53,20 @@ export default async function HomePage() {
   return (
     <div className="min-h-screen">
       {/* Hero Section */}
-      <section className="relative bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
+      <section className="relative overflow-hidden bg-gradient-to-br from-blue-600 via-blue-700 to-indigo-800 text-white">
+        {/* Animated background pattern */}
         <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]" />
+        <div className="absolute inset-0">
+          <div className="absolute top-20 left-20 h-72 w-72 rounded-full bg-blue-400/30 blur-3xl float" />
+          <div className="absolute bottom-20 right-20 h-96 w-96 rounded-full bg-indigo-400/30 blur-3xl float" style={{animationDelay: '1s'}} />
+        </div>
+        
         <div className="relative mx-auto max-w-7xl px-4 py-24 sm:px-6 lg:px-8">
           <div className="text-center">
             <div className="mb-6 flex justify-center">
-              <GraduationCap className="h-16 w-16" />
+              <div className="rounded-full bg-white/10 p-6 backdrop-blur-sm float">
+                <GraduationCap className="h-16 w-16" />
+              </div>
             </div>
             <h1 className="mb-6 text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
               Excel in Your Academics
@@ -75,21 +83,27 @@ export default async function HomePage() {
                   <input
                     type="text"
                     placeholder="Search for notes, subjects, courses..."
-                    className="w-full rounded-lg border-0 py-3 pl-10 pr-4 text-gray-900 placeholder-gray-500 shadow-sm focus:ring-2 focus:ring-white"
+                    className="w-full rounded-lg border-0 py-3 pl-10 pr-4 text-gray-900 placeholder-gray-500 shadow-lg focus:ring-2 focus:ring-white"
                   />
                 </div>
-                <Button size="lg" variant="secondary">
+                <Button size="lg" variant="secondary" className="shadow-lg btn-glow">
                   Search
                 </Button>
               </div>
             </div>
 
             <div className="mt-8 flex flex-wrap justify-center gap-4">
-              <Button size="lg" asChild>
-                <Link href="/notes">Browse Notes</Link>
+              <Button size="lg" className="shadow-lg btn-glow" asChild>
+                <Link href="/notes">
+                  <BookOpen className="mr-2 h-5 w-5" />
+                  Browse Notes
+                </Link>
               </Button>
-              <Button size="lg" variant="outline" className="bg-white/10 text-white hover:bg-white/20" asChild>
-                <Link href="/pyqs">View PYQs</Link>
+              <Button size="lg" variant="outline" className="bg-white/10 text-white shadow-lg hover:bg-white/20 backdrop-blur-sm" asChild>
+                <Link href="/pyqs">
+                  <FileQuestion className="mr-2 h-5 w-5" />
+                  View PYQs
+                </Link>
               </Button>
             </div>
           </div>
@@ -111,13 +125,13 @@ export default async function HomePage() {
               const Icon = iconMap[type.icon || 'BookOpen'] || BookOpen
               return (
                 <Link href={`/${type.slug}`} key={type.id}>
-                  <Card className="h-full transition-all hover:shadow-lg hover:scale-[1.02]">
+                  <Card className="h-full card-hover border-2 hover:border-blue-400 shadow-lg">
                     <CardHeader>
-                      <div className="mb-4 inline-flex rounded-lg bg-blue-100 p-3 text-blue-600">
-                        <Icon className="h-6 w-6" />
+                      <div className="mb-4 inline-flex rounded-lg bg-gradient-to-br from-blue-500 to-blue-600 p-4 text-white shadow-lg">
+                        <Icon className="h-8 w-8" />
                       </div>
-                      <CardTitle>{type.name}</CardTitle>
-                      <CardDescription>{type.description}</CardDescription>
+                      <CardTitle className="text-xl">{type.name}</CardTitle>
+                      <CardDescription className="text-base">{type.description}</CardDescription>
                     </CardHeader>
                   </Card>
                 </Link>
@@ -140,13 +154,21 @@ export default async function HomePage() {
           <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
             {courses?.map((course) => (
               <Link href={`/courses/${course.code?.toLowerCase()}`} key={course.id}>
-                <Card className="h-full transition-all hover:shadow-lg hover:scale-[1.02]">
+                <Card className="h-full card-hover border-2 hover:border-indigo-400 overflow-hidden shadow-lg">
+                  <div className="h-2 bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500" />
                   <CardHeader>
-                    <CardTitle className="text-xl">{course.code}</CardTitle>
+                    <CardTitle className="text-2xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+                      {course.code}
+                    </CardTitle>
                     <CardDescription>
-                      <div className="text-base font-medium text-gray-900">{course.name}</div>
-                      <div className="mt-1 text-sm">{(course.universities as any)?.name}</div>
-                      <div className="mt-2 text-sm">{course.duration_years} years</div>
+                      <div className="text-base font-semibold text-gray-900 mt-2">{course.name}</div>
+                      <div className="mt-2 flex items-center gap-2 text-sm text-gray-600">
+                        <GraduationCap className="h-4 w-4" />
+                        {(course.universities as any)?.name}
+                      </div>
+                      <div className="mt-2 inline-flex items-center rounded-full bg-blue-100 px-3 py-1 text-sm font-medium text-blue-800">
+                        {course.duration_years} years
+                      </div>
                     </CardDescription>
                   </CardHeader>
                 </Card>
@@ -199,40 +221,45 @@ export default async function HomePage() {
       )}
 
       {/* Features */}
-      <section className="bg-blue-50 py-16">
+      <section className="bg-gradient-to-br from-blue-50 to-indigo-50 py-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mb-12 text-center">
-            <h2 className="text-3xl font-bold text-gray-900">Why Choose CampusDesk?</h2>
+            <h2 className="text-3xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
+              Why Choose CampusDesk?
+            </h2>
+            <p className="mt-4 text-lg text-gray-600">
+              Everything you need to succeed in your studies
+            </p>
           </div>
 
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-blue-600 text-white">
-                <BookOpen className="h-8 w-8" />
+            <div className="text-center group">
+              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-blue-500 to-blue-600 text-white shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                <BookOpen className="h-10 w-10" />
               </div>
               <h3 className="mb-2 text-lg font-semibold">Quality Content</h3>
               <p className="text-sm text-gray-600">Curated study materials from reliable sources</p>
             </div>
 
-            <div className="text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-green-600 text-white">
-                <CheckCircle className="h-8 w-8" />
+            <div className="text-center group">
+              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-green-500 to-green-600 text-white shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                <CheckCircle className="h-10 w-10" />
               </div>
               <h3 className="mb-2 text-lg font-semibold">Verified Resources</h3>
               <p className="text-sm text-gray-600">All content reviewed and approved by experts</p>
             </div>
 
-            <div className="text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-purple-600 text-white">
-                <FileQuestion className="h-8 w-8" />
+            <div className="text-center group">
+              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-purple-500 to-purple-600 text-white shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                <FileQuestion className="h-10 w-10" />
               </div>
               <h3 className="mb-2 text-lg font-semibold">PYQ Collection</h3>
               <p className="text-sm text-gray-600">Comprehensive previous year question papers</p>
             </div>
 
-            <div className="text-center">
-              <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-orange-600 text-white">
-                <GraduationCap className="h-8 w-8" />
+            <div className="text-center group">
+              <div className="mx-auto mb-4 flex h-20 w-20 items-center justify-center rounded-full bg-gradient-to-br from-orange-500 to-orange-600 text-white shadow-lg group-hover:shadow-xl transition-all group-hover:scale-110">
+                <GraduationCap className="h-10 w-10" />
               </div>
               <h3 className="mb-2 text-lg font-semibold">Free Access</h3>
               <p className="text-sm text-gray-600">All resources available at no cost</p>
