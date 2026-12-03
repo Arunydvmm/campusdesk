@@ -1,6 +1,6 @@
 export const dynamic = 'force-dynamic'
 
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { getAdminPermissions } from '@/lib/permissions'
 import Link from 'next/link'
@@ -46,30 +46,30 @@ export default async function AdminDashboard() {
   let recentResources: any[] = []
 
   try {
-    const supabase = await createClient()
-    const uploadedBy = profile.role === 'admin' ? profile.id : undefined
+    const supabase = createServiceClient()
+    // ALWAYS filter by this admin's uploads — no admin sees another admin's content
+    const myId = profile.id
 
-    let q = supabase.from('resources').select('*', { count: 'exact', head: true }) as any
-    if (uploadedBy) q = q.eq('uploaded_by', uploadedBy)
-    const { count: total } = await q
+    const [q, q2, q3, q4] = await Promise.all([
+      supabase.from('resources').select('*', { count: 'exact', head: true }).eq('uploaded_by', myId),
+      supabase.from('resources').select('*', { count: 'exact', head: true }).eq('uploaded_by', myId).eq('status', 'pending'),
+      supabase.from('resources').select('*', { count: 'exact', head: true }).eq('uploaded_by', myId).eq('status', 'approved'),
+      supabase.from('resources').select('*', { count: 'exact', head: true }).eq('uploaded_by', myId).eq('status', 'rejected'),
+    ]) as any[]
 
-    let q2 = supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'pending') as any
-    if (uploadedBy) q2 = q2.eq('uploaded_by', uploadedBy)
-    const { count: pending } = await q2
+    stats = {
+      total:    q.count  || 0,
+      pending:  q2.count || 0,
+      approved: q3.count || 0,
+      rejected: q4.count || 0,
+    }
 
-    let q3 = supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'approved') as any
-    if (uploadedBy) q3 = q3.eq('uploaded_by', uploadedBy)
-    const { count: approved } = await q3
-
-    let q4 = supabase.from('resources').select('*', { count: 'exact', head: true }).eq('status', 'rejected') as any
-    if (uploadedBy) q4 = q4.eq('uploaded_by', uploadedBy)
-    const { count: rejected } = await q4
-
-    stats = { total: total || 0, pending: pending || 0, approved: approved || 0, rejected: rejected || 0 }
-
-    let rq = supabase.from('resources').select('id, title, status, created_at, subjects(name), resource_types(name)').order('created_at', { ascending: false }).limit(8) as any
-    if (uploadedBy) rq = rq.eq('uploaded_by', uploadedBy)
-    const { data } = await rq
+    const { data } = await supabase
+      .from('resources')
+      .select('id, title, status, created_at, subjects(name), resource_types(name)')
+      .eq('uploaded_by', myId)
+      .order('created_at', { ascending: false })
+      .limit(8) as any
     recentResources = data || []
   } catch {}
 

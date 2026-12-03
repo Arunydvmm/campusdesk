@@ -1,0 +1,124 @@
+import Link from 'next/link'
+import { slugToCode, codeToSlug } from '@/lib/course-slug'
+import { createServiceClient } from '@/lib/supabase/server'
+import SemesterContent from './SemesterContent'
+
+export const dynamic = 'force-dynamic'
+
+export default async function SemesterPage({ params }: { params: Promise<{ slug: string; number: string }> }) {
+  const { slug, number } = await params
+  const courseCode = slugToCode(slug)
+  const semNumber = parseInt(number, 10)
+
+  let course: any = null
+  let semester: any = null
+  let subjects: any[] = []
+  let resourcesByType: Record<string, any[]> = {}
+
+  try {
+    const supabase = createServiceClient()
+
+    // Get course
+    const { data: courseData } = await supabase
+      .from('courses')
+      .select('id,name,code,duration_years,universities(name)')
+      .ilike('code', courseCode)
+      .eq('is_active', true)
+      .limit(1)
+      .single()
+
+    if (courseData) {
+      course = courseData
+
+      // Get semester
+      const { data: semData } = await supabase
+        .from('semesters')
+        .select('id,name,short_name,semester_number')
+        .eq('course_id', course.id)
+        .eq('semester_number', semNumber)
+        .eq('is_active', true)
+        .limit(1)
+        .single()
+
+      if (semData) {
+        semester = semData
+
+        // Get subjects
+        const { data: subData } = await supabase
+          .from('subjects')
+          .select('id,name,code')
+          .eq('semester_id', semester.id)
+          .eq('is_active', true)
+          .order('name', { ascending: true })
+
+        subjects = subData || []
+
+        // Get resources with resource_type name and subject name
+        const { data: resData } = await supabase
+          .from('resources')
+          .select('id,title,year,download_count,subject_id,resource_type_id,resource_types(name),subjects(name)')
+          .eq('semester_id', semester.id)
+          .eq('is_published', true)
+          .eq('status', 'approved')
+          .order('created_at', { ascending: false })
+
+        if (resData) {
+          for (const r of resData) {
+            const typeName = (r.resource_types as any)?.name || 'Other'
+            if (!resourcesByType[typeName]) resourcesByType[typeName] = []
+            resourcesByType[typeName].push({
+              id: r.id,
+              title: r.title,
+              year: r.year,
+              download_count: r.download_count,
+              subject_name: (r.subjects as any)?.name || '',
+              resource_type: typeName,
+            })
+          }
+        }
+      }
+    }
+  } catch {
+    // fall through
+  }
+
+  if (!course) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', padding: 48 }}>
+          <div style={{ fontSize: 64, marginBottom: 16 }}>🎓</div>
+          <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>Course Not Found</h1>
+          <p style={{ color: '#64748b', marginBottom: 24 }}>Could not find course &quot;{courseCode}&quot;.</p>
+          <Link href="/courses" style={{ padding: '12px 28px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 12, textDecoration: 'none', fontWeight: 700 }}>
+            ← Back to Courses
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  if (!semester) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', padding: 48 }}>
+          <div style={{ fontSize: 64, marginBottom: 16 }}>📋</div>
+          <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>Semester Not Found</h1>
+          <p style={{ color: '#64748b', marginBottom: 24 }}>Semester {semNumber} was not found for {course.name}.</p>
+          <Link href={`/courses/${codeToSlug(course.code)}`} style={{ padding: '12px 28px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 12, textDecoration: 'none', fontWeight: 700 }}>
+            ← Back to Semesters
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <SemesterContent
+      course={course}
+      semester={semester}
+      subjects={subjects}
+      resourcesByType={resourcesByType}
+      slug={slug}
+    />
+  )
+}

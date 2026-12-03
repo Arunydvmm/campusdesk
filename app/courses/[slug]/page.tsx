@@ -1,0 +1,167 @@
+import Link from 'next/link'
+import { slugToCode, codeToSlug } from '@/lib/course-slug'
+import { createServiceClient } from '@/lib/supabase/server'
+
+export const dynamic = 'force-dynamic'
+
+const SEMESTER_COLORS = [
+  'linear-gradient(135deg,#667eea,#764ba2)',
+  'linear-gradient(135deg,#2563eb,#4f46e5)',
+  'linear-gradient(135deg,#059669,#0d9488)',
+  'linear-gradient(135deg,#f97316,#ef4444)',
+  'linear-gradient(135deg,#ec4899,#f43f5e)',
+  'linear-gradient(135deg,#7c3aed,#6d28d9)',
+  'linear-gradient(135deg,#0ea5e9,#2563eb)',
+  'linear-gradient(135deg,#f59e0b,#f97316)',
+]
+
+export default async function CourseSlugPage({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params
+  const courseCode = slugToCode(slug)
+
+  let course: any = null
+  let semesters: any[] = []
+
+  try {
+    const supabase = createServiceClient()
+
+    // Find course by code (case-insensitive)
+    const { data: courseData } = await supabase
+      .from('courses')
+      .select('id,name,code,duration_years,universities(name)')
+      .ilike('code', courseCode)
+      .eq('is_active', true)
+      .limit(1)
+      .single()
+
+    if (courseData) {
+      course = courseData
+
+      // Fetch semesters for this course
+      const { data: semData } = await supabase
+        .from('semesters')
+        .select('id,name,short_name,semester_number')
+        .eq('course_id', course.id)
+        .eq('is_active', true)
+        .order('semester_number', { ascending: true })
+
+      if (semData) {
+        // For each semester, get subject count and resource count
+        semesters = await Promise.all(
+          semData.map(async (sem: any) => {
+            try {
+              const [scRes, rcRes] = await Promise.allSettled([
+                supabase.from('subjects').select('id', { count: 'exact', head: true }).eq('semester_id', sem.id).eq('is_active', true),
+                supabase.from('resources').select('id', { count: 'exact', head: true }).eq('semester_id', sem.id).eq('is_published', true),
+              ])
+              return {
+                ...sem,
+                subject_count:  scRes.status === 'fulfilled' ? (scRes.value.count || 0) : 0,
+                resource_count: rcRes.status === 'fulfilled' ? (rcRes.value.count || 0) : 0,
+              }
+            } catch {
+              return { ...sem, subject_count: 0, resource_count: 0 }
+            }
+          })
+        )
+      }
+    }
+  } catch {
+    // fall through to show not found or empty
+  }
+
+  if (!course) {
+    return (
+      <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'system-ui, sans-serif', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+        <div style={{ textAlign: 'center', padding: 48 }}>
+          <div style={{ fontSize: 64, marginBottom: 16 }}>🎓</div>
+          <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>Course Not Found</h1>
+          <p style={{ color: '#64748b', marginBottom: 24 }}>We could not find a course matching &quot;{courseCode}&quot;.</p>
+          <Link href="/courses" style={{ padding: '12px 28px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 12, textDecoration: 'none', fontWeight: 700, fontSize: 15 }}>
+            ← Back to Courses
+          </Link>
+        </div>
+      </div>
+    )
+  }
+
+  const uniName = course.universities ? (course.universities as any).name : 'Dr. A.P.J. Abdul Kalam Technical University'
+
+  return (
+    <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'system-ui, sans-serif' }}>
+      {/* Nav */}
+      <nav style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(20px)', borderBottom: '1px solid #e2e8f0' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px', display: 'flex', alignItems: 'center', height: 64, gap: 24 }}>
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>🎓</div>
+            <span style={{ fontSize: 20, fontWeight: 800, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>CampusDesk</span>
+          </Link>
+          <div style={{ display: 'flex', gap: 24, fontSize: 14, fontWeight: 500, marginLeft: 'auto' }}>
+            <Link href="/" style={{ color: '#475569', textDecoration: 'none' }}>Home</Link>
+            <Link href="/courses" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none' }}>Courses</Link>
+            <Link href="/notes" style={{ color: '#475569', textDecoration: 'none' }}>Notes</Link>
+            <Link href="/sign-in" style={{ color: '#475569', textDecoration: 'none' }}>Sign In</Link>
+          </div>
+        </div>
+      </nav>
+
+      {/* Header banner */}
+      <div style={{ background: 'linear-gradient(135deg,#1e3a8a,#4338ca,#6d28d9)', padding: '56px 24px 48px', color: '#fff' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          {/* Breadcrumb */}
+          <div style={{ marginBottom: 20, fontSize: 14, color: 'rgba(255,255,255,0.7)' }}>
+            <Link href="/" style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }}>Home</Link>
+            <span style={{ margin: '0 8px' }}>›</span>
+            <Link href="/courses" style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }}>Courses</Link>
+            <span style={{ margin: '0 8px' }}>›</span>
+            <span style={{ color: '#fff', fontWeight: 600 }}>{course.name}</span>
+          </div>
+          <h1 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', fontWeight: 900, margin: '0 0 12px', lineHeight: 1.1 }}>{course.name}</h1>
+          <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.75)', margin: '0 0 20px' }}>{uniName}</p>
+          <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <span style={{ padding: '5px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.15)', fontSize: 13, fontWeight: 600 }}>📚 {course.code}</span>
+            <span style={{ padding: '5px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.15)', fontSize: 13, fontWeight: 600 }}>⏱ {course.duration_years} Years</span>
+            <span style={{ padding: '5px 14px', borderRadius: 999, background: 'rgba(255,255,255,0.15)', fontSize: 13, fontWeight: 600 }}>📋 {semesters.length} Semesters</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Semesters Grid */}
+      <div style={{ maxWidth: 1200, margin: '0 auto', padding: '48px 24px' }}>
+        <h2 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>Select a Semester</h2>
+        <p style={{ fontSize: 15, color: '#64748b', marginBottom: 36 }}>Click a semester to view subjects and study materials.</p>
+
+        {semesters.length === 0 ? (
+          <div style={{ textAlign: 'center', padding: '48px 24px', background: '#fff', borderRadius: 20, border: '1.5px solid #f1f5f9' }}>
+            <div style={{ fontSize: 48, marginBottom: 12 }}>📋</div>
+            <p style={{ color: '#64748b', fontSize: 16 }}>No semesters found for this course yet.</p>
+          </div>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 20 }}>
+            {semesters.map((sem: any, i: number) => (
+              <Link
+                key={sem.id}
+                href={`/courses/${codeToSlug(course.code)}/semester/${sem.semester_number}`}
+                style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
+              >
+                <div style={{ background: '#fff', borderRadius: 18, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', cursor: 'pointer' }}>
+                  <div style={{ background: SEMESTER_COLORS[i % SEMESTER_COLORS.length], padding: '24px 20px', color: '#fff', textAlign: 'center' }}>
+                    <div style={{ fontSize: 32, fontWeight: 900, marginBottom: 4 }}>Sem {sem.semester_number}</div>
+                    <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>{sem.name || `Semester ${sem.semester_number}`}</div>
+                  </div>
+                  <div style={{ padding: '16px 20px' }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                      <span style={{ padding: '3px 9px', borderRadius: 999, background: '#fdf4ff', color: '#7c3aed', fontSize: 11, fontWeight: 700 }}>{sem.subject_count} Subjects</span>
+                      <span style={{ padding: '3px 9px', borderRadius: 999, background: '#ecfdf5', color: '#059669', fontSize: 11, fontWeight: 700 }}>{sem.resource_count} Resources</span>
+                    </div>
+                    <div style={{ fontSize: 13, color: '#4f46e5', fontWeight: 700 }}>View Materials →</div>
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

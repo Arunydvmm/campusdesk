@@ -1,5 +1,6 @@
 import Link from 'next/link'
 import { homepageCSS } from './homepage-styles'
+import { codeToSlug } from '@/lib/course-slug'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,9 +13,28 @@ async function getData() {
       supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).limit(4),
       supabase.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6),
     ])
+    const courses = cr.status === 'fulfilled' ? (cr.value.data || []) : []
+    // Fetch resource and subject counts per course
+    const coursesWithCounts = await Promise.all(
+      courses.map(async (c: any) => {
+        try {
+          const [rcRes, scRes] = await Promise.allSettled([
+            supabase.from('resources').select('id', { count: 'exact', head: true }).eq('course_id', c.id).eq('is_published', true),
+            supabase.from('subjects').select('id', { count: 'exact', head: true }).eq('course_id', c.id).eq('is_active', true),
+          ])
+          return {
+            ...c,
+            resource_count: rcRes.status === 'fulfilled' ? (rcRes.value.count || 0) : 0,
+            subject_count:  scRes.status === 'fulfilled' ? (scRes.value.count || 0) : 0,
+          }
+        } catch {
+          return { ...c, resource_count: 0, subject_count: 0 }
+        }
+      })
+    )
     return {
       resourceTypes: rt.status === 'fulfilled' ? (rt.value.data || []) : [],
-      courses:       cr.status === 'fulfilled' ? (cr.value.data || []) : [],
+      courses:       coursesWithCounts,
       recent:        rr.status === 'fulfilled' ? (rr.value.data || []) : [],
     }
   } catch {
@@ -44,10 +64,10 @@ export default async function HomePage() {
   ]
 
   const staticCourses = [
-    { id: '1', code: 'BCA',        name: 'Bachelor of Computer Applications',      duration_years: 3, universities: null },
-    { id: '2', code: 'B.Tech CSE', name: 'B.Tech Computer Science & Engineering',  duration_years: 4, universities: null },
-    { id: '3', code: 'B.Tech IT',  name: 'B.Tech Information Technology',           duration_years: 4, universities: null },
-    { id: '4', code: 'MCA',        name: 'Master of Computer Applications',         duration_years: 2, universities: null },
+    { id: '1', code: 'BCA',        name: 'Bachelor of Computer Applications',      duration_years: 3, universities: null, resource_count: 0, subject_count: 0 },
+    { id: '2', code: 'B.Tech CSE', name: 'B.Tech Computer Science & Engineering',  duration_years: 4, universities: null, resource_count: 0, subject_count: 0 },
+    { id: '3', code: 'B.Tech IT',  name: 'B.Tech Information Technology',           duration_years: 4, universities: null, resource_count: 0, subject_count: 0 },
+    { id: '4', code: 'MCA',        name: 'Master of Computer Applications',         duration_years: 2, universities: null, resource_count: 0, subject_count: 0 },
   ]
 
   const displayResources = resourceTypes.length > 0 ? resourceTypes : staticResources
@@ -82,6 +102,7 @@ export default async function HomePage() {
             <span className="cd-logo-text">CampusDesk</span>
           </Link>
           <div className="cd-nav-links">
+            <Link href="/courses"  className="cd-nav-link">Courses</Link>
             <Link href="/notes"    className="cd-nav-link">Notes</Link>
             <Link href="/pyqs"     className="cd-nav-link">PYQs</Link>
             <Link href="/syllabus" className="cd-nav-link">Syllabus</Link>
@@ -166,15 +187,22 @@ export default async function HomePage() {
           </div>
           <div className="cd-grid-4">
             {displayCourses.map((c: any, i: number) => (
-              <div key={c.id} className="cd-ccard">
-                <div className="cd-ccard-stripe" style={{ background: G[i % G.length] }} />
-                <div className="cd-ccard-body">
-                  <div className="cd-ccard-code" style={{ background: G[i % G.length] }}>{c.code}</div>
-                  <div className="cd-ccard-name">{c.name}</div>
-                  <div className="cd-ccard-uni">{c.universities ? (c.universities as any).name : 'Dr. A.P.J. Abdul Kalam Technical University'}</div>
-                  <span className="cd-ccard-pill">{c.duration_years} Years</span>
+              <Link key={c.id} href={`/courses/${codeToSlug(c.code)}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                <div className="cd-ccard">
+                  <div className="cd-ccard-stripe" style={{ background: G[i % G.length] }} />
+                  <div className="cd-ccard-body">
+                    <div className="cd-ccard-code" style={{ background: G[i % G.length] }}>{c.code}</div>
+                    <div className="cd-ccard-name">{c.name}</div>
+                    <div className="cd-ccard-uni">{c.universities ? (c.universities as any).name : 'Dr. A.P.J. Abdul Kalam Technical University'}</div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
+                      <span className="cd-ccard-pill">{c.duration_years} Years</span>
+                      {c.resource_count > 0 && <span className="cd-ccard-pill" style={{ background: '#ecfdf5', color: '#059669' }}>{c.resource_count} Resources</span>}
+                      {c.subject_count > 0 && <span className="cd-ccard-pill" style={{ background: '#fdf4ff', color: '#7c3aed' }}>{c.subject_count} Subjects</span>}
+                    </div>
+                    <div style={{ fontSize: 12, color: '#4f46e5', fontWeight: 700, marginTop: 6 }}>Explore →</div>
+                  </div>
                 </div>
-              </div>
+              </Link>
             ))}
           </div>
         </div>

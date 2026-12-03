@@ -1,7 +1,7 @@
 @echo off
-git add next.config.ts
-git commit -m "Fix: Remove cacheComponents that conflicts with dynamic export"
+git pull origin main --no-edit
+git add -A
+git commit -m "Fix: admin isolation - each admin only sees own resources"
 git push origin main
-echo.
-echo Pushed! Vercel will rebuild automatically.
+echo Done!
 pause

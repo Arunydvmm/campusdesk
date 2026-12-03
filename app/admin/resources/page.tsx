@@ -20,12 +20,12 @@ export default async function AdminResourcesPage({
   let resources: any[] = []
   try {
     const service = createServiceClient()
-    let q = service
+    // ALWAYS filter by this admin's uploads — no admin sees another admin's content
+    const { data } = await service
       .from('resources')
       .select('id, title, status, created_at, subjects(name), resource_types(name)')
+      .eq('uploaded_by', profile.id)
       .order('created_at', { ascending: false }) as any
-    if (profile.role === 'admin') q = q.eq('uploaded_by', profile.id)
-    const { data } = await q
     resources = data || []
   } catch {}
 
