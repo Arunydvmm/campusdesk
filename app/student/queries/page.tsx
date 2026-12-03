@@ -1,208 +1,122 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { getSession } from '@/lib/auth/session';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import Link from 'next/link';
-import { Plus, MessageSquare, Clock, CheckCircle, XCircle } from 'lucide-react';
-
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
+import { createServerSupabaseClient } from '@/lib/supabase/server'
+import { getSession } from '@/lib/auth/session'
+import Link from 'next/link'
+
 async function getUserQueries(userId: string) {
-  const supabase = await createServerSupabaseClient();
-
-  const { data, error } = await supabase
-    .from('queries')
-    .select(`
-      *,
-      resource:resources(title, id),
-      query_responses(
-        id,
-        response,
-        created_at,
-        responder:profiles!query_responses_responder_id_fkey(full_name, role)
-      )
-    `)
-    .eq('user_id', userId)
-    .order('created_at', { ascending: false });
-
-  if (error) {
-    console.error('Error fetching queries:', error);
-    return [];
-  }
-
-  return data || [];
+  try {
+    const supabase = await createServerSupabaseClient()
+    const { data } = await supabase
+      .from('queries')
+      .select('id, title, description, status, category, priority, created_at, updated_at, resource_id')
+      .eq('student_id', userId)
+      .order('created_at', { ascending: false }) as any
+    return data || []
+  } catch { return [] }
 }
 
-function getStatusInfo(status: string) {
-  switch (status) {
-    case 'pending':
-      return {
-        label: 'Pending',
-        variant: 'secondary' as const,
-        icon: Clock,
-      };
-    case 'in_progress':
-      return {
-        label: 'In Progress',
-        variant: 'default' as const,
-        icon: MessageSquare,
-      };
-    case 'resolved':
-      return {
-        label: 'Resolved',
-        variant: 'default' as const,
-        icon: CheckCircle,
-      };
-    case 'closed':
-      return {
-        label: 'Closed',
-        variant: 'outline' as const,
-        icon: XCircle,
-      };
-    default:
-      return {
-        label: status,
-        variant: 'secondary' as const,
-        icon: MessageSquare,
-      };
-  }
-}
+const statusStyle = (s: string) => ({
+  padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+  background: s === 'resolved' ? '#dcfce7' : s === 'open' ? '#eff6ff' : s === 'in_progress' ? '#fef9c3' : '#f1f5f9',
+  color:      s === 'resolved' ? '#16a34a' : s === 'open' ? '#2563eb' : s === 'in_progress' ? '#ca8a04' : '#64748b',
+} as any)
+
+const priorityStyle = (p: string) => ({
+  padding: '3px 8px', borderRadius: 6, fontSize: 10, fontWeight: 700, marginLeft: 6,
+  background: p === 'high' ? '#fef2f2' : p === 'medium' ? '#fff7ed' : '#f8fafc',
+  color:      p === 'high' ? '#dc2626' : p === 'medium' ? '#ea580c' : '#64748b',
+} as any)
 
 export default async function QueriesPage() {
-  const session = await getSession();
-
+  const session = await getSession()
   if (!session?.user?.id) {
-    return <div>Please log in to view your queries.</div>;
+    return (
+      <div style={{ padding: 48, textAlign: 'center' }}>
+        <div style={{ fontSize: 48, marginBottom: 12 }}>🔒</div>
+        <h2 style={{ color: '#0f172a' }}>Please sign in to view your queries</h2>
+        <a href="/sign-in" style={{ display: 'inline-block', marginTop: 16, padding: '10px 24px', background: '#2563eb', color: '#fff', borderRadius: 10, textDecoration: 'none', fontWeight: 700 }}>Sign In</a>
+      </div>
+    )
   }
 
-  const queries = await getUserQueries(session.user.id);
+  const queries = await getUserQueries(session.user.id)
+  const counts = {
+    open: queries.filter((q: any) => q.status === 'open').length,
+    in_progress: queries.filter((q: any) => q.status === 'in_progress').length,
+    resolved: queries.filter((q: any) => q.status === 'resolved').length,
+    total: queries.length,
+  }
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
+    <div style={{ padding: '32px 24px', maxWidth: 900, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      {/* Header */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 32, flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <h1 className="text-3xl font-bold mb-2">My Queries</h1>
-          <p className="text-muted-foreground">
-            Ask questions and get help from admins
-          </p>
+          <h1 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', margin: 0 }}>💬 My Queries</h1>
+          <p style={{ color: '#64748b', marginTop: 4, fontSize: 15 }}>Ask questions, get help from admins</p>
         </div>
-        <Button asChild>
-          <Link href="/student/queries/new">
-            <Plus className="w-4 h-4 mr-2" />
-            New Query
-          </Link>
-        </Button>
+        <Link href="/student/queries/new" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: 'linear-gradient(135deg,#059669,#10b981)', color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+          + New Query
+        </Link>
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-8">
-        <Card className="p-4">
-          <div className="text-2xl font-bold">
-            {queries.filter((q) => q.status === 'pending').length}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(140px,1fr))', gap: 14, marginBottom: 32 }}>
+        {[
+          { label: 'Open',        value: counts.open,        color: '#2563eb', bg: '#eff6ff', e: '📬' },
+          { label: 'In Progress', value: counts.in_progress, color: '#ca8a04', bg: '#fef9c3', e: '⏳' },
+          { label: 'Resolved',    value: counts.resolved,    color: '#16a34a', bg: '#dcfce7', e: '✅' },
+          { label: 'Total',       value: counts.total,       color: '#7c3aed', bg: '#f5f3ff', e: '📊' },
+        ].map(c => (
+          <div key={c.label} style={{ background: '#fff', border: '1.5px solid #f1f5f9', borderRadius: 14, padding: 18, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+            <div style={{ fontSize: 22, marginBottom: 6 }}>{c.e}</div>
+            <div style={{ fontSize: 26, fontWeight: 900, color: c.color }}>{c.value}</div>
+            <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, fontWeight: 500 }}>{c.label}</div>
           </div>
-          <div className="text-sm text-muted-foreground">Pending</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-2xl font-bold">
-            {queries.filter((q) => q.status === 'in_progress').length}
-          </div>
-          <div className="text-sm text-muted-foreground">In Progress</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-2xl font-bold">
-            {queries.filter((q) => q.status === 'resolved').length}
-          </div>
-          <div className="text-sm text-muted-foreground">Resolved</div>
-        </Card>
-        <Card className="p-4">
-          <div className="text-2xl font-bold">{queries.length}</div>
-          <div className="text-sm text-muted-foreground">Total Queries</div>
-        </Card>
+        ))}
       </div>
 
-      {/* Queries List */}
-      <div className="space-y-4">
-        {queries.length === 0 ? (
-          <Card className="p-12 text-center">
-            <MessageSquare className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground mb-4">You haven't submitted any queries yet.</p>
-            <Button asChild>
-              <Link href="/student/queries/new">
-                <Plus className="w-4 h-4 mr-2" />
-                Submit Your First Query
-              </Link>
-            </Button>
-          </Card>
-        ) : (
-          queries.map((query) => {
-            const statusInfo = getStatusInfo(query.status);
-            const StatusIcon = statusInfo.icon;
-            const responseCount = query.query_responses?.length || 0;
-
-            return (
-              <Card
-                key={query.id}
-                className="p-6 hover:shadow-lg transition-shadow"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-2">
-                      <Badge variant={statusInfo.variant}>
-                        <StatusIcon className="w-3 h-3 mr-1" />
-                        {statusInfo.label}
-                      </Badge>
-                      <Badge variant="outline">{query.category}</Badge>
-                      {query.priority === 'high' && (
-                        <Badge variant="destructive">High Priority</Badge>
-                      )}
-                    </div>
-                    <h3 className="font-semibold text-lg mb-2">{query.title}</h3>
-                    <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-                      {query.description}
-                    </p>
-                    {query.resource && (
-                      <p className="text-sm text-muted-foreground">
-                        Related to:{' '}
-                        <Link
-                          href={`/resources/${query.resource.id}`}
-                          className="text-primary hover:underline"
-                        >
-                          {query.resource.title}
-                        </Link>
-                      </p>
-                    )}
+      {/* Query list */}
+      {queries.length === 0 ? (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 48, textAlign: 'center', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <div style={{ fontSize: 48, marginBottom: 14 }}>💬</div>
+          <h3 style={{ color: '#0f172a', margin: '0 0 8px' }}>No queries yet</h3>
+          <p style={{ color: '#64748b', fontSize: 15, marginBottom: 20 }}>Submit a query and get help from our admin team</p>
+          <Link href="/student/queries/new" style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 24px', background: 'linear-gradient(135deg,#059669,#10b981)', color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+            Submit First Query
+          </Link>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          {queries.map((q: any) => (
+            <div key={q.id} style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8, flexWrap: 'wrap' }}>
+                    <span style={statusStyle(q.status)}>{q.status?.replace('_', ' ')}</span>
+                    {q.category && <span style={{ padding: '3px 8px', borderRadius: 6, fontSize: 11, background: '#f8fafc', color: '#64748b', fontWeight: 600 }}>{q.category}</span>}
+                    {q.priority && <span style={priorityStyle(q.priority)}>{q.priority} priority</span>}
                   </div>
-                  <Button asChild size="sm" variant="outline">
-                    <Link href={`/student/queries/${query.id}`}>
-                      View Details
-                    </Link>
-                  </Button>
+                  <h3 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 6px' }}>{q.title}</h3>
+                  <p style={{ fontSize: 13, color: '#64748b', margin: 0, lineHeight: 1.5 }}>
+                    {q.description?.length > 120 ? q.description.slice(0, 120) + '…' : q.description}
+                  </p>
                 </div>
-
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <div className="flex items-center gap-4">
-                    <span>
-                      Submitted {new Date(query.created_at).toLocaleDateString()}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <MessageSquare className="w-4 h-4" />
-                      {responseCount} {responseCount === 1 ? 'response' : 'responses'}
-                    </span>
-                  </div>
-                  {query.updated_at !== query.created_at && (
-                    <span>
-                      Updated {new Date(query.updated_at).toLocaleDateString()}
-                    </span>
-                  )}
+                <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+                  <Link href={'/student/queries/' + q.id} style={{ padding: '8px 16px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' as any }}>
+                    View →
+                  </Link>
                 </div>
-              </Card>
-            );
-          })
-        )}
-      </div>
+              </div>
+              <div style={{ marginTop: 12, paddingTop: 10, borderTop: '1px solid #f8fafc', display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#94a3b8' }}>
+                <span>Submitted {new Date(q.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+                {q.updated_at !== q.created_at && <span>Updated {new Date(q.updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}</span>}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
-  );
+  )
 }

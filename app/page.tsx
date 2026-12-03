@@ -263,7 +263,7 @@ export default async function HomePage() {
             {[
               { title: 'Resources', links: [['Notes','/notes'],['PYQs','/pyqs'],['Syllabus','/syllabus'],['Solved Papers','/solved-papers']] as [string,string][] },
               { title: 'Company',   links: [['About','/about'],['Contact','/contact'],['Privacy','/privacy'],['Terms','/terms']] as [string,string][] },
-              { title: 'Account',   links: [['Sign In','/sign-in'],['Sign Up','/sign-up'],['Dashboard','/student'],['Admin','/admin']] as [string,string][] },
+              { title: 'Account',   links: [['Sign In','/sign-in'],['Sign Up','/sign-up'],['Dashboard','/student']] as [string,string][] },
             ].map(col => (
               <div key={col.title}>
                 <div className="cd-footer-h4">{col.title}</div>
