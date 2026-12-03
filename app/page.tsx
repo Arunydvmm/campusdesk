@@ -1,7 +1,7 @@
 import { createClient } from '@/lib/supabase/server'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { BookOpen, FileQuestion, CheckCircle, BookMarked, ClipboardList, FlaskConical, GraduationCap, Search } from 'lucide-react'
+import { BookOpen, FileQuestion, CheckCircle, BookMarked, ClipboardList, FlaskConical, GraduationCap, Search, ArrowRight, Download, Users, TrendingUp } from 'lucide-react'
 import Link from 'next/link'
 
 
@@ -236,6 +236,45 @@ export default async function HomePage() {
               </div>
               <h3 className="mb-2 text-lg font-semibold">Free Access</h3>
               <p className="text-sm text-gray-600">All resources available at no cost</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Stats Section */}
+      <section className="bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 py-16 text-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="text-center">
+              <div className="mb-2 flex items-center justify-center">
+                <Users className="h-8 w-8" />
+              </div>
+              <div className="text-4xl font-bold">5,000+</div>
+              <div className="mt-2 text-sm text-indigo-100">Active Students</div>
+            </div>
+
+            <div className="text-center">
+              <div className="mb-2 flex items-center justify-center">
+                <BookOpen className="h-8 w-8" />
+              </div>
+              <div className="text-4xl font-bold">1,200+</div>
+              <div className="mt-2 text-sm text-indigo-100">Study Resources</div>
+            </div>
+
+            <div className="text-center">
+              <div className="mb-2 flex items-center justify-center">
+                <Download className="h-8 w-8" />
+              </div>
+              <div className="text-4xl font-bold">50,000+</div>
+              <div className="mt-2 text-sm text-indigo-100">Downloads</div>
+            </div>
+
+            <div className="text-center">
+              <div className="mb-2 flex items-center justify-center">
+                <TrendingUp className="h-8 w-8" />
+              </div>
+              <div className="text-4xl font-bold">98%</div>
+              <div className="mt-2 text-sm text-indigo-100">Success Rate</div>
             </div>
           </div>
         </div>
