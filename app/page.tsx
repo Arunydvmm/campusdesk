@@ -1,6 +1,5 @@
 import { createClient } from '@/lib/supabase/server'
 import Link from 'next/link'
-import { BookOpen, FileQuestion, CheckCircle, GraduationCap, Search, ArrowRight, Download, Users, Star, Zap, Shield, ChevronRight } from 'lucide-react'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,376 +7,382 @@ export default async function HomePage() {
   const supabase = await createClient()
 
   const { data: resourceTypes } = await supabase
-    .from('resource_types')
-    .select('*')
-    .eq('is_active', true)
-    .limit(6) as any
+    .from('resource_types').select('*').eq('is_active', true).limit(6) as any
 
   const { data: courses } = await supabase
-    .from('courses')
-    .select('*, universities(name)')
-    .eq('is_active', true)
-    .limit(4) as any
+    .from('courses').select('*, universities(name)').eq('is_active', true).limit(4) as any
 
   const { data: recentResources } = await supabase
     .from('resources')
-    .select('*, resource_types(name), subjects(name, code)')
+    .select('*, resource_types(name), subjects(name)')
     .eq('is_published', true)
     .order('created_at', { ascending: false })
     .limit(6) as any
 
-  const iconColors = [
-    'from-violet-500 to-purple-600',
-    'from-blue-500 to-cyan-600',
-    'from-emerald-500 to-teal-600',
-    'from-orange-500 to-red-600',
-    'from-pink-500 to-rose-600',
-    'from-indigo-500 to-blue-600',
+  const gradients = [
+    'linear-gradient(135deg,#667eea,#764ba2)',
+    'linear-gradient(135deg,#2563eb,#4f46e5)',
+    'linear-gradient(135deg,#059669,#0d9488)',
+    'linear-gradient(135deg,#f97316,#ef4444)',
+    'linear-gradient(135deg,#ec4899,#f43f5e)',
+    'linear-gradient(135deg,#7c3aed,#6d28d9)',
+  ]
+
+  const staticResources = [
+    { name: 'Notes', desc: 'Detailed lecture notes for every subject and unit', slug: 'notes' },
+    { name: 'Previous Year Questions', desc: 'Last 10 years exam papers with solutions', slug: 'pyqs' },
+    { name: 'Syllabus', desc: 'Complete syllabus for all AKTU programmes', slug: 'syllabus' },
+    { name: 'Solved Papers', desc: 'Fully solved previous year question papers', slug: 'solved-papers' },
+    { name: 'Lab Manuals', desc: 'Practical experiments and lab work guides', slug: 'lab-manuals' },
+    { name: 'Reference Books', desc: 'Extra reading material and reference books', slug: 'study-material' },
+  ]
+
+  const staticCourses = [
+    { code: 'BCA', name: 'Bachelor of Computer Applications', years: '3 Years' },
+    { code: 'B.Tech CSE', name: 'B.Tech Computer Science & Engineering', years: '4 Years' },
+    { code: 'B.Tech IT', name: 'B.Tech Information Technology', years: '4 Years' },
+    { code: 'MCA', name: 'Master of Computer Applications', years: '2 Years' },
+  ]
+
+  const features = [
+    { title: 'Verified Content', desc: 'Every resource reviewed by educators before publishing. No spam, only quality study material.', emoji: '✅' },
+    { title: 'Instant Download', desc: 'Find and download PDFs in one click. No sign-up needed to browse resources.', emoji: '⚡' },
+    { title: 'All Subjects', desc: 'BCA, B.Tech CSE, B.Tech IT, MCA — every semester and subject fully covered.', emoji: '📚' },
+    { title: '10 Years PYQs', desc: 'Practice with a decade of previous year questions complete with detailed solutions.', emoji: '🎯' },
+    { title: 'Growing Community', desc: 'Join 5000+ students. Ask questions, share notes and grow together.', emoji: '👥' },
+    { title: '100% Free', desc: 'No subscriptions, no paywalls. Everything is completely free for all AKTU students.', emoji: '🎁' },
   ]
 
   return (
-    <div className="min-h-screen bg-white">
+    <div style={{ fontFamily: "'Inter', ui-sans-serif, system-ui, sans-serif", background: '#fff', minHeight: '100vh' }}>
 
-      {/* ─── NAVBAR ─── */}
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-white/80 backdrop-blur-xl border-b border-gray-100 shadow-sm">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center">
-                <GraduationCap className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-xl font-bold bg-gradient-to-r from-blue-600 to-indigo-600 bg-clip-text text-transparent">
-                CampusDesk
-              </span>
+      {/* ── NAVBAR ── */}
+      <nav className="navbar" style={{ padding: '0 1rem' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: 64 }}>
+          {/* Logo */}
+          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, textDecoration: 'none' }}>
+            <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+              🎓
             </div>
-            <div className="hidden md:flex items-center gap-6 text-sm font-medium text-gray-600">
-              <Link href="/notes" className="hover:text-blue-600 transition-colors">Notes</Link>
-              <Link href="/pyqs" className="hover:text-blue-600 transition-colors">PYQs</Link>
-              <Link href="/syllabus" className="hover:text-blue-600 transition-colors">Syllabus</Link>
-            </div>
-            <div className="flex items-center gap-3">
-              <Link href="/sign-in"
-                className="text-sm font-medium text-gray-600 hover:text-blue-600 transition-colors">
-                Sign In
-              </Link>
-              <Link href="/sign-up"
-                className="text-sm font-semibold px-4 py-2 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 text-white hover:opacity-90 transition-opacity shadow-md">
-                Get Started
-              </Link>
-            </div>
+            <span style={{ fontSize: 20, fontWeight: 800, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              CampusDesk
+            </span>
+          </Link>
+
+          {/* Nav links */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 32, fontSize: 14, fontWeight: 500 }}>
+            <Link href="/notes" style={{ color: '#475569', textDecoration: 'none' }}>Notes</Link>
+            <Link href="/pyqs" style={{ color: '#475569', textDecoration: 'none' }}>PYQs</Link>
+            <Link href="/syllabus" style={{ color: '#475569', textDecoration: 'none' }}>Syllabus</Link>
+            <Link href="/sign-in" style={{ color: '#475569', textDecoration: 'none' }}>Sign In</Link>
+            <Link href="/sign-up" style={{
+              padding: '8px 20px', borderRadius: 10,
+              background: 'linear-gradient(135deg,#2563eb,#4f46e5)',
+              color: '#fff', fontWeight: 700, fontSize: 14,
+              textDecoration: 'none',
+              boxShadow: '0 2px 12px rgba(37,99,235,0.3)'
+            }}>
+              Get Started
+            </Link>
           </div>
         </div>
       </nav>
 
-      {/* ─── HERO ─── */}
-      <section className="relative pt-28 pb-20 overflow-hidden">
-        {/* Background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-50 via-indigo-50 to-violet-50" />
-        <div className="absolute top-0 left-0 w-full h-full overflow-hidden pointer-events-none">
-          <div className="absolute top-20 left-10 w-72 h-72 bg-blue-400/20 rounded-full blur-3xl" />
-          <div className="absolute top-40 right-10 w-96 h-96 bg-indigo-400/20 rounded-full blur-3xl" />
-          <div className="absolute bottom-0 left-1/2 w-80 h-80 bg-violet-400/20 rounded-full blur-3xl -translate-x-1/2" />
-        </div>
+      {/* ── HERO ── */}
+      <section style={{
+        position: 'relative',
+        paddingTop: 120, paddingBottom: 100,
+        background: 'linear-gradient(145deg, #eff6ff 0%, #eef2ff 50%, #f5f3ff 100%)',
+        overflow: 'hidden'
+      }}>
+        {/* Blobs */}
+        <div style={{ position: 'absolute', top: 60, left: -60, width: 400, height: 400, borderRadius: '50%', background: 'rgba(99,102,241,0.12)', filter: 'blur(80px)' }} />
+        <div style={{ position: 'absolute', top: 100, right: -80, width: 500, height: 500, borderRadius: '50%', background: 'rgba(37,99,235,0.1)', filter: 'blur(80px)' }} />
+        <div style={{ position: 'absolute', bottom: -50, left: '40%', width: 350, height: 350, borderRadius: '50%', background: 'rgba(124,58,237,0.1)', filter: 'blur(80px)' }} />
 
-        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center max-w-4xl mx-auto">
-            {/* Badge */}
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-blue-100 text-blue-700 text-sm font-medium mb-6">
-              <Zap className="w-4 h-4" />
-              AKTU's #1 Student Resource Platform
-            </div>
-
-            {/* Heading */}
-            <h1 className="text-5xl sm:text-6xl md:text-7xl font-black text-gray-900 leading-tight mb-6">
-              Study Smarter,{' '}
-              <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent">
-                Score Higher
-              </span>
-            </h1>
-
-            <p className="text-xl text-gray-500 max-w-2xl mx-auto mb-10 leading-relaxed">
-              Access thousands of notes, previous year questions, solved papers and syllabus — all in one place. Free for every AKTU student.
-            </p>
-
-            {/* Search bar */}
-            <div className="max-w-2xl mx-auto mb-10">
-              <div className="flex items-center gap-3 p-2 bg-white rounded-2xl shadow-xl border border-gray-100">
-                <div className="flex-1 flex items-center gap-3 pl-3">
-                  <Search className="w-5 h-5 text-gray-400 flex-shrink-0" />
-                  <input
-                    type="text"
-                    placeholder="Search notes, PYQs, subjects..."
-                    className="flex-1 outline-none text-gray-700 placeholder-gray-400 text-base bg-transparent"
-                  />
-                </div>
-                <button className="px-6 py-3 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-md whitespace-nowrap">
-                  Search
-                </button>
-              </div>
-            </div>
-
-            {/* CTA Buttons */}
-            <div className="flex flex-wrap items-center justify-center gap-4">
-              <Link href="/notes"
-                className="flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-semibold rounded-xl hover:opacity-90 transition-opacity shadow-lg text-base">
-                <BookOpen className="w-5 h-5" />
-                Browse Notes
-                <ArrowRight className="w-4 h-4" />
-              </Link>
-              <Link href="/sign-up"
-                className="flex items-center gap-2 px-8 py-4 bg-white text-gray-700 font-semibold rounded-xl hover:bg-gray-50 transition-colors shadow-md border border-gray-200 text-base">
-                <Star className="w-5 h-5 text-yellow-500" />
-                Join Free Today
-              </Link>
-            </div>
-
-            {/* Trust badges */}
-            <div className="mt-10 flex flex-wrap items-center justify-center gap-6 text-sm text-gray-500">
-              <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-500" /> 100% Free</span>
-              <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-500" /> Verified Content</span>
-              <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-500" /> 5000+ Students</span>
-              <span className="flex items-center gap-2"><CheckCircle className="w-4 h-4 text-green-500" /> All AKTU Courses</span>
-            </div>
+        <div style={{ position: 'relative', maxWidth: 900, margin: '0 auto', padding: '0 1.5rem', textAlign: 'center' }}>
+          {/* Badge */}
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            padding: '6px 18px', borderRadius: 999,
+            background: 'rgba(37,99,235,0.1)', color: '#2563eb',
+            fontSize: 13, fontWeight: 600, marginBottom: 24
+          }}>
+            ⚡ AKTU's #1 Student Resource Platform
           </div>
-        </div>
-      </section>
 
-      {/* ─── STATS ─── */}
-      <section className="py-16 bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-white text-center">
-            {[
-              { value: '5,000+', label: 'Active Students', icon: Users },
-              { value: '1,200+', label: 'Resources', icon: BookOpen },
-              { value: '50,000+', label: 'Downloads', icon: Download },
-              { value: '98%', label: 'Success Rate', icon: Star },
-            ].map((stat, i) => (
-              <div key={i} className="flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-xl bg-white/20 flex items-center justify-center mb-1">
-                  <stat.icon className="w-6 h-6" />
-                </div>
-                <div className="text-4xl font-black">{stat.value}</div>
-                <div className="text-blue-100 text-sm font-medium">{stat.label}</div>
-              </div>
+          {/* Headline */}
+          <h1 style={{
+            fontSize: 'clamp(2.5rem, 6vw, 4.5rem)',
+            fontWeight: 900, lineHeight: 1.1, marginBottom: 24,
+            color: '#0f172a', letterSpacing: '-0.03em'
+          }}>
+            Study Smarter,{' '}
+            <span style={{
+              background: 'linear-gradient(135deg,#2563eb 0%,#7c3aed 100%)',
+              WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
+            }}>
+              Score Higher
+            </span>
+          </h1>
+
+          <p style={{ fontSize: 20, color: '#64748b', maxWidth: 600, margin: '0 auto 40px', lineHeight: 1.7 }}>
+            Access thousands of notes, PYQs, solved papers and syllabus — all free for every AKTU student.
+          </p>
+
+          {/* Search bar */}
+          <div style={{
+            maxWidth: 620, margin: '0 auto 40px',
+            display: 'flex', alignItems: 'center', gap: 8,
+            background: '#fff', borderRadius: 16, padding: 8,
+            boxShadow: '0 8px 40px rgba(0,0,0,0.1)', border: '1.5px solid #e2e8f0'
+          }}>
+            <span style={{ padding: '0 8px', fontSize: 20 }}>🔍</span>
+            <input
+              type="text"
+              placeholder="Search notes, PYQs, subjects..."
+              style={{
+                flex: 1, border: 'none', outline: 'none',
+                fontSize: 16, color: '#374151', background: 'transparent',
+                padding: '8px 4px'
+              }}
+            />
+            <button style={{
+              padding: '12px 28px',
+              background: 'linear-gradient(135deg,#2563eb,#4f46e5)',
+              color: '#fff', fontWeight: 700, fontSize: 15,
+              border: 'none', borderRadius: 10, cursor: 'pointer',
+              boxShadow: '0 2px 12px rgba(37,99,235,0.3)', whiteSpace: 'nowrap'
+            }}>
+              Search
+            </button>
+          </div>
+
+          {/* CTA buttons */}
+          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap', marginBottom: 48 }}>
+            <Link href="/notes" style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              padding: '14px 32px', borderRadius: 14,
+              background: 'linear-gradient(135deg,#2563eb,#4f46e5)',
+              color: '#fff', fontWeight: 700, fontSize: 16, textDecoration: 'none',
+              boxShadow: '0 4px 20px rgba(37,99,235,0.35)'
+            }}>
+              📖 Browse Notes →
+            </Link>
+            <Link href="/sign-up" style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              padding: '14px 32px', borderRadius: 14,
+              background: '#fff', color: '#1e293b',
+              fontWeight: 600, fontSize: 16, textDecoration: 'none',
+              border: '1.5px solid #e2e8f0',
+              boxShadow: '0 2px 10px rgba(0,0,0,0.07)'
+            }}>
+              ⭐ Join Free Today
+            </Link>
+          </div>
+
+          {/* Trust badges */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 24, fontSize: 14, color: '#64748b', fontWeight: 500 }}>
+            {['✅ 100% Free', '✅ Verified Content', '✅ 5000+ Students', '✅ All AKTU Courses'].map(b => (
+              <span key={b}>{b}</span>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ─── RESOURCE TYPES ─── */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-indigo-100 text-indigo-700 text-sm font-medium mb-4">
-              <BookOpen className="w-4 h-4" />
-              Study Resources
+      {/* ── STATS ── */}
+      <section style={{ background: 'linear-gradient(135deg,#2563eb 0%,#4f46e5 60%,#7c3aed 100%)', padding: '56px 1.5rem' }}>
+        <div style={{ maxWidth: 1000, margin: '0 auto', display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 32 }}>
+          {[
+            { n: '5,000+', l: 'Active Students', e: '👩‍🎓' },
+            { n: '1,200+', l: 'Resources', e: '📚' },
+            { n: '50,000+', l: 'Downloads', e: '⬇️' },
+            { n: '98%', l: 'Success Rate', e: '🏆' },
+          ].map(s => (
+            <div key={s.l} style={{ textAlign: 'center', color: '#fff' }}>
+              <div style={{ fontSize: 36, marginBottom: 4 }}>{s.e}</div>
+              <div style={{ fontSize: 36, fontWeight: 900, lineHeight: 1 }}>{s.n}</div>
+              <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.75)', marginTop: 6, fontWeight: 500 }}>{s.l}</div>
             </div>
-            <h2 className="text-4xl font-black text-gray-900">Everything You Need</h2>
-            <p className="mt-4 text-lg text-gray-500 max-w-xl mx-auto">
+          ))}
+        </div>
+      </section>
+
+      {/* ── RESOURCE TYPES ── */}
+      <section style={{ padding: '80px 1.5rem', background: '#fff' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 56 }}>
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              padding: '6px 18px', borderRadius: 999,
+              background: '#eef2ff', color: '#4f46e5',
+              fontSize: 13, fontWeight: 600, marginBottom: 16
+            }}>
+              📚 Study Resources
+            </div>
+            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,2.75rem)', fontWeight: 900, color: '#0f172a', margin: 0 }}>
+              Everything You Need
+            </h2>
+            <p style={{ marginTop: 12, fontSize: 18, color: '#64748b' }}>
               All study materials organised by type. Find what you need in seconds.
             </p>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {resourceTypes && resourceTypes.length > 0 ? resourceTypes.map((type: any, i: number) => (
-              <Link href={`/${type.slug || 'notes'}`} key={type.id}
-                className="group relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${iconColors[i % iconColors.length]} flex items-center justify-center mb-5 shadow-lg`}>
-                  <BookOpen className="w-7 h-7 text-white" />
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 24 }}>
+            {(resourceTypes && resourceTypes.length > 0 ? resourceTypes : staticResources).map((item: any, i: number) => (
+              <Link href={`/${item.slug || 'notes'}`} key={item.id || i}
+                style={{ textDecoration: 'none', display: 'block' }}
+                className="resource-card card-hover">
+                <div style={{
+                  width: 56, height: 56, borderRadius: 16,
+                  background: gradients[i % gradients.length],
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 24, marginBottom: 20,
+                  boxShadow: '0 4px 16px rgba(0,0,0,0.15)'
+                }}>
+                  {['📝', '❓', '📋', '✅', '🧪', '📖'][i % 6]}
                 </div>
-                <h3 className="text-xl font-bold text-gray-900 mb-2">{type.name}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed">{type.description || 'Access study materials for all subjects'}</p>
-                <div className="mt-5 flex items-center gap-1 text-blue-600 text-sm font-semibold group-hover:gap-2 transition-all">
-                  Explore <ChevronRight className="w-4 h-4" />
+                <h3 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>
+                  {item.name}
+                </h3>
+                <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.6, marginBottom: 16 }}>
+                  {item.description || item.desc || 'Access study materials for all subjects'}
+                </p>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 4, color: '#4f46e5', fontSize: 14, fontWeight: 700 }}>
+                  Explore →
                 </div>
-                <div className={`absolute inset-0 bg-gradient-to-br ${iconColors[i % iconColors.length]} opacity-0 group-hover:opacity-5 transition-opacity rounded-2xl`} />
               </Link>
-            )) : (
-              /* Fallback static cards if no data */
-              [
-                { name: 'Notes', desc: 'Detailed notes for every subject and unit', slug: 'notes', color: 'from-violet-500 to-purple-600' },
-                { name: 'Previous Year Questions', desc: 'Last 10 years exam questions with solutions', slug: 'pyqs', color: 'from-blue-500 to-cyan-600' },
-                { name: 'Syllabus', desc: 'Complete syllabus for all AKTU courses', slug: 'syllabus', color: 'from-emerald-500 to-teal-600' },
-                { name: 'Solved Papers', desc: 'Fully solved previous year papers', slug: 'solved-papers', color: 'from-orange-500 to-red-600' },
-                { name: 'Lab Manuals', desc: 'Practical lab work and experiments', slug: 'lab-manuals', color: 'from-pink-500 to-rose-600' },
-                { name: 'Study Material', desc: 'Extra reference books and materials', slug: 'study-material', color: 'from-indigo-500 to-blue-600' },
-              ].map((item, i) => (
-                <Link href={`/${item.slug}`} key={i}
-                  className="group relative overflow-hidden rounded-2xl border border-gray-100 bg-white p-6 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1">
-                  <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${item.color} flex items-center justify-center mb-5 shadow-lg`}>
-                    <BookOpen className="w-7 h-7 text-white" />
-                  </div>
-                  <h3 className="text-xl font-bold text-gray-900 mb-2">{item.name}</h3>
-                  <p className="text-gray-500 text-sm leading-relaxed">{item.desc}</p>
-                  <div className="mt-5 flex items-center gap-1 text-blue-600 text-sm font-semibold group-hover:gap-2 transition-all">
-                    Explore <ChevronRight className="w-4 h-4" />
-                  </div>
-                </Link>
-              ))
-            )}
+            ))}
           </div>
         </div>
       </section>
 
-      {/* ─── COURSES ─── */}
-      <section className="py-20 bg-gray-50">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-emerald-100 text-emerald-700 text-sm font-medium mb-4">
-              <GraduationCap className="w-4 h-4" />
-              Courses
+      {/* ── COURSES ── */}
+      <section style={{ padding: '80px 1.5rem', background: '#f8fafc' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 56 }}>
+            <div style={{
+              display: 'inline-flex', alignItems: 'center', gap: 8,
+              padding: '6px 18px', borderRadius: 999,
+              background: '#ecfdf5', color: '#059669',
+              fontSize: 13, fontWeight: 600, marginBottom: 16
+            }}>
+              🎓 Courses
             </div>
-            <h2 className="text-4xl font-black text-gray-900">Pick Your Course</h2>
-            <p className="mt-4 text-lg text-gray-500">Resources available for all major AKTU programmes</p>
+            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,2.75rem)', fontWeight: 900, color: '#0f172a' }}>
+              Pick Your Course
+            </h2>
+            <p style={{ marginTop: 12, fontSize: 18, color: '#64748b' }}>
+              Resources for all major AKTU programmes
+            </p>
           </div>
 
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {courses && courses.length > 0 ? courses.map((course: any, i: number) => (
-              <div key={course.id}
-                className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group cursor-pointer">
-                <div className={`h-2 w-full bg-gradient-to-r ${iconColors[i % iconColors.length]}`} />
-                <div className="p-6">
-                  <div className={`text-3xl font-black bg-gradient-to-r ${iconColors[i % iconColors.length]} bg-clip-text text-transparent mb-2`}>
-                    {course.code}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(240px,1fr))', gap: 20 }}>
+            {(courses && courses.length > 0 ? courses : staticCourses).map((c: any, i: number) => (
+              <div key={c.id || i} className="card-hover" style={{
+                background: '#fff', borderRadius: 20, overflow: 'hidden',
+                border: '1.5px solid #f1f5f9',
+                boxShadow: '0 2px 12px rgba(0,0,0,0.05)'
+              }}>
+                <div style={{ height: 6, background: gradients[i % gradients.length] }} />
+                <div style={{ padding: 24 }}>
+                  <div style={{
+                    fontSize: 28, fontWeight: 900, marginBottom: 6,
+                    background: gradients[i % gradients.length],
+                    WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent'
+                  }}>
+                    {c.code}
                   </div>
-                  <div className="font-bold text-gray-900 text-sm mb-1">{course.name}</div>
-                  <div className="text-xs text-gray-500 mb-4">{(course.universities as any)?.name}</div>
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
-                      {course.duration_years} Years
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
+                  <div style={{ fontSize: 13, fontWeight: 600, color: '#1e293b', marginBottom: 4 }}>{c.name}</div>
+                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 16 }}>
+                    {c.universities?.name || 'Dr. A.P.J. Abdul Kalam Technical University'}
                   </div>
+                  <span style={{
+                    display: 'inline-block', padding: '4px 12px', borderRadius: 999,
+                    background: '#eff6ff', color: '#3b82f6',
+                    fontSize: 12, fontWeight: 700
+                  }}>
+                    {c.duration_years ? `${c.duration_years} Years` : c.years}
+                  </span>
                 </div>
-              </div>
-            )) : (
-              [
-                { code: 'BCA', name: 'Bachelor of Computer Applications', years: 3, color: 'from-violet-500 to-purple-600' },
-                { code: 'B.Tech CSE', name: 'B.Tech Computer Science', years: 4, color: 'from-blue-500 to-cyan-600' },
-                { code: 'B.Tech IT', name: 'B.Tech Information Technology', years: 4, color: 'from-emerald-500 to-teal-600' },
-                { code: 'MCA', name: 'Master of Computer Applications', years: 2, color: 'from-orange-500 to-red-600' },
-              ].map((course, i) => (
-                <div key={i}
-                  className="relative overflow-hidden rounded-2xl bg-white border border-gray-100 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1 group cursor-pointer">
-                  <div className={`h-2 w-full bg-gradient-to-r ${course.color}`} />
-                  <div className="p-6">
-                    <div className={`text-2xl font-black bg-gradient-to-r ${course.color} bg-clip-text text-transparent mb-2`}>
-                      {course.code}
-                    </div>
-                    <div className="font-bold text-gray-900 text-sm mb-1">{course.name}</div>
-                    <div className="text-xs text-gray-500 mb-4">Dr. A.P.J. Abdul Kalam Technical University</div>
-                    <div className="flex items-center justify-between">
-                      <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700">
-                        {course.years} Years
-                      </span>
-                      <ChevronRight className="w-4 h-4 text-gray-400 group-hover:text-blue-600 group-hover:translate-x-1 transition-all" />
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </section>
-
-      {/* ─── FEATURES ─── */}
-      <section className="py-20 bg-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-14">
-            <h2 className="text-4xl font-black text-gray-900">Why Students Love CampusDesk</h2>
-          </div>
-          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
-            {[
-              {
-                icon: Shield,
-                color: 'from-blue-500 to-blue-600',
-                bg: 'bg-blue-50',
-                title: 'Verified & Trusted',
-                desc: 'Every resource is reviewed and approved by educators before publishing. No junk, only quality.'
-              },
-              {
-                icon: Zap,
-                color: 'from-yellow-500 to-orange-500',
-                bg: 'bg-yellow-50',
-                title: 'Instant Access',
-                desc: 'Find what you need in seconds with smart search. Download PDFs with one click, no waiting.'
-              },
-              {
-                icon: BookOpen,
-                color: 'from-emerald-500 to-teal-500',
-                bg: 'bg-emerald-50',
-                title: 'All Subjects Covered',
-                desc: 'BCA, B.Tech CSE, B.Tech IT, MCA — every semester, every subject fully covered.'
-              },
-              {
-                icon: FileQuestion,
-                color: 'from-purple-500 to-violet-500',
-                bg: 'bg-purple-50',
-                title: '10 Years of PYQs',
-                desc: 'Practice with decade-worth of previous year questions with detailed solutions.'
-              },
-              {
-                icon: Users,
-                color: 'from-pink-500 to-rose-500',
-                bg: 'bg-pink-50',
-                title: 'Growing Community',
-                desc: 'Join 5000+ students. Ask questions, share resources and grow together.'
-              },
-              {
-                icon: Download,
-                color: 'from-indigo-500 to-blue-500',
-                bg: 'bg-indigo-50',
-                title: '100% Free Forever',
-                desc: 'No subscriptions, no paywalls. Everything is completely free for all AKTU students.'
-              },
-            ].map((f, i) => (
-              <div key={i} className="group p-6 rounded-2xl border border-gray-100 hover:border-gray-200 hover:shadow-lg transition-all duration-300">
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${f.color} flex items-center justify-center mb-4 shadow-md group-hover:scale-110 transition-transform`}>
-                  <f.icon className="w-6 h-6 text-white" />
-                </div>
-                <h3 className="text-lg font-bold text-gray-900 mb-2">{f.title}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed">{f.desc}</p>
               </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* ─── RECENT RESOURCES ─── */}
-      {recentResources && recentResources.length > 0 && (
-        <section className="py-20 bg-gray-50">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="flex items-center justify-between mb-12">
-              <div>
-                <h2 className="text-3xl font-black text-gray-900">Recently Added</h2>
-                <p className="mt-2 text-gray-500">Freshly uploaded study materials</p>
+      {/* ── FEATURES ── */}
+      <section style={{ padding: '80px 1.5rem', background: '#fff' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ textAlign: 'center', marginBottom: 56 }}>
+            <h2 style={{ fontSize: 'clamp(1.8rem,4vw,2.75rem)', fontWeight: 900, color: '#0f172a' }}>
+              Why Students Love CampusDesk
+            </h2>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 24 }}>
+            {features.map((f, i) => (
+              <div key={i} className="card-hover" style={{
+                padding: 28, borderRadius: 20,
+                border: '1.5px solid #f1f5f9',
+                background: '#fff',
+                boxShadow: '0 2px 12px rgba(0,0,0,0.04)'
+              }}>
+                <div style={{
+                  width: 52, height: 52, borderRadius: 14,
+                  background: gradients[i % gradients.length],
+                  display: 'flex', alignItems: 'center', justifyContent: 'center',
+                  fontSize: 24, marginBottom: 18,
+                  boxShadow: '0 4px 14px rgba(0,0,0,0.12)'
+                }}>
+                  {f.emoji}
+                </div>
+                <h3 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>{f.title}</h3>
+                <p style={{ fontSize: 14, color: '#64748b', lineHeight: 1.65 }}>{f.desc}</p>
               </div>
-              <Link href="/notes" className="flex items-center gap-1 text-blue-600 font-semibold text-sm hover:gap-2 transition-all">
-                View All <ArrowRight className="w-4 h-4" />
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── RECENT RESOURCES ── */}
+      {recentResources && recentResources.length > 0 && (
+        <section style={{ padding: '80px 1.5rem', background: '#f8fafc' }}>
+          <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 40, flexWrap: 'wrap', gap: 16 }}>
+              <div>
+                <h2 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a' }}>Recently Added</h2>
+                <p style={{ fontSize: 15, color: '#64748b', marginTop: 4 }}>Freshly uploaded study materials</p>
+              </div>
+              <Link href="/notes" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+                View All →
               </Link>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-              {recentResources.map((resource: any, i: number) => (
-                <Link href={`/resources/${resource.id}`} key={resource.id}
-                  className="bg-white rounded-2xl border border-gray-100 p-5 hover:shadow-lg transition-all duration-300 hover:-translate-y-0.5 group">
-                  <div className="flex items-start gap-3 mb-3">
-                    <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${iconColors[i % iconColors.length]} flex items-center justify-center flex-shrink-0`}>
-                      <BookOpen className="w-5 h-5 text-white" />
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 20 }}>
+              {recentResources.map((r: any, i: number) => (
+                <Link href={`/resources/${r.id}`} key={r.id}
+                  style={{ textDecoration: 'none', display: 'block' }}
+                  className="resource-card card-hover">
+                  <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
+                    <div style={{
+                      width: 44, height: 44, borderRadius: 12, flexShrink: 0,
+                      background: gradients[i % gradients.length],
+                      display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 20
+                    }}>
+                      📄
                     </div>
-                    <div className="flex-1 min-w-0">
-                      <span className="text-xs font-semibold text-blue-600 uppercase tracking-wide">
-                        {(resource.resource_types as any)?.name}
-                      </span>
-                      <h4 className="font-bold text-gray-900 text-sm leading-tight mt-0.5 line-clamp-2 group-hover:text-blue-600 transition-colors">
-                        {resource.title}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
+                        {r.resource_types?.name || 'Resource'}
+                      </div>
+                      <h4 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, margin: 0,
+                        overflow: 'hidden', display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical' as any }}>
+                        {r.title}
                       </h4>
                     </div>
                   </div>
-                  <div className="flex items-center justify-between text-xs text-gray-500 mt-3 pt-3 border-t border-gray-50">
-                    <span>{(resource.subjects as any)?.name}</span>
-                    <span className="flex items-center gap-1 text-blue-600 font-medium">
-                      Download <Download className="w-3 h-3" />
-                    </span>
+                  <div style={{ marginTop: 16, paddingTop: 14, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', fontSize: 13, color: '#94a3b8' }}>
+                    <span>{r.subjects?.name || 'General'}</span>
+                    <span style={{ color: '#4f46e5', fontWeight: 600 }}>Download ⬇</span>
                   </div>
                 </Link>
               ))}
@@ -386,85 +391,94 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* ─── CTA ─── */}
-      <section className="py-20 relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-blue-600 via-indigo-600 to-violet-700" />
-        <div className="absolute inset-0 opacity-10">
-          <div className="absolute top-10 left-10 w-72 h-72 bg-white rounded-full blur-3xl" />
-          <div className="absolute bottom-10 right-10 w-96 h-96 bg-white rounded-full blur-3xl" />
-        </div>
-        <div className="relative max-w-4xl mx-auto px-4 text-center">
-          <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/20 text-white text-sm font-medium mb-6">
-            <Star className="w-4 h-4 text-yellow-300" />
-            Trusted by 5000+ AKTU students
+      {/* ── CTA ── */}
+      <section style={{
+        padding: '100px 1.5rem', textAlign: 'center',
+        background: 'linear-gradient(135deg,#1e3a8a 0%,#4338ca 50%,#6d28d9 100%)',
+        position: 'relative', overflow: 'hidden'
+      }}>
+        <div style={{ position: 'absolute', top: -60, left: -60, width: 350, height: 350, borderRadius: '50%', background: 'rgba(255,255,255,0.05)', filter: 'blur(40px)' }} />
+        <div style={{ position: 'absolute', bottom: -80, right: -40, width: 450, height: 450, borderRadius: '50%', background: 'rgba(255,255,255,0.05)', filter: 'blur(40px)' }} />
+        <div style={{ position: 'relative', maxWidth: 700, margin: '0 auto' }}>
+          <div style={{
+            display: 'inline-flex', alignItems: 'center', gap: 8,
+            padding: '6px 18px', borderRadius: 999,
+            background: 'rgba(255,255,255,0.15)', color: '#fff',
+            fontSize: 13, fontWeight: 600, marginBottom: 24
+          }}>
+            ⭐ Trusted by 5000+ AKTU students
           </div>
-          <h2 className="text-4xl sm:text-5xl font-black text-white mb-6">
+          <h2 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', fontWeight: 900, color: '#fff', marginBottom: 20, lineHeight: 1.1 }}>
             Start Your Journey Today
           </h2>
-          <p className="text-xl text-blue-100 mb-10 max-w-2xl mx-auto">
+          <p style={{ fontSize: 20, color: 'rgba(255,255,255,0.75)', marginBottom: 44, lineHeight: 1.6 }}>
             Join thousands of AKTU students already using CampusDesk to ace their exams.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-4">
-            <Link href="/sign-up"
-              className="px-8 py-4 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-colors shadow-xl text-base">
-              Create Free Account
+          <div style={{ display: 'flex', gap: 16, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <Link href="/sign-up" style={{
+              padding: '16px 40px', borderRadius: 14,
+              background: '#fff', color: '#3b82f6',
+              fontWeight: 800, fontSize: 16, textDecoration: 'none',
+              boxShadow: '0 8px 32px rgba(0,0,0,0.2)'
+            }}>
+              🚀 Create Free Account
             </Link>
-            <Link href="/notes"
-              className="px-8 py-4 bg-white/10 text-white font-semibold rounded-xl hover:bg-white/20 transition-colors backdrop-blur-sm border border-white/20 text-base">
-              Browse Resources
+            <Link href="/notes" style={{
+              padding: '16px 40px', borderRadius: 14,
+              background: 'rgba(255,255,255,0.12)',
+              color: '#fff', fontWeight: 700, fontSize: 16, textDecoration: 'none',
+              border: '1.5px solid rgba(255,255,255,0.25)',
+              backdropFilter: 'blur(8px)'
+            }}>
+              📚 Browse Resources
             </Link>
           </div>
         </div>
       </section>
 
-      {/* ─── FOOTER ─── */}
-      <footer className="bg-gray-900 text-gray-400 py-14">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4 mb-10">
+      {/* ── FOOTER ── */}
+      <footer style={{ background: '#0f172a', padding: '64px 1.5rem 32px', color: '#94a3b8' }}>
+        <div style={{ maxWidth: 1200, margin: '0 auto' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(200px,1fr))', gap: 40, marginBottom: 48 }}>
             <div>
-              <div className="flex items-center gap-2 mb-4">
-                <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center">
-                  <GraduationCap className="w-5 h-5 text-white" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+                <div style={{ width: 36, height: 36, borderRadius: 10, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18 }}>
+                  🎓
                 </div>
-                <span className="text-white font-bold text-lg">CampusDesk</span>
+                <span style={{ color: '#fff', fontWeight: 800, fontSize: 18 }}>CampusDesk</span>
               </div>
-              <p className="text-sm leading-relaxed">Your complete AKTU academic resource hub. Free for every student.</p>
+              <p style={{ fontSize: 14, lineHeight: 1.7 }}>Your complete AKTU academic resource hub. Free for every student.</p>
             </div>
 
-            <div>
-              <h4 className="text-white font-semibold mb-4">Resources</h4>
-              <ul className="space-y-2 text-sm">
-                {[['Notes', '/notes'], ['PYQs', '/pyqs'], ['Syllabus', '/syllabus'], ['Solved Papers', '/solved-papers']].map(([name, href]) => (
-                  <li key={name}><Link href={href} className="hover:text-white transition-colors">{name}</Link></li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-white font-semibold mb-4">Company</h4>
-              <ul className="space-y-2 text-sm">
-                {[['About Us', '/about'], ['Contact', '/contact'], ['Privacy Policy', '/privacy'], ['Terms of Service', '/terms']].map(([name, href]) => (
-                  <li key={name}><Link href={href} className="hover:text-white transition-colors">{name}</Link></li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
-              <h4 className="text-white font-semibold mb-4">Account</h4>
-              <ul className="space-y-2 text-sm">
-                {[['Sign In', '/sign-in'], ['Sign Up', '/sign-up'], ['Student Dashboard', '/student'], ['Admin', '/admin']].map(([name, href]) => (
-                  <li key={name}><Link href={href} className="hover:text-white transition-colors">{name}</Link></li>
-                ))}
-              </ul>
-            </div>
+            {[
+              { title: 'Resources', links: [['Notes', '/notes'], ['PYQs', '/pyqs'], ['Syllabus', '/syllabus'], ['Solved Papers', '/solved-papers']] },
+              { title: 'Company', links: [['About', '/about'], ['Contact', '/contact'], ['Privacy', '/privacy'], ['Terms', '/terms']] },
+              { title: 'Account', links: [['Sign In', '/sign-in'], ['Sign Up', '/sign-up'], ['Dashboard', '/student'], ['Admin', '/admin']] },
+            ].map(col => (
+              <div key={col.title}>
+                <h4 style={{ color: '#fff', fontWeight: 700, marginBottom: 16, fontSize: 15 }}>{col.title}</h4>
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                  {col.links.map(([name, href]) => (
+                    <li key={name}>
+                      <Link href={href} style={{ color: '#94a3b8', textDecoration: 'none', fontSize: 14, transition: 'color 0.2s' }}
+                        onMouseOver={(e) => (e.currentTarget.style.color = '#fff')}
+                        onMouseOut={(e) => (e.currentTarget.style.color = '#94a3b8')}>
+                        {name}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </div>
 
-          <div className="border-t border-gray-800 pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-sm">
-            <p>© {new Date().getFullYear()} CampusDesk. All rights reserved.</p>
-            <p>Built for AKTU students ❤️</p>
+          <div style={{ borderTop: '1px solid #1e293b', paddingTop: 28, display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, fontSize: 13 }}>
+            <span>© {new Date().getFullYear()} CampusDesk. All rights reserved.</span>
+            <span>Built for AKTU students ❤️</span>
           </div>
         </div>
       </footer>
+
     </div>
   )
 }
