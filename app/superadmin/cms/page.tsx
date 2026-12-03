@@ -1,154 +1,59 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import Link from 'next/link';
-import { Plus, Edit, Eye, FileText, Info, Users } from 'lucide-react';
-
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
-async function getCMSContent() {
-  const supabase = await createServerSupabaseClient();
-
-  const { data, error } = await supabase
-    .from('cms_content')
-    .select(`
-      *,
-      updated_by:profiles!cms_content_updated_by_fkey(full_name)
-    `)
-    .order('updated_at', { ascending: false });
-
-  if (error) {
-    console.error('Error fetching CMS content:', error);
-    return [];
-  }
-
-  return data || [];
-}
+import { createServiceClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import Link from 'next/link'
 
 export default async function CMSPage() {
-  const content = await getCMSContent();
+  const profile = await getUserProfile() as any
+  if (!profile || profile.role !== 'super_admin') {
+    return <div style={{ padding: 40, textAlign: 'center' }}><a href="/superadmin-login" style={{ color: '#7c3aed' }}>Sign in as Super Admin</a></div>
+  }
 
-  const pageTypes = [
-    { key: 'home', label: 'Home Page', icon: FileText },
-    { key: 'about', label: 'About Us', icon: Info },
-    { key: 'contact', label: 'Contact', icon: Users },
-  ];
+  let pages: any[] = []
+  try {
+    const service = createServiceClient()
+    const { data } = await service
+      .from('cms_content')
+      .select('id, page_type, section_key, title, is_published, updated_at')
+      .order('updated_at', { ascending: false }) as any
+    pages = data || []
+  } catch {}
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
-        <div>
-          <h1 className="text-3xl font-bold mb-2">Content Management</h1>
-          <p className="text-muted-foreground">
-            Manage website pages and content
-          </p>
-        </div>
-        <Button asChild>
-          <Link href="/super-admin/cms/new">
-            <Plus className="w-4 h-4 mr-2" />
-            New Content
-          </Link>
-        </Button>
+    <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <Link href="/superadmin" style={{ color: '#7c3aed', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← Dashboard</Link>
+
+      <div style={{ margin: '24px 0 32px' }}>
+        <h1 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', margin: 0 }}>📝 CMS</h1>
+        <p style={{ color: '#64748b', marginTop: 4 }}>Manage website content</p>
       </div>
 
-      {/* Page Types Overview */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {pageTypes.map((type) => {
-          const Icon = type.icon;
-          const pageContent = content.filter((c) => c.page_type === type.key);
-          const publishedCount = pageContent.filter((c) => c.is_published).length;
-
-          return (
-            <Card key={type.key} className="p-6">
-              <div className="flex items-center justify-between mb-4">
-                <Icon className="w-8 h-8 text-primary" />
-                <Badge variant={publishedCount > 0 ? 'default' : 'secondary'}>
-                  {publishedCount} published
-                </Badge>
-              </div>
-              <h3 className="font-semibold mb-2">{type.label}</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                {pageContent.length} total sections
-              </p>
-              <Button asChild variant="outline" className="w-full" size="sm">
-                <Link href={`/super-admin/cms?page=${type.key}`}>
-                  Manage Content
-                </Link>
-              </Button>
-            </Card>
-          );
-        })}
-      </div>
-
-      {/* Content List */}
-      <Card className="p-6">
-        <h2 className="text-xl font-semibold mb-6">All Content</h2>
-        <div className="space-y-4">
-          {content.length === 0 ? (
-            <div className="text-center py-12">
-              <FileText className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-              <p className="text-muted-foreground">No content created yet.</p>
-              <Button asChild className="mt-4">
-                <Link href="/super-admin/cms/new">
-                  <Plus className="w-4 h-4 mr-2" />
-                  Create First Content
-                </Link>
-              </Button>
+      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+        {pages.length === 0 ? (
+          <div style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
+            <div style={{ fontSize: 48, marginBottom: 12 }}>📝</div>
+            <div style={{ fontWeight: 600 }}>No CMS content yet</div>
+            <div style={{ fontSize: 14, marginTop: 4 }}>Add content via Supabase table editor</div>
+          </div>
+        ) : pages.map((p, i) => (
+          <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '16px 24px', borderTop: i === 0 ? 'none' : '1px solid #f1f5f9', gap: 12, flexWrap: 'wrap' as any }}>
+            <div>
+              <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{p.title || p.section_key}</div>
+              <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{p.page_type} · {p.section_key}</div>
             </div>
-          ) : (
-            content.map((item) => (
-              <div
-                key={item.id}
-                className="flex items-start justify-between p-4 border rounded-lg hover:bg-muted transition-colors"
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Badge variant={item.is_published ? 'default' : 'secondary'}>
-                      {item.is_published ? 'Published' : 'Draft'}
-                    </Badge>
-                    <Badge variant="outline">{item.page_type}</Badge>
-                    {item.section_key && (
-                      <Badge variant="outline">{item.section_key}</Badge>
-                    )}
-                  </div>
-                  <h3 className="font-semibold mb-1">{item.title}</h3>
-                  {item.content && (
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {typeof item.content === 'string'
-                        ? item.content
-                        : JSON.stringify(item.content).substring(0, 150)}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-4 mt-2 text-sm text-muted-foreground">
-                    <span>
-                      Updated {new Date(item.updated_at).toLocaleDateString()}
-                    </span>
-                    {item.updated_by && <span>by {item.updated_by.full_name}</span>}
-                  </div>
-                </div>
-                <div className="flex gap-2 ml-4">
-                  <Button asChild variant="outline" size="sm">
-                    <Link href={`/super-admin/cms/${item.id}`}>
-                      <Edit className="w-4 h-4 mr-2" />
-                      Edit
-                    </Link>
-                  </Button>
-                  {item.is_published && (
-                    <Button asChild variant="outline" size="sm">
-                      <a href={`/${item.page_type}`} target="_blank">
-                        <Eye className="w-4 h-4" />
-                      </a>
-                    </Button>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </Card>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: p.is_published ? '#dcfce7' : '#fef9c3', color: p.is_published ? '#16a34a' : '#ca8a04' }}>
+                {p.is_published ? 'Published' : 'Draft'}
+              </span>
+              <span style={{ fontSize: 11, color: '#94a3b8' }}>{new Date(p.updated_at).toLocaleDateString('en-IN')}</span>
+              <Link href={'/superadmin/cms/' + p.id} style={{ padding: '6px 14px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
+                Edit
+              </Link>
+            </div>
+          </div>
+        ))}
+      </div>
     </div>
-  );
+  )
 }

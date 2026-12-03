@@ -1,209 +1,75 @@
-import { createClient } from '@/lib/supabase/server'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
-import { formatDate } from '@/lib/utils'
-import Link from 'next/link'
-import { CheckSquare, Eye } from 'lucide-react'
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
+import { createServiceClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import Link from 'next/link'
+
 export default async function ApprovalsPage() {
-  const supabase = await createClient()
+  const profile = await getUserProfile() as any
+  if (!profile || profile.role !== 'super_admin') {
+    return <div style={{ padding: 40, textAlign: 'center' }}><a href="/superadmin-login" style={{ color: '#7c3aed' }}>Sign in as Super Admin</a></div>
+  }
 
-  // Fetch pending approval requests
-  const { data: pendingApprovals } = await supabase
-    .from('approval_requests')
-    .select(`
-      *,
-      resources!approval_requests_entity_id_fkey (
-        id,
-        title,
-        resource_types (name),
-        subjects (name, code),
-        courses (name)
-      ),
-      profiles!approval_requests_requested_by_fkey (
-        full_name,
-        email
-      )
-    `)
-    .eq('entity_type', 'resource')
-    .eq('status', 'pending')
-    .order('requested_at', { ascending: false })
+  let approvals: any[] = []
+  try {
+    const service = createServiceClient()
+    const { data } = await service
+      .from('approvals')
+      .select('*, resources(id, title, subjects(name), resource_types(name)), profiles!approvals_requested_by_fkey(full_name, email)')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false }) as any
+    approvals = data || []
+  } catch {}
 
-  // Fetch recent review history
-  const { data: recentReviews } = await supabase
-    .from('approval_requests')
-    .select(`
-      *,
-      resources!approval_requests_entity_id_fkey (
-        id,
-        title
-      ),
-      profiles!approval_requests_requested_by_fkey (
-        full_name,
-        email
-      )
-    `)
-    .eq('entity_type', 'resource')
-    .neq('status', 'pending')
-    .order('reviewed_at', { ascending: false })
-    .limit(10)
+  const statusBadge = (s: string) => ({
+    padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+    background: s === 'approved' ? '#dcfce7' : s === 'pending' ? '#fef9c3' : '#fee2e2',
+    color: s === 'approved' ? '#16a34a' : s === 'pending' ? '#ca8a04' : '#dc2626',
+  } as any)
 
   return (
-    <div className="space-y-6">
-      <div>
-        <h2 className="text-2xl font-bold text-gray-900">Approval Management</h2>
-        <p className="text-gray-600">Review and approve resource submissions</p>
+    <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <Link href="/superadmin" style={{ color: '#7c3aed', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← Dashboard</Link>
+
+      <div style={{ margin: '24px 0 32px' }}>
+        <h1 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', margin: 0 }}>✅ Approvals Queue</h1>
+        <p style={{ color: '#64748b', marginTop: 4 }}>{approvals.length} pending review</p>
       </div>
 
-      {/* Pending Approvals */}
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle>Pending Approvals</CardTitle>
-              <CardDescription>
-                {pendingApprovals?.length || 0} items waiting for review
-              </CardDescription>
-            </div>
-            <CheckSquare className="h-8 w-8 text-yellow-600" />
+      {approvals.length === 0 ? (
+        <div style={{ background: '#fff', borderRadius: 16, padding: 48, textAlign: 'center', border: '1.5px solid #f1f5f9' }}>
+          <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
+          <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 18 }}>All caught up!</div>
+          <div style={{ color: '#64748b', marginTop: 6 }}>No pending approvals</div>
+        </div>
+      ) : (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr', gap: 16, padding: '14px 20px', background: '#f8fafc', fontSize: 12, fontWeight: 700, color: '#64748b', textTransform: 'uppercase' as any, letterSpacing: '0.05em' }}>
+            <span>Resource</span><span>Submitted By</span><span>Date</span><span>Action</span>
           </div>
-        </CardHeader>
-        <CardContent>
-          {pendingApprovals && pendingApprovals.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Resource</TableHead>
-                  <TableHead>Subject</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Submitted By</TableHead>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {pendingApprovals.map((approval) => {
-                  const resource = approval.resources as any
-                  const submitter = approval.profiles as any
-                  return (
-                    <TableRow key={approval.id}>
-                      <TableCell className="font-medium">
-                        {resource?.title}
-                      </TableCell>
-                      <TableCell>
-                        {resource?.subjects?.name}
-                        <div className="text-xs text-gray-500">
-                          {resource?.subjects?.code}
-                        </div>
-                      </TableCell>
-                      <TableCell>{resource?.resource_types?.name}</TableCell>
-                      <TableCell>
-                        {submitter?.full_name || submitter?.email}
-                        <div className="text-xs text-gray-500">
-                          {submitter?.email}
-                        </div>
-                      </TableCell>
-                      <TableCell>{formatDate(approval.requested_at)}</TableCell>
-                      <TableCell>
-                        <div className="flex gap-2">
-                          <Link href={`/super-admin/approvals/${approval.id}`}>
-                            <Button size="sm">
-                              <Eye className="mr-1 h-3 w-3" />
-                              Review
-                            </Button>
-                          </Link>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="text-center py-12">
-              <CheckSquare className="mx-auto h-12 w-12 text-gray-400 mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                No pending approvals
-              </h3>
-              <p className="text-gray-600">All submissions have been reviewed</p>
+          {approvals.map((a, i) => (
+            <div key={a.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1.5fr 1fr 1fr', gap: 16, padding: '16px 20px', borderTop: '1px solid #f1f5f9', alignItems: 'center' }}>
+              <div>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{(a.resources as any)?.title || 'Unknown'}</div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
+                  {(a.resources as any)?.subjects?.name} · {(a.resources as any)?.resource_types?.name}
+                </div>
+              </div>
+              <div style={{ fontSize: 13, color: '#475569' }}>
+                {(a.profiles as any)?.full_name || (a.profiles as any)?.email || 'Unknown'}
+              </div>
+              <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                {new Date(a.created_at).toLocaleDateString('en-IN')}
+              </div>
+              <div>
+                <Link href={'/superadmin/approvals/' + a.id} style={{ padding: '8px 16px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
+                  Review →
+                </Link>
+              </div>
             </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Recent Reviews */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Recent Reviews</CardTitle>
-          <CardDescription>
-            Recently approved or rejected submissions
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {recentReviews && recentReviews.length > 0 ? (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Resource</TableHead>
-                  <TableHead>Submitted By</TableHead>
-                  <TableHead>Action</TableHead>
-                  <TableHead>Date</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {recentReviews.map((review) => {
-                  const resource = review.resources as any
-                  const submitter = review.profiles as any
-                  return (
-                    <TableRow key={review.id}>
-                      <TableCell className="font-medium">
-                        {resource?.title}
-                      </TableCell>
-                      <TableCell>
-                        {submitter?.full_name || submitter?.email}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            review.action === 'approved'
-                              ? 'success'
-                              : review.action === 'rejected'
-                              ? 'destructive'
-                              : 'default'
-                          }
-                        >
-                          {review.action}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        {review.reviewed_at
-                          ? formatDate(review.reviewed_at)
-                          : '-'}
-                      </TableCell>
-                    </TableRow>
-                  )
-                })}
-              </TableBody>
-            </Table>
-          ) : (
-            <div className="text-center py-8 text-gray-500">
-              No review history yet
-            </div>
-          )}
-        </CardContent>
-      </Card>
+          ))}
+        </div>
+      )}
     </div>
   )
 }

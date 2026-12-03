@@ -1,123 +1,60 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { Card } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import Link from 'next/link';
-import { Plus, Edit, Building2 } from 'lucide-react';
-
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
-async function getUniversities() {
-  const supabase = await createServerSupabaseClient();
-
-  const { data, error } = await supabase
-    .from('universities')
-    .select(`
-      *,
-      courses:courses(count),
-      resources:resources(count)
-    `)
-    .order('name');
-
-  if (error) {
-    console.error('Error fetching universities:', error);
-    return [];
-  }
-
-  return data || [];
-}
+import { createServiceClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import Link from 'next/link'
 
 export default async function UniversitiesPage() {
-  const universities = await getUniversities();
+  const profile = await getUserProfile() as any
+  if (!profile || profile.role !== 'super_admin') {
+    return <div style={{ padding: 40, textAlign: 'center' }}><a href="/superadmin-login" style={{ color: '#7c3aed' }}>Sign in as Super Admin</a></div>
+  }
+
+  let universities: any[] = []
+  try {
+    const service = createServiceClient()
+    const { data } = await service
+      .from('universities')
+      .select('id, name, short_name, description, website_url, is_active')
+      .order('name') as any
+    universities = data || []
+  } catch {}
 
   return (
-    <div className="p-8">
-      <div className="flex items-center justify-between mb-8">
+    <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <Link href="/superadmin" style={{ color: '#7c3aed', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← Dashboard</Link>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '24px 0 32px', flexWrap: 'wrap', gap: 16 }}>
         <div>
-          <h1 className="text-3xl font-bold mb-2">Universities</h1>
-          <p className="text-muted-foreground">
-            Manage university information and settings
-          </p>
+          <h1 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', margin: 0 }}>🏫 Universities</h1>
+          <p style={{ color: '#64748b', marginTop: 4 }}>{universities.length} universities</p>
         </div>
-        <Button asChild>
-          <Link href="/super-admin/universities/new">
-            <Plus className="w-4 h-4 mr-2" />
-            Add University
-          </Link>
-        </Button>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {universities.map((university) => (
-          <Card key={university.id} className="p-6 hover:shadow-lg transition-shadow">
-            <div className="flex items-start justify-between mb-4">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <Building2 className="w-5 h-5 text-primary" />
-                  <Badge variant={university.is_active ? 'default' : 'secondary'}>
-                    {university.is_active ? 'Active' : 'Inactive'}
-                  </Badge>
-                </div>
-                <h3 className="font-semibold text-lg mb-1">{university.name}</h3>
-                <p className="text-sm text-muted-foreground mb-2">
-                  {university.short_name}
-                </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 20 }}>
+        {universities.map(u => (
+          <div key={u.id} style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 24, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 }}>
+              <div>
+                <div style={{ fontSize: 18, fontWeight: 800, color: '#0f172a' }}>{u.short_name || u.name}</div>
+                <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>{u.name}</div>
               </div>
+              <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: u.is_active ? '#dcfce7' : '#fee2e2', color: u.is_active ? '#16a34a' : '#dc2626' }}>
+                {u.is_active ? 'Active' : 'Inactive'}
+              </span>
             </div>
-
-            {university.description && (
-              <p className="text-sm text-muted-foreground mb-4 line-clamp-2">
-                {university.description}
-              </p>
+            {u.description && <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 12px', lineHeight: 1.5 }}>{u.description}</p>}
+            {u.website_url && (
+              <a href={u.website_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 12, color: '#3b82f6', textDecoration: 'none' }}>🌐 {u.website_url}</a>
             )}
-
-            {university.website_url && (
-              <a
-                href={university.website_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-sm text-primary hover:underline mb-4 block"
-              >
-                Visit Website
-              </a>
-            )}
-
-            <div className="flex items-center justify-between text-sm text-muted-foreground mb-4">
-              <span>{university.courses?.[0]?.count || 0} courses</span>
-              <span>{university.resources?.[0]?.count || 0} resources</span>
-            </div>
-
-            <div className="flex gap-2">
-              <Button asChild variant="outline" size="sm" className="flex-1">
-                <Link href={`/super-admin/universities/${university.id}`}>
-                  <Edit className="w-4 h-4 mr-2" />
-                  Edit
-                </Link>
-              </Button>
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/super-admin/courses?university=${university.id}`}>
-                  View Courses
-                </Link>
-              </Button>
-            </div>
-          </Card>
+          </div>
         ))}
-
         {universities.length === 0 && (
-          <Card className="col-span-full p-12 text-center">
-            <Building2 className="w-16 h-16 mx-auto mb-4 text-muted-foreground" />
-            <p className="text-muted-foreground mb-4">No universities added yet.</p>
-            <Button asChild>
-              <Link href="/super-admin/universities/new">
-                <Plus className="w-4 h-4 mr-2" />
-                Add First University
-              </Link>
-            </Button>
-          </Card>
+          <div style={{ gridColumn: '1/-1', padding: 48, textAlign: 'center', color: '#94a3b8', background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9' }}>
+            No universities found. Add seed data via Supabase.
+          </div>
         )}
       </div>
     </div>
-  );
+  )
 }

@@ -1,297 +1,93 @@
-import { createServerSupabaseClient } from '@/lib/supabase/server';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { 
-  Users, 
-  FileText, 
-  Download, 
-  Eye, 
-  CheckCircle, 
-  Clock,
-  TrendingUp,
-  BookOpen
-} from 'lucide-react';
-import { AnalyticsCharts } from '@/components/analytics-charts';
-
-// Force dynamic rendering
 export const dynamic = 'force-dynamic'
 
-async function getPlatformStats() {
-  const supabase = await createServerSupabaseClient();
-
-  const [
-    totalUsers,
-    totalResources,
-    totalDownloads,
-    totalViews,
-    pendingApprovals,
-    activeQueries,
-    universities,
-    courses,
-  ] = await Promise.all([
-    supabase.from('profiles').select('id', { count: 'exact', head: true }),
-    supabase.from('resources').select('id', { count: 'exact', head: true }).eq('status', 'published'),
-    supabase.from('resources').select('download_count'),
-    supabase.from('resources').select('view_count'),
-    supabase.from('approvals').select('id', { count: 'exact', head: true }).eq('status', 'pending'),
-    supabase.from('queries').select('id', { count: 'exact', head: true }).in('status', ['pending', 'in_progress']),
-    supabase.from('universities').select('id', { count: 'exact', head: true }).eq('is_active', true),
-    supabase.from('courses').select('id', { count: 'exact', head: true }).eq('is_active', true),
-  ]);
-
-  const totalDownloadsCount = totalDownloads.data?.reduce((sum, r) => sum + (r.download_count || 0), 0) || 0;
-  const totalViewsCount = totalViews.data?.reduce((sum, r) => sum + (r.view_count || 0), 0) || 0;
-
-  return {
-    totalUsers: totalUsers.count || 0,
-    totalResources: totalResources.count || 0,
-    totalDownloads: totalDownloadsCount,
-    totalViews: totalViewsCount,
-    pendingApprovals: pendingApprovals.count || 0,
-    activeQueries: activeQueries.count || 0,
-    universities: universities.count || 0,
-    courses: courses.count || 0,
-  };
-}
-
-async function getResourcesByType() {
-  const supabase = await createServerSupabaseClient();
-
-  const { data, error } = await supabase
-    .from('resources')
-    .select(`
-      resource_type_id,
-      resource_type:resource_types(name)
-    `)
-    .eq('status', 'published');
-
-  if (error || !data) return [];
-
-  const counts = data.reduce((acc: any, item) => {
-    const typeName = item.resource_type?.name || 'Unknown';
-    acc[typeName] = (acc[typeName] || 0) + 1;
-    return acc;
-  }, {});
-
-  return Object.entries(counts).map(([name, count]) => ({
-    name,
-    value: count,
-  }));
-}
-
-async function getRecentActivity() {
-  const supabase = await createServerSupabaseClient();
-
-  const { data, error } = await supabase
-    .from('resources')
-    .select(`
-      id,
-      title,
-      created_at,
-      resource_type:resource_types(name),
-      uploaded_by:profiles!resources_uploaded_by_fkey(full_name)
-    `)
-    .eq('status', 'published')
-    .order('created_at', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching recent activity:', error);
-    return [];
-  }
-
-  return data || [];
-}
-
-async function getTopResources() {
-  const supabase = await createServerSupabaseClient();
-
-  const { data, error } = await supabase
-    .from('resources')
-    .select(`
-      id,
-      title,
-      download_count,
-      view_count,
-      resource_type:resource_types(name),
-      subject:subjects(name, code)
-    `)
-    .eq('status', 'published')
-    .order('download_count', { ascending: false })
-    .limit(10);
-
-  if (error) {
-    console.error('Error fetching top resources:', error);
-    return [];
-  }
-
-  return data || [];
-}
+import { createServiceClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
+import Link from 'next/link'
 
 export default async function AnalyticsPage() {
-  const [stats, resourcesByType, recentActivity, topResources] = await Promise.all([
-    getPlatformStats(),
-    getResourcesByType(),
-    getRecentActivity(),
-    getTopResources(),
-  ]);
+  const profile = await getUserProfile() as any
+  if (!profile || profile.role !== 'super_admin') {
+    return <div style={{ padding: 40, textAlign: 'center' }}><a href="/superadmin-login" style={{ color: '#7c3aed' }}>Sign in as Super Admin</a></div>
+  }
+
+  let stats = { resources: 0, students: 0, admins: 0, downloads: 0, views: 0, queries: 0 }
+  let topResources: any[] = []
+
+  try {
+    const service = createServiceClient()
+    const [r, s, a, q] = await Promise.all([
+      service.from('resources').select('*', { count: 'exact', head: true }),
+      service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
+      service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'admin'),
+      service.from('queries').select('*', { count: 'exact', head: true }),
+    ]) as any[]
+    stats.resources = r.count || 0
+    stats.students  = s.count || 0
+    stats.admins    = a.count || 0
+    stats.queries   = q.count || 0
+
+    const { data: dlData } = await service.from('resources').select('download_count,view_count') as any
+    stats.downloads = (dlData || []).reduce((acc: number, r: any) => acc + (r.download_count || 0), 0)
+    stats.views     = (dlData || []).reduce((acc: number, r: any) => acc + (r.view_count || 0), 0)
+
+    const { data: top } = await service
+      .from('resources')
+      .select('id, title, download_count, view_count, resource_types(name), subjects(name)')
+      .order('download_count', { ascending: false })
+      .limit(10) as any
+    topResources = top || []
+  } catch {}
+
+  const cards = [
+    { label: 'Total Resources', value: stats.resources, e: '📚', color: '#3b82f6', bg: '#eff6ff' },
+    { label: 'Students',        value: stats.students,  e: '👩‍🎓', color: '#10b981', bg: '#ecfdf5' },
+    { label: 'Admins',          value: stats.admins,    e: '🛡️', color: '#8b5cf6', bg: '#f5f3ff' },
+    { label: 'Downloads',       value: stats.downloads, e: '⬇️', color: '#f97316', bg: '#fff7ed' },
+    { label: 'Views',           value: stats.views,     e: '👁️', color: '#06b6d4', bg: '#ecfeff' },
+    { label: 'Queries',         value: stats.queries,   e: '💬', color: '#ec4899', bg: '#fdf2f8' },
+  ]
 
   return (
-    <div className="p-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Analytics & Insights</h1>
-        <p className="text-muted-foreground">
-          Platform statistics and performance metrics
-        </p>
+    <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <Link href="/superadmin" style={{ color: '#7c3aed', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← Dashboard</Link>
+
+      <div style={{ margin: '24px 0 32px' }}>
+        <h1 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', margin: 0 }}>📊 Analytics</h1>
+        <p style={{ color: '#64748b', marginTop: 4 }}>Platform statistics</p>
       </div>
 
-      {/* Key Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <Users className="w-8 h-8 text-blue-600" />
-            <Badge variant="secondary">
-              <TrendingUp className="w-3 h-3 mr-1" />
-              Active
-            </Badge>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(160px,1fr))', gap: 16, marginBottom: 40 }}>
+        {cards.map(c => (
+          <div key={c.label} style={{ background: '#fff', borderRadius: 14, padding: 20, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+            <div style={{ fontSize: 24, marginBottom: 8 }}>{c.e}</div>
+            <div style={{ fontSize: 28, fontWeight: 900, color: c.color }}>{c.value.toLocaleString()}</div>
+            <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, fontWeight: 500 }}>{c.label}</div>
           </div>
-          <div className="text-3xl font-bold mb-1">{stats.totalUsers}</div>
-          <div className="text-sm text-muted-foreground">Total Users</div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <FileText className="w-8 h-8 text-green-600" />
-            <Badge variant="secondary">Published</Badge>
-          </div>
-          <div className="text-3xl font-bold mb-1">{stats.totalResources}</div>
-          <div className="text-sm text-muted-foreground">Resources</div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <Download className="w-8 h-8 text-purple-600" />
-            <Badge variant="secondary">Total</Badge>
-          </div>
-          <div className="text-3xl font-bold mb-1">{stats.totalDownloads.toLocaleString()}</div>
-          <div className="text-sm text-muted-foreground">Downloads</div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <Eye className="w-8 h-8 text-orange-600" />
-            <Badge variant="secondary">Total</Badge>
-          </div>
-          <div className="text-3xl font-bold mb-1">{stats.totalViews.toLocaleString()}</div>
-          <div className="text-sm text-muted-foreground">Page Views</div>
-        </Card>
+        ))}
       </div>
 
-      {/* Secondary Metrics */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-2">
-            <Clock className="w-6 h-6 text-yellow-600" />
-            <Badge variant="outline">{stats.pendingApprovals}</Badge>
+      {topResources.length > 0 && (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
+          <div style={{ padding: '20px 24px', borderBottom: '1px solid #f1f5f9' }}>
+            <h2 style={{ fontSize: 18, fontWeight: 800, color: '#0f172a', margin: 0 }}>🏆 Top Resources by Downloads</h2>
           </div>
-          <div className="text-sm font-medium">Pending Approvals</div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-2">
-            <CheckCircle className="w-6 h-6 text-green-600" />
-            <Badge variant="outline">{stats.activeQueries}</Badge>
-          </div>
-          <div className="text-sm font-medium">Active Queries</div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-2">
-            <BookOpen className="w-6 h-6 text-blue-600" />
-            <Badge variant="outline">{stats.universities}</Badge>
-          </div>
-          <div className="text-sm font-medium">Universities</div>
-        </Card>
-
-        <Card className="p-6">
-          <div className="flex items-center justify-between mb-2">
-            <FileText className="w-6 h-6 text-purple-600" />
-            <Badge variant="outline">{stats.courses}</Badge>
-          </div>
-          <div className="text-sm font-medium">Active Courses</div>
-        </Card>
-      </div>
-
-      {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
-        <AnalyticsCharts resourcesByType={resourcesByType} />
-      </div>
-
-      {/* Top Resources */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-6">Top Downloaded Resources</h2>
-          <div className="space-y-4">
-            {topResources.slice(0, 5).map((resource, index) => (
-              <div
-                key={resource.id}
-                className="flex items-start justify-between p-3 border rounded-lg"
-              >
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-1">
-                    <span className="text-lg font-bold text-muted-foreground">
-                      #{index + 1}
-                    </span>
-                    <h3 className="font-medium text-sm line-clamp-1">
-                      {resource.title}
-                    </h3>
-                  </div>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <span>{resource.subject?.name}</span>
-                    <span>•</span>
-                    <span>{resource.resource_type?.name}</span>
-                  </div>
-                </div>
-                <div className="text-right ml-4">
-                  <div className="font-semibold">{resource.download_count || 0}</div>
-                  <div className="text-xs text-muted-foreground">downloads</div>
-                </div>
+          {topResources.map((r, i) => (
+            <div key={r.id} style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '14px 24px', borderTop: i === 0 ? 'none' : '1px solid #f1f5f9' }}>
+              <div style={{ width: 28, height: 28, borderRadius: 8, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 800, fontSize: 12, flexShrink: 0 }}>
+                {i + 1}
               </div>
-            ))}
-          </div>
-        </Card>
-
-        <Card className="p-6">
-          <h2 className="text-xl font-semibold mb-6">Recent Activity</h2>
-          <div className="space-y-4">
-            {recentActivity.map((activity) => (
-              <div
-                key={activity.id}
-                className="flex items-start gap-3 p-3 border rounded-lg"
-              >
-                <FileText className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-0.5" />
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-medium text-sm line-clamp-1 mb-1">
-                    {activity.title}
-                  </h3>
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span>{activity.resource_type?.name}</span>
-                    <span>•</span>
-                    <span>{activity.uploaded_by?.full_name}</span>
-                    <span>•</span>
-                    <span>
-                      {new Date(activity.created_at).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                      })}
-                    </span>
-                  </div>
-                </div>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{r.title}</div>
+                <div style={{ fontSize: 12, color: '#64748b' }}>{(r.subjects as any)?.name} · {(r.resource_types as any)?.name}</div>
               </div>
-            ))}
-          </div>
-        </Card>
-      </div>
+              <div style={{ textAlign: 'right', flexShrink: 0 }}>
+                <div style={{ fontSize: 15, fontWeight: 800, color: '#3b82f6' }}>{(r.download_count || 0).toLocaleString()}</div>
+                <div style={{ fontSize: 11, color: '#94a3b8' }}>downloads</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
-  );
+  )
 }

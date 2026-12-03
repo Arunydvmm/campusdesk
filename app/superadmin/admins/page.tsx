@@ -1,26 +1,35 @@
 export const dynamic = 'force-dynamic'
 
-import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
-import { redirect } from 'next/navigation'
-import Link from 'next/link'
 import AdminsClient from './AdminsClient'
 
 export default async function AdminsPage() {
   const profile = await getUserProfile() as any
-  if (!profile || profile.role !== 'super_admin') redirect('/superadmin-login')
+
+  if (!profile || profile.role !== 'super_admin') {
+    return (
+      <div style={{ padding: 40, textAlign: 'center', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+        <div style={{ fontSize: 48 }}>🔒</div>
+        <h2 style={{ color: '#0f172a', margin: '12px 0' }}>Super Admin access required</h2>
+        <a href="/superadmin-login" style={{ color: '#7c3aed', fontWeight: 700, textDecoration: 'none' }}>Sign in →</a>
+      </div>
+    )
+  }
 
   let admins: any[] = []
   try {
-    const supabase = await createClient()
-    const { data } = await supabase
+    // Use service role to bypass RLS
+    const service = createServiceClient()
+    const { data } = await service
       .from('profiles')
-      .select('id, email, full_name, is_active, created_at, updated_at')
+      .select('id, email, full_name, is_active, created_at')
       .eq('role', 'admin')
       .order('created_at', { ascending: false }) as any
     admins = data || []
-  } catch {}
+  } catch (e: any) {
+    console.error('Failed to load admins:', e.message)
+  }
 
   return <AdminsClient admins={admins} />
 }
