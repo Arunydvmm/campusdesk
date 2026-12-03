@@ -25,7 +25,6 @@ export default async function CourseSlugPage({
   const { slug } = await params
   const { type } = await searchParams
   const typeParam = type ? `?type=${type}` : ''
-  const courseCode = slugToCode(slug)
 
   let course: any = null
   let semesters: any[] = []
