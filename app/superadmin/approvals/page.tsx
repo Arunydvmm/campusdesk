@@ -14,38 +14,80 @@ export default async function ApprovalsPage() {
   try {
     const service = createServiceClient()
 
-    // First get all pending approvals
-    const { data: approvalsRaw, error: appErr } = await service
+    // Get pending approvals from approvals table
+    const { data: approvalsRaw } = await service
       .from('approvals')
       .select('*')
       .eq('status', 'pending')
       .order('created_at', { ascending: false }) as any
 
-    if (appErr) throw appErr
     const rawList = approvalsRaw || []
 
-    // Then fetch the related resource for each approval
+    // Also check resources table directly for pending items not yet in approvals
+    const { data: pendingResources } = await service
+      .from('resources')
+      .select('id, title, created_at, uploaded_by, subjects(name, code), resource_types(name)')
+      .eq('status', 'pending')
+      .order('created_at', { ascending: false }) as any
+
+    const pendingList = pendingResources || []
+
     if (rawList.length > 0) {
+      // Fetch related resources and submitters
       const resourceIds = rawList.map((a: any) => a.entity_id).filter(Boolean)
-      const { data: resources } = await service
-        .from('resources')
-        .select('id, title, subjects(name, code), resource_types(name), uploaded_by')
-        .in('id', resourceIds) as any
-
-      const resourceMap = Object.fromEntries((resources || []).map((r: any) => [r.id, r]))
-
-      // Fetch submitter profiles
       const submitterIds = rawList.map((a: any) => a.requested_by).filter(Boolean)
-      const { data: submitters } = await service
-        .from('profiles')
-        .select('id, full_name, email')
-        .in('id', submitterIds) as any
-      const submitterMap = Object.fromEntries((submitters || []).map((p: any) => [p.id, p]))
+
+      const [resourcesRes, submittersRes] = await Promise.all([
+        resourceIds.length > 0
+          ? service.from('resources').select('id, title, subjects(name), resource_types(name)').in('id', resourceIds)
+          : Promise.resolve({ data: [] }),
+        submitterIds.length > 0
+          ? service.from('profiles').select('id, full_name, email').in('id', submitterIds)
+          : Promise.resolve({ data: [] }),
+      ]) as any[]
+
+      const resourceMap = Object.fromEntries((resourcesRes.data || []).map((r: any) => [r.id, r]))
+      const submitterMap = Object.fromEntries((submittersRes.data || []).map((p: any) => [p.id, p]))
 
       approvals = rawList.map((a: any) => ({
         ...a,
         resource:  resourceMap[a.entity_id] || null,
         submitter: submitterMap[a.requested_by] || null,
+        // Use approval id for review link
+        reviewId:  a.id,
+      }))
+
+      // Filter out ones where resource was not found and add unmatched pending resources
+      const matchedResourceIds = new Set(approvals.map((a: any) => a.entity_id))
+      const unmatched = pendingList.filter((r: any) => !matchedResourceIds.has(r.id))
+      unmatched.forEach((r: any) => {
+        approvals.push({
+          id: r.id,
+          entity_id: r.id,
+          created_at: r.created_at,
+          requested_by: r.uploaded_by,
+          status: 'pending',
+          resource: r,
+          submitter: null,
+          reviewId: r.id, // use resource id for review link when no approval record
+        })
+      })
+    } else if (pendingList.length > 0) {
+      // No approval records yet — show pending resources directly
+      const uploaderIds = pendingList.map((r: any) => r.uploaded_by).filter(Boolean)
+      const { data: uploaders } = uploaderIds.length > 0
+        ? await service.from('profiles').select('id, full_name, email').in('id', uploaderIds) as any
+        : { data: [] }
+      const uploaderMap = Object.fromEntries((uploaders || []).map((p: any) => [p.id, p]))
+
+      approvals = pendingList.map((r: any) => ({
+        id: r.id,
+        entity_id: r.id,
+        created_at: r.created_at,
+        status: 'pending',
+        resource:  r,
+        submitter: uploaderMap[r.uploaded_by] || null,
+        reviewId:  r.id,
       }))
     }
   } catch (e: any) {
@@ -93,7 +135,7 @@ export default async function ApprovalsPage() {
                 {new Date(a.created_at).toLocaleDateString('en-IN')}
               </div>
               <div>
-                <Link href={'/superadmin/approvals/' + a.id} style={{ padding: '8px 16px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
+                <Link href={'/superadmin/approvals/' + a.reviewId} style={{ padding: '8px 16px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
                   Review →
                 </Link>
               </div>
