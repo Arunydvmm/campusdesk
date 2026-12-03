@@ -33,7 +33,12 @@ export default function SuperAdminLoginPage() {
 
       if (!data.role) {
         await supabase.auth.signOut()
-        setError('No profile found for this account.')
+        // Show the exact fix if profile is missing
+        if (data.fix) {
+          setError('Profile missing. Run this SQL in Supabase SQL Editor:\n' + data.fix)
+        } else {
+          setError('No profile found. User ID: ' + (data.userId || 'unknown') + '. Error: ' + (data.error || 'unknown'))
+        }
         setLoading(false)
         return
       }
