@@ -13,6 +13,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
     { href: '/superadmin/activity',       label: '📋 Activity' },
     { href: '/superadmin/login-history',  label: '🔐 Login History' },
     { href: '/superadmin/universities',   label: '🏫 Universities' },
+    { href: '/superadmin/courses',        label: '📚 Courses' },
     { href: '/superadmin/subjects',       label: '📖 Subjects' },
     { href: '/superadmin/cms',            label: '📝 CMS' },
   ]

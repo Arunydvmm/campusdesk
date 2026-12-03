@@ -6,8 +6,9 @@ import Link from 'next/link'
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: '/admin',                   label: '🏠 Dashboard' },
-    { href: '/admin/resources',         label: '📚 Resources' },
-    { href: '/admin/resources/upload',  label: '⬆️ Upload' },
+    { href: '/admin/resources',         label: '📚 My Resources' },
+    { href: '/admin/resources/upload',  label: '⬆️ Upload New' },
+    { href: '/admin/submissions',       label: '📋 My Submissions' },
   ]
 
   return (
