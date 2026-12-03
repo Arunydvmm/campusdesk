@@ -131,7 +131,7 @@ export default async function HomePage() {
             <button className="cd-search-btn">Search</button>
           </div>
           <div className="cd-ctas">
-            <Link href="/notes"   className="cd-cta-main">📖 Browse Notes →</Link>
+            <Link href="/courses"  className="cd-cta-main">📚 Browse by Course →</Link>
             <Link href="/sign-up" className="cd-cta-sec">⭐ Join Free Today</Link>
           </div>
           <div className="cd-trust">
@@ -162,15 +162,15 @@ export default async function HomePage() {
           <div className="cd-section-head">
             <div className="cd-section-pill" style={{ background: '#eef2ff', color: '#4f46e5' }}>📚 Study Resources</div>
             <h2 className="cd-section-h2">Everything You Need</h2>
-            <p className="cd-section-p">All study materials organised by type. Find what you need in seconds.</p>
+            <p className="cd-section-p">Select a resource type, pick your course and semester — find what you need instantly.</p>
           </div>
           <div className="cd-grid-3">
             {displayResources.map((r: any, i: number) => (
-              <Link href={'/' + (r.slug || 'notes')} key={r.id} className="cd-rcard">
+              <Link href={'/courses?type=' + (r.slug || 'notes')} key={r.id} className="cd-rcard">
                 <div className="cd-rcard-icon" style={{ background: G[i % G.length] }}>{emojis[i % emojis.length]}</div>
                 <div className="cd-rcard-title">{r.name}</div>
                 <div className="cd-rcard-desc">{r.description || 'Access study materials for all subjects'}</div>
-                <div className="cd-rcard-link">Explore →</div>
+                <div className="cd-rcard-link">Select Course →</div>
               </Link>
             ))}
           </div>

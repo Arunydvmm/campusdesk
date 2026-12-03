@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { slugToCode, codeToSlug } from '@/lib/course-slug'
+import { codeToSlug } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
@@ -15,8 +15,16 @@ const SEMESTER_COLORS = [
   'linear-gradient(135deg,#f59e0b,#f97316)',
 ]
 
-export default async function CourseSlugPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function CourseSlugPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ slug: string }>
+  searchParams: Promise<{ type?: string }>
+}) {
   const { slug } = await params
+  const { type } = await searchParams
+  const typeParam = type ? `?type=${type}` : ''
   const courseCode = slugToCode(slug)
 
   let course: any = null
@@ -25,17 +33,18 @@ export default async function CourseSlugPage({ params }: { params: Promise<{ slu
   try {
     const supabase = createServiceClient()
 
-    // Find course by code (case-insensitive)
-    const { data: courseData } = await supabase
+    // Find course by slug — fetch all and match by converting code to slug
+    // This handles any course code, not just hardcoded ones
+    const { data: allCourses } = await supabase
       .from('courses')
       .select('id,name,code,duration_years,universities(name)')
-      .ilike('code', courseCode)
-      .eq('is_active', true)
-      .limit(1)
-      .single()
+      .eq('is_active', true) as any
 
-    if (courseData) {
-      course = courseData
+    if (allCourses) {
+      course = allCourses.find((c: any) => codeToSlug(c.code) === slug) || null
+    }
+
+    if (course) {
 
       // Fetch semesters for this course
       const { data: semData } = await supabase
@@ -141,7 +150,7 @@ export default async function CourseSlugPage({ params }: { params: Promise<{ slu
             {semesters.map((sem: any, i: number) => (
               <Link
                 key={sem.id}
-                href={`/courses/${codeToSlug(course.code)}/semester/${sem.semester_number}`}
+                href={`/courses/${codeToSlug(course.code)}/semester/${sem.semester_number}${typeParam}`}
                 style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
               >
                 <div style={{ background: '#fff', borderRadius: 18, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', cursor: 'pointer' }}>
@@ -150,11 +159,13 @@ export default async function CourseSlugPage({ params }: { params: Promise<{ slu
                     <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)' }}>{sem.name || `Semester ${sem.semester_number}`}</div>
                   </div>
                   <div style={{ padding: '16px 20px' }}>
-                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' as any, marginBottom: 12 }}>
                       <span style={{ padding: '3px 9px', borderRadius: 999, background: '#fdf4ff', color: '#7c3aed', fontSize: 11, fontWeight: 700 }}>{sem.subject_count} Subjects</span>
                       <span style={{ padding: '3px 9px', borderRadius: 999, background: '#ecfdf5', color: '#059669', fontSize: 11, fontWeight: 700 }}>{sem.resource_count} Resources</span>
                     </div>
-                    <div style={{ fontSize: 13, color: '#4f46e5', fontWeight: 700 }}>View Materials →</div>
+                    <div style={{ fontSize: 13, color: '#4f46e5', fontWeight: 700 }}>
+                      {type ? `View ${type.replace(/-/g, ' ')} →` : 'View Materials →'}
+                    </div>
                   </div>
                 </div>
               </Link>

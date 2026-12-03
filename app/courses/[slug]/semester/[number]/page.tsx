@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { slugToCode, codeToSlug } from '@/lib/course-slug'
+import { codeToSlug } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
 import SemesterContent from './SemesterContent'
 
@@ -7,7 +7,6 @@ export const dynamic = 'force-dynamic'
 
 export default async function SemesterPage({ params }: { params: Promise<{ slug: string; number: string }> }) {
   const { slug, number } = await params
-  const courseCode = slugToCode(slug)
   const semNumber = parseInt(number, 10)
 
   let course: any = null
@@ -18,17 +17,17 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
   try {
     const supabase = createServiceClient()
 
-    // Get course
-    const { data: courseData } = await supabase
+    // Find course by slug (works for ANY course code, not just hardcoded ones)
+    const { data: allCourses } = await supabase
       .from('courses')
       .select('id,name,code,duration_years,universities(name)')
-      .ilike('code', courseCode)
-      .eq('is_active', true)
-      .limit(1)
-      .single()
+      .eq('is_active', true) as any
 
-    if (courseData) {
-      course = courseData
+    if (allCourses) {
+      course = allCourses.find((c: any) => codeToSlug(c.code) === slug) || null
+    }
+
+    if (course) {
 
       // Get semester
       const { data: semData } = await supabase

@@ -50,8 +50,15 @@ async function getCourses() {
   }
 }
 
-export default async function CoursesPage() {
+export default async function CoursesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ type?: string }>
+}) {
   const courses = await getCourses()
+  const { type } = await searchParams
+  const typeParam = type ? `?type=${type}` : ''
+  const typeLabel = type ? ` for ${type.replace(/-/g, ' ')}` : ''
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'system-ui, sans-serif' }}>
@@ -65,7 +72,6 @@ export default async function CoursesPage() {
           <div style={{ display: 'flex', gap: 24, fontSize: 14, fontWeight: 500, marginLeft: 'auto' }}>
             <Link href="/" style={{ color: '#475569', textDecoration: 'none' }}>Home</Link>
             <Link href="/courses" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none' }}>Courses</Link>
-            <Link href="/notes" style={{ color: '#475569', textDecoration: 'none' }}>Notes</Link>
             <Link href="/sign-in" style={{ color: '#475569', textDecoration: 'none' }}>Sign In</Link>
           </div>
         </div>
@@ -74,16 +80,42 @@ export default async function CoursesPage() {
       {/* Header */}
       <div style={{ background: 'linear-gradient(135deg,#2563eb,#4f46e5,#7c3aed)', padding: '56px 24px 48px', textAlign: 'center', color: '#fff' }}>
         <div style={{ maxWidth: 800, margin: '0 auto' }}>
-          {/* Breadcrumb */}
           <div style={{ marginBottom: 20, fontSize: 14, color: 'rgba(255,255,255,0.75)' }}>
             <Link href="/" style={{ color: 'rgba(255,255,255,0.75)', textDecoration: 'none' }}>Home</Link>
             <span style={{ margin: '0 8px' }}>›</span>
             <span style={{ color: '#fff', fontWeight: 600 }}>Courses</span>
           </div>
-          <h1 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', fontWeight: 900, margin: '0 0 16px', lineHeight: 1.1 }}>All Courses</h1>
+
+          {/* Show what they're browsing for */}
+          {type && (
+            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '6px 16px', borderRadius: 999, background: 'rgba(255,255,255,0.15)', marginBottom: 16, fontSize: 13, fontWeight: 600 }}>
+              📚 Browsing: <span style={{ textTransform: 'capitalize' }}>{type.replace(/-/g, ' ')}</span>
+            </div>
+          )}
+
+          <h1 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', fontWeight: 900, margin: '0 0 16px', lineHeight: 1.1 }}>
+            {type ? `Step 1: Select Your Course` : 'All Courses'}
+          </h1>
           <p style={{ fontSize: 18, color: 'rgba(255,255,255,0.8)', margin: 0 }}>
-            Choose your course to browse semesters, subjects and study materials.
+            {type
+              ? `Choose your course to browse ${type.replace(/-/g, ' ')} by semester`
+              : 'Choose your course to browse semesters, subjects and study materials.'
+            }
           </p>
+
+          {/* Steps indicator when coming from resource type */}
+          {type && (
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 0, marginTop: 24 }}>
+              {['1. Course', '2. Semester', '3. Content'].map((step, i) => (
+                <div key={step} style={{ display: 'flex', alignItems: 'center' }}>
+                  <div style={{ padding: '6px 16px', borderRadius: 999, background: i === 0 ? '#fff' : 'rgba(255,255,255,0.2)', color: i === 0 ? '#4f46e5' : '#fff', fontSize: 13, fontWeight: 700 }}>
+                    {step}
+                  </div>
+                  {i < 2 && <div style={{ width: 24, height: 2, background: 'rgba(255,255,255,0.4)' }} />}
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -93,26 +125,26 @@ export default async function CoursesPage() {
           {(courses as any[]).map((c: any, i: number) => (
             <Link
               key={c.id}
-              href={`/courses/${codeToSlug(c.code)}`}
+              href={`/courses/${codeToSlug(c.code)}${typeParam}`}
               style={{ textDecoration: 'none', color: 'inherit', display: 'block' }}
             >
               <div style={{ background: '#fff', borderRadius: 20, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 12px rgba(0,0,0,0.06)', transition: 'transform .25s,box-shadow .25s', cursor: 'pointer' }}>
-                {/* Gradient banner */}
                 <div style={{ background: G[i % G.length], padding: '28px 24px 20px', color: '#fff' }}>
                   <div style={{ fontSize: 32, fontWeight: 900, marginBottom: 4 }}>{c.code}</div>
                   <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.85)', lineHeight: 1.4 }}>{c.name}</div>
                 </div>
-                {/* Body */}
                 <div style={{ padding: '20px 24px' }}>
                   <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 14 }}>
                     {c.universities ? (c.universities as any).name : 'Dr. A.P.J. Abdul Kalam Technical University'}
                   </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 16 }}>
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' as any, marginBottom: 16 }}>
                     <span style={{ padding: '4px 10px', borderRadius: 999, background: '#eff6ff', color: '#3b82f6', fontSize: 11, fontWeight: 700 }}>{c.duration_years} Years</span>
                     <span style={{ padding: '4px 10px', borderRadius: 999, background: '#ecfdf5', color: '#059669', fontSize: 11, fontWeight: 700 }}>{c.resource_count} Resources</span>
                     <span style={{ padding: '4px 10px', borderRadius: 999, background: '#fdf4ff', color: '#7c3aed', fontSize: 11, fontWeight: 700 }}>{c.subject_count} Subjects</span>
                   </div>
-                  <div style={{ fontSize: 13, color: '#4f46e5', fontWeight: 700 }}>Browse Semesters →</div>
+                  <div style={{ fontSize: 13, color: '#4f46e5', fontWeight: 700 }}>
+                    {type ? `Browse ${type.replace(/-/g, ' ')} →` : 'Browse Semesters →'}
+                  </div>
                 </div>
               </div>
             </Link>
