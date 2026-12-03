@@ -18,56 +18,58 @@ export default function SuperAdminLoginPage() {
 
     try {
       const supabase = createClient()
-      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password })
 
+      // Step 1: sign in
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
       if (authError) {
-        setError('Invalid credentials. Please try again.')
+        setError('Invalid email or password.')
         setLoading(false)
         return
       }
 
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role, is_active')
-        .eq('id', data.user.id)
-        .single() as any
+      // Step 2: check role via server-side API (bypasses RLS issues)
+      const res = await fetch('/api/auth/check-role')
+      const data = await res.json()
 
-      if (!profile || profile.role !== 'super_admin') {
+      if (!data.role) {
         await supabase.auth.signOut()
-        setError('Access denied.')
+        setError('No profile found for this account.')
         setLoading(false)
         return
       }
 
-      if (!profile.is_active) {
+      if (data.role !== 'super_admin') {
         await supabase.auth.signOut()
-        setError('Account deactivated.')
+        setError(`Access denied. Your role is "${data.role}".`)
         setLoading(false)
         return
       }
 
+      if (!data.is_active) {
+        await supabase.auth.signOut()
+        setError('This account has been deactivated.')
+        setLoading(false)
+        return
+      }
+
+      // Step 3: redirect to dashboard
       router.push('/superadmin')
       router.refresh()
-    } catch {
-      setError('Something went wrong. Please try again.')
+    } catch (err: any) {
+      setError('Something went wrong: ' + (err?.message || 'unknown error'))
       setLoading(false)
     }
   }
 
-  const s = {
-    wrap:  { minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#4c1d95,#7c3aed)', padding: 24, fontFamily: 'ui-sans-serif,system-ui,sans-serif' } as any,
-    card:  { width: '100%', maxWidth: 400, background: '#fff', borderRadius: 20, padding: 40, boxShadow: '0 20px 60px rgba(0,0,0,0.3)' } as any,
-    input: { width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box' } as any,
-    label: { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 } as any,
-  }
+  const inp: any = { width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box' }
+  const lbl: any = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
 
   return (
-    <div style={s.wrap}>
-      <div style={s.card}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#4c1d95,#7c3aed)', padding: 24, fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <div style={{ width: '100%', maxWidth: 400, background: '#fff', borderRadius: 20, padding: 40, boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
+
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{ width: 60, height: 60, background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, margin: '0 auto 16px' }}>
-            👑
-          </div>
+          <div style={{ width: 60, height: 60, background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, margin: '0 auto 16px' }}>👑</div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}>Super Admin</h1>
           <p style={{ color: '#64748b', fontSize: 14, marginTop: 6 }}>Restricted access</p>
         </div>
@@ -80,20 +82,14 @@ export default function SuperAdminLoginPage() {
 
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label style={s.label}>Email</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
-              placeholder="superadmin@campusdesk.com" style={s.input} />
+            <label style={lbl}>Email</label>
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="superadmin@campusdesk.com" style={inp} />
           </div>
           <div>
-            <label style={s.label}>Password</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
-              placeholder="••••••••" style={s.input} />
+            <label style={lbl}>Password</label>
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" style={inp} />
           </div>
-          <button type="submit" disabled={loading} style={{
-            padding: '14px', background: 'linear-gradient(135deg,#7c3aed,#6d28d9)',
-            color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 10,
-            cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1
-          }}>
+          <button type="submit" disabled={loading} style={{ padding: '14px', background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 10, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
             {loading ? 'Signing in…' : 'Sign In'}
           </button>
         </form>

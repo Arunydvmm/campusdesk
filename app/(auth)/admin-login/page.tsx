@@ -5,10 +5,10 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
 export default function AdminLoginPage() {
-  const [email, setEmail] = useState('')
+  const [email, setEmail]       = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
+  const [error, setError]       = useState('')
+  const [loading, setLoading]   = useState(false)
   const router = useRouter()
 
   async function handleSubmit(e: React.FormEvent) {
@@ -18,34 +18,56 @@ export default function AdminLoginPage() {
 
     try {
       const supabase = createClient()
-      const { data, error: authError } = await supabase.auth.signInWithPassword({ email, password })
-      if (authError) { setError(authError.message); setLoading(false); return }
 
-      const { data: profile } = await supabase.from('profiles').select('role, is_active').eq('id', data.user.id).single() as any
-      if (!profile || profile.role !== 'admin') {
-        await supabase.auth.signOut()
-        setError('Access denied. This login is for Admins only.')
+      const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
+      if (authError) {
+        setError('Invalid email or password.')
         setLoading(false)
         return
       }
-      if (!profile.is_active) {
+
+      // Check role via server-side API (bypasses RLS)
+      const res = await fetch('/api/auth/check-role')
+      const data = await res.json()
+
+      if (!data.role) {
         await supabase.auth.signOut()
-        setError('Your account has been deactivated. Contact the Super Admin.')
+        setError('No profile found for this account.')
         setLoading(false)
         return
       }
+
+      if (data.role !== 'admin' && data.role !== 'super_admin') {
+        await supabase.auth.signOut()
+        setError(`Access denied. Your role is "${data.role}".`)
+        setLoading(false)
+        return
+      }
+
+      if (!data.is_active) {
+        await supabase.auth.signOut()
+        setError('This account has been deactivated. Contact the Super Admin.')
+        setLoading(false)
+        return
+      }
+
       router.push('/admin')
-    } catch {
-      setError('Something went wrong. Please try again.')
+      router.refresh()
+    } catch (err: any) {
+      setError('Something went wrong: ' + (err?.message || 'unknown error'))
       setLoading(false)
     }
   }
 
+  const inp: any = { width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box' }
+  const lbl: any = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
+
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#1e3a8a,#4338ca)', padding: 24 }}>
-      <div style={{ width: '100%', maxWidth: 420, background: '#fff', borderRadius: 20, padding: 40, boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'linear-gradient(135deg,#1e3a8a,#2563eb)', padding: 24, fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <div style={{ width: '100%', maxWidth: 400, background: '#fff', borderRadius: 20, padding: 40, boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
+
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{ width: 56, height: 56, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 28, margin: '0 auto 16px' }}>🛡️</div>
+          <div style={{ width: 60, height: 60, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', borderRadius: 18, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 30, margin: '0 auto 16px' }}>🛡️</div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: 0 }}>Admin Login</h1>
           <p style={{ color: '#64748b', fontSize: 14, marginTop: 6 }}>Access the Admin Dashboard</p>
         </div>
@@ -56,27 +78,22 @@ export default function AdminLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: 16 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Email Address</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
-              placeholder="admin@example.com"
-              style={{ width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box' }} />
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div>
+            <label style={lbl}>Email</label>
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="admin@campusdesk.com" style={inp} />
           </div>
-          <div style={{ marginBottom: 24 }}>
-            <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>Password</label>
-            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required
-              placeholder="••••••••"
-              style={{ width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box' }} />
+          <div>
+            <label style={lbl}>Password</label>
+            <input type="password" value={password} onChange={e => setPassword(e.target.value)} required placeholder="••••••••" style={inp} />
           </div>
-          <button type="submit" disabled={loading}
-            style={{ width: '100%', padding: '14px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 10, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
-            {loading ? 'Signing in…' : 'Sign In as Admin'}
+          <button type="submit" disabled={loading} style={{ padding: '14px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 10, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
+            {loading ? 'Signing in…' : 'Sign In'}
           </button>
         </form>
 
-        <div style={{ textAlign: 'center', marginTop: 24, fontSize: 13, color: '#94a3b8' }}>
-          <Link href="/" style={{ color: '#6366f1', textDecoration: 'none' }}>← Back to Home</Link>
+        <div style={{ textAlign: 'center', marginTop: 24, fontSize: 13 }}>
+          <Link href="/" style={{ color: '#3b82f6', textDecoration: 'none' }}>← Back to Home</Link>
         </div>
       </div>
     </div>
