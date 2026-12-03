@@ -82,9 +82,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // Protected super admin routes
-  if (path.startsWith('/super-admin')) {
+  if (path.startsWith('/superadmin')) {
     if (!user || userRole !== 'super_admin') {
-      return NextResponse.redirect(new URL('/sign-in?redirect=/super-admin', request.url))
+      return NextResponse.redirect(new URL('/sign-in?redirect=/superadmin', request.url))
     }
   }
 
@@ -98,7 +98,7 @@ export async function middleware(request: NextRequest) {
   // Redirect authenticated users away from auth pages
   if (user && (path === '/sign-in' || path === '/sign-up')) {
     if (userRole === 'super_admin') {
-      return NextResponse.redirect(new URL('/super-admin', request.url))
+      return NextResponse.redirect(new URL('/superadmin', request.url))
     } else if (userRole === 'admin') {
       return NextResponse.redirect(new URL('/admin', request.url))
     } else {

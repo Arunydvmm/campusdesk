@@ -33,7 +33,7 @@ export async  function signIn(data: SignInInput) {
       revalidatePath('/', 'layout')
       
       if (profile.role === 'super_admin') {
-        redirect('/super-admin')
+        redirect('/superadmin')
       } else if (profile.role === 'admin') {
         redirect('/admin')
       } else {
