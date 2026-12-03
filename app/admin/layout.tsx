@@ -3,6 +3,10 @@ import { getUserProfile } from '@/lib/auth/session'
 import { AdminSidebar } from '@/components/admin/admin-sidebar'
 import { AdminHeader } from '@/components/admin/admin-header'
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 export default async function AdminLayout({
   children,
 }: {

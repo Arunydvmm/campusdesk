@@ -2,6 +2,10 @@ import { createServerSupabaseClient } from '@/lib/supabase/server';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
   Users, 
   FileText, 
   Download, 

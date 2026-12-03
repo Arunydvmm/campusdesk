@@ -3,6 +3,10 @@ import { getUserProfile } from '@/lib/auth/session'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import {
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
   Bookmark,
   Download,
   MessageSquare,

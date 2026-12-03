@@ -7,10 +7,6 @@ const nextConfig: NextConfig = {
     // TODO: Fix all type assertions properly after deployment
     ignoreBuildErrors: true,
   },
-  eslint: {
-    // ⚠️ Temporarily ignore ESLint during builds
-    ignoreDuringBuilds: true,
-  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

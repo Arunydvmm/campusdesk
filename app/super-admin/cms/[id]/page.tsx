@@ -10,6 +10,10 @@ import { Select } from '@/components/ui/select';
 import Link from 'next/link';
 import { ArrowLeft } from 'lucide-react';
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 async function getCMSContent(id: string) {
   const supabase = await createServerSupabaseClient();
 

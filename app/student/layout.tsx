@@ -3,6 +3,10 @@ import { getUserProfile } from '@/lib/auth/session'
 import { StudentSidebar } from '@/components/student/student-sidebar'
 import { StudentHeader } from '@/components/student/student-header'
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 export default async function StudentLayout({
   children,
 }: {

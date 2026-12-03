@@ -3,6 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import {
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
   Table,
   TableBody,
   TableCell,

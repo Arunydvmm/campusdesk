@@ -6,6 +6,10 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Plus, MessageSquare, Clock, CheckCircle, XCircle } from 'lucide-react';
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 async function getUserQueries(userId: string) {
   const supabase = await createServerSupabaseClient();
 

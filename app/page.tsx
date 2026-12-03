@@ -4,6 +4,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { BookOpen, FileQuestion, CheckCircle, BookMarked, ClipboardList, FlaskConical, GraduationCap, Search } from 'lucide-react'
 import Link from 'next/link'
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 export default async function HomePage() {
   const supabase = await createClient()
 

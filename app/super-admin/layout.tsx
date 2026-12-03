@@ -3,6 +3,10 @@ import { getUserProfile } from '@/lib/auth/session'
 import { SuperAdminSidebar } from '@/components/super-admin/super-admin-sidebar'
 import { SuperAdminHeader } from '@/components/super-admin/super-admin-header'
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 export default async function SuperAdminLayout({
   children,
 }: {

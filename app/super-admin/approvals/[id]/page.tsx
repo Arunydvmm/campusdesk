@@ -5,6 +5,10 @@ import { Badge } from '@/components/ui/badge'
 import { formatDate, formatFileSize } from '@/lib/utils'
 import { redirect } from 'next/navigation'
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 export default async function ApprovalDetailPage({
   params,
 }: {

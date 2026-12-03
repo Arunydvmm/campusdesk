@@ -5,6 +5,10 @@ import { Button } from '@/components/ui/button'
 import { BookOpen, Download, Eye } from 'lucide-react'
 import Link from 'next/link'
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 export const metadata = {
   title: 'Notes - CampusDesk',
   description: 'Browse and download study notes for AKTU courses',

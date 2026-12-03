@@ -2,6 +2,10 @@ import { createClient } from '@/lib/supabase/server'
 import { ResourceUploadForm } from '@/components/admin/resource-upload-form'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 export default async function UploadResourcePage() {
   const supabase = await createClient()
 

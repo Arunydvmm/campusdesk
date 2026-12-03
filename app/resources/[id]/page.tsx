@@ -6,6 +6,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import {
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
   Download,
   Eye,
   Bookmark,

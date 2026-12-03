@@ -3,6 +3,10 @@ import { getUserProfile } from '@/lib/auth/session'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import {
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
   FileText,
   Users,
   UserCog,

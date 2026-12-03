@@ -5,6 +5,10 @@ import { Badge } from '@/components/ui/badge';
 import Link from 'next/link';
 import { Plus, Edit, Eye, FileText, Info, Users } from 'lucide-react';
 
+
+// Force dynamic rendering
+export const dynamic = 'force-dynamic'
+
 async function getCMSContent() {
   const supabase = await createServerSupabaseClient();
 
