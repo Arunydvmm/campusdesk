@@ -53,6 +53,24 @@
 
 html {
   scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Minimum tap target size for interactive elements */
+button, a, [role="button"] {
+  min-height: 44px;
+  min-width: 44px;
+}
+
+/* Better touch scrolling */
+.scroll-smooth {
+  -webkit-overflow-scrolling: touch;
+  scroll-behavior: smooth;
+}
+
+/* Better tap highlight */
+* {
+  -webkit-tap-highlight-color: rgba(37, 99, 235, 0.1);
 }
 
 body {
@@ -342,4 +360,66 @@ body {
 /* Page transition */
 .page-enter {
   animation: fadeInUp 0.4s ease-out forwards;
+}
+
+/* ── Mobile optimizations ── */
+
+/* Prevent iOS input zoom */
+input, select, textarea {
+  font-size: 16px !important;
+}
+
+/* Hide mobile bottom nav on desktop */
+@media (min-width: 768px) {
+  .mobile-only { display: none !important; }
+}
+
+/* Show mobile bottom nav only on mobile */
+@media (max-width: 767px) {
+  .desktop-only { display: none !important; }
+
+  /* Better touch scrolling */
+  .scroll-x {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .scroll-x::-webkit-scrollbar { display: none; }
+
+  /* Mobile resource grid */
+  .cd-grid-3 { grid-template-columns: 1fr !important; }
+  .cd-grid-4 { grid-template-columns: 1fr 1fr !important; }
+  .cd-feat-grid { grid-template-columns: 1fr !important; }
+  .cd-stats-grid { grid-template-columns: 1fr 1fr !important; }
+
+  /* Mobile hero */
+  .cd-ctas { flex-direction: column !important; }
+  .cd-cta-main, .cd-cta-sec { width: 100% !important; justify-content: center !important; }
+
+  /* Mobile search */
+  .cd-search-wrap { flex-direction: column !important; }
+  .cd-search-input { width: 100% !important; }
+  .cd-search-btn { width: 100% !important; border-radius: 10px !important; }
+
+  /* Mobile trust badges */
+  .cd-trust { gap: 12px !important; }
+
+  /* Hamburger spacing compensation */
+  .admin-content-mobile { padding-top: 64px; }
+}
+
+/* Safe area for iPhone notch */
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 16px);
+}
+
+/* Smooth scroll */
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+/* Better tap highlight */
+* {
+  -webkit-tap-highlight-color: rgba(37, 99, 235, 0.08);
 }

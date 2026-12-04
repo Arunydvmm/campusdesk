@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 
 interface Course {
@@ -37,6 +37,16 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
   const defaultTab = typeKeys.includes('Notes') ? 'Notes' : (typeKeys[0] || '')
   const [activeTab, setActiveTab] = useState(defaultTab)
   const [subjectFilter, setSubjectFilter] = useState('all')
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    function handleResize() {
+      setIsMobile(window.innerWidth < 768)
+    }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   const uniName = course.universities ? course.universities.name : 'Dr. A.P.J. Abdul Kalam Technical University'
 
@@ -92,7 +102,7 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
         {/* Tab bar */}
         {typeKeys.length > 0 ? (
           <>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 24, borderBottom: '2px solid #e2e8f0', paddingBottom: 0 }}>
+            <div style={{ display: 'flex', gap: 8, overflowX: 'auto', WebkitOverflowScrolling: 'touch' as any, marginBottom: 24, borderBottom: '2px solid #e2e8f0', paddingBottom: 0, flexWrap: isMobile ? 'nowrap' : 'wrap' as any }}>
               {typeKeys.map(tab => (
                 <button
                   key={tab}
@@ -102,13 +112,15 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                     border: 'none',
                     borderRadius: '10px 10px 0 0',
                     cursor: 'pointer',
-                    fontSize: 14,
+                    fontSize: isMobile ? 15 : 14,
                     fontWeight: 700,
                     background: activeTab === tab ? 'linear-gradient(135deg,#2563eb,#4f46e5)' : '#f1f5f9',
                     color: activeTab === tab ? '#fff' : '#475569',
                     transition: 'all .2s',
                     marginBottom: -2,
                     borderBottom: activeTab === tab ? '2px solid transparent' : '2px solid transparent',
+                    flexShrink: 0,
+                    whiteSpace: 'nowrap',
                   }}
                 >
                   {tab}
@@ -126,7 +138,7 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                 <select
                   value={subjectFilter}
                   onChange={e => setSubjectFilter(e.target.value)}
-                  style={{ padding: '8px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0', fontSize: 14, color: '#1e293b', background: '#fff', cursor: 'pointer', outline: 'none' }}
+                  style={{ padding: '8px 14px', borderRadius: 10, border: '1.5px solid #e2e8f0', fontSize: 16, color: '#1e293b', background: '#fff', cursor: 'pointer', outline: 'none', width: isMobile ? '100%' : 'auto' }}
                 >
                   <option value="all">All Subjects</option>
                   {subjects.map(s => (
@@ -151,7 +163,7 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                 <p style={{ color: '#64748b', fontSize: 16 }}>No {activeTab} available yet{subjectFilter !== 'all' ? ` for "${subjectFilter}"` : ''}.</p>
               </div>
             ) : (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 18 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill,minmax(300px,1fr))', gap: 18 }}>
                 {currentResources.map(r => (
                   <div
                     key={r.id}
@@ -160,8 +172,8 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
                       <div style={{ width: 42, height: 42, borderRadius: 10, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>📄</div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>{r.resource_type}</div>
-                        <div style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, wordBreak: 'break-word' }}>{r.title}</div>
+                        <div style={{ fontSize: isMobile ? 12 : 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>{r.resource_type}</div>
+                        <div style={{ fontSize: isMobile ? 16 : 15, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, wordBreak: 'break-word' }}>{r.title}</div>
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
@@ -177,7 +189,7 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                     </div>
                     <a
                       href={`/api/resources/${r.id}/download`}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '9px 18px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, textDecoration: 'none', fontSize: 13, fontWeight: 700 }}
+                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: isMobile ? '14px 18px' : '9px 18px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, textDecoration: 'none', fontSize: isMobile ? 15 : 13, fontWeight: 700, minHeight: 48, width: isMobile ? '100%' : 'auto' }}
                     >
                       ⬇ Download
                     </a>

@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 
 interface Admin { id: string; email: string; full_name: string; is_active: boolean; created_at: string }
@@ -55,6 +55,14 @@ export default function AdminsClient({ admins: initialAdmins }: { admins: Admin[
   const [form, setForm] = useState({ email: '', password: '', full_name: '' })
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
   const [loading, setLoading] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    function handleResize() { setIsMobile(window.innerWidth < 768) }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   async function createAdmin() {
     setLoading(true); setMsg(null)
@@ -107,37 +115,66 @@ export default function AdminsClient({ admins: initialAdmins }: { admins: Admin[
         )}
 
         <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 12, padding: '12px 20px', background: '#f8fafc', fontWeight: 700, fontSize: 12, color: '#64748b', textTransform: 'uppercase' as any }}>
-            <span>Name / Email</span><span>Status</span><span>Created</span><span>Actions</span>
-          </div>
+          {!isMobile && (
+            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 12, padding: '12px 20px', background: '#f8fafc', fontWeight: 700, fontSize: 12, color: '#64748b', textTransform: 'uppercase' as any }}>
+              <span>Name / Email</span><span>Status</span><span>Created</span><span>Actions</span>
+            </div>
+          )}
 
           {admins.length === 0 && (
             <div style={{ padding: 40, textAlign: 'center', color: '#94a3b8' }}>No admins yet. Create one to get started.</div>
           )}
 
           {admins.map(admin => (
-            <div key={admin.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 12, padding: '16px 20px', borderTop: '1px solid #f1f5f9', alignItems: 'center' }}>
-              <div>
-                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{admin.full_name || 'Unnamed'}</div>
-                <div style={{ fontSize: 13, color: '#64748b' }}>{admin.email}</div>
+            isMobile ? (
+              /* Mobile card layout */
+              <div key={admin.id} style={{ padding: '16px 20px', borderTop: '1px solid #f1f5f9' }}>
+                <div style={{ marginBottom: 10 }}>
+                  <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{admin.full_name || 'Unnamed'}</div>
+                  <div style={{ fontSize: 13, color: '#64748b' }}>{admin.email}</div>
+                </div>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' as any, marginBottom: 12 }}>
+                  <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: admin.is_active ? '#dcfce7' : '#fee2e2', color: admin.is_active ? '#16a34a' : '#dc2626' }}>
+                    {admin.is_active ? '● Active' : '○ Inactive'}
+                  </span>
+                  <span style={{ fontSize: 12, color: '#94a3b8' }}>{new Date(admin.created_at).toLocaleDateString()}</span>
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' as any }}>
+                  <Link href={`/superadmin/admins/${admin.id}/permissions`}
+                    style={{ padding: '8px 14px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 13, fontWeight: 700, textDecoration: 'none', flex: 1, textAlign: 'center' }}>
+                    Permissions
+                  </Link>
+                  <button onClick={() => toggleActive(admin.id, admin.is_active)}
+                    style={{ padding: '8px 14px', background: admin.is_active ? '#fef2f2' : '#f0fdf4', color: admin.is_active ? '#dc2626' : '#16a34a', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 1 }}>
+                    {admin.is_active ? 'Deactivate' : 'Activate'}
+                  </button>
+                </div>
               </div>
-              <div>
-                <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: admin.is_active ? '#dcfce7' : '#fee2e2', color: admin.is_active ? '#16a34a' : '#dc2626' }}>
-                  {admin.is_active ? '● Active' : '○ Inactive'}
-                </span>
+            ) : (
+              /* Desktop table row */
+              <div key={admin.id} style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr 1fr', gap: 12, padding: '16px 20px', borderTop: '1px solid #f1f5f9', alignItems: 'center' }}>
+                <div>
+                  <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{admin.full_name || 'Unnamed'}</div>
+                  <div style={{ fontSize: 13, color: '#64748b' }}>{admin.email}</div>
+                </div>
+                <div>
+                  <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: admin.is_active ? '#dcfce7' : '#fee2e2', color: admin.is_active ? '#16a34a' : '#dc2626' }}>
+                    {admin.is_active ? '● Active' : '○ Inactive'}
+                  </span>
+                </div>
+                <div style={{ fontSize: 13, color: '#64748b' }}>{new Date(admin.created_at).toLocaleDateString()}</div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' as any }}>
+                  <Link href={`/superadmin/admins/${admin.id}/permissions`}
+                    style={{ padding: '6px 12px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
+                    Permissions
+                  </Link>
+                  <button onClick={() => toggleActive(admin.id, admin.is_active)}
+                    style={{ padding: '6px 12px', background: admin.is_active ? '#fef2f2' : '#f0fdf4', color: admin.is_active ? '#dc2626' : '#16a34a', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                    {admin.is_active ? 'Deactivate' : 'Activate'}
+                  </button>
+                </div>
               </div>
-              <div style={{ fontSize: 13, color: '#64748b' }}>{new Date(admin.created_at).toLocaleDateString()}</div>
-              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' as any }}>
-                <Link href={`/superadmin/admins/${admin.id}/permissions`}
-                  style={{ padding: '6px 12px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
-                  Permissions
-                </Link>
-                <button onClick={() => toggleActive(admin.id, admin.is_active)}
-                  style={{ padding: '6px 12px', background: admin.is_active ? '#fef2f2' : '#f0fdf4', color: admin.is_active ? '#dc2626' : '#16a34a', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-                  {admin.is_active ? 'Deactivate' : 'Activate'}
-                </button>
-              </div>
-            </div>
+            )
           ))}
         </div>
       </div>

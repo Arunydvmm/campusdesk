@@ -1,36 +1,36 @@
 export const dynamic = 'force-dynamic'
 
-import Link from 'next/link'
+import { getUserProfile } from '@/lib/auth/session'
+import { getAdminPermissions } from '@/lib/permissions'
+import { redirect } from 'next/navigation'
+import MobileSidebar from '@/components/MobileSidebar'
 
-// Layout does NOT redirect - pages handle their own auth
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
+  let profile: any = null
+  try { profile = await getUserProfile() } catch {}
+  if (!profile || (profile.role !== 'admin' && profile.role !== 'super_admin')) redirect('/admin-login')
+  if (!profile.is_active) redirect('/admin-login')
+
+  let permissions: string[] = []
+  try { permissions = await getAdminPermissions(profile.id) } catch {}
+
   const navItems = [
     { href: '/admin',                   label: '🏠 Dashboard' },
     { href: '/admin/resources',         label: '📚 My Resources' },
-    { href: '/admin/resources/upload',  label: '⬆️ Upload New' },
     { href: '/admin/submissions',       label: '📋 My Submissions' },
+    ...(permissions.includes('upload_resources') || profile.role === 'super_admin'
+      ? [{ href: '/admin/resources/upload', label: '⬆️ Upload' }]
+      : []),
   ]
 
   return (
     <div style={{ display: 'flex', minHeight: '100vh', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
-      <aside style={{ width: 210, background: 'linear-gradient(180deg,#1e3a8a 0%,#2563eb 100%)', color: '#fff', display: 'flex', flexDirection: 'column', flexShrink: 0, position: 'sticky', top: 0, height: '100vh' }}>
-        <div style={{ padding: '24px 20px 16px', borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-          <div style={{ fontSize: 11, fontWeight: 700, color: 'rgba(255,255,255,0.5)', letterSpacing: '0.08em', marginBottom: 6 }}>CAMPUSDESK</div>
-          <div style={{ fontSize: 15, fontWeight: 800 }}>🛡️ Admin Panel</div>
-        </div>
-        <nav style={{ flex: 1, padding: '12px 10px' }}>
-          {navItems.map(item => (
-            <Link key={item.href} href={item.href} style={{ display: 'block', padding: '10px 12px', borderRadius: 8, color: 'rgba(255,255,255,0.85)', textDecoration: 'none', fontSize: 14, fontWeight: 500, marginBottom: 2 }}>
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div style={{ padding: '16px 20px', borderTop: '1px solid rgba(255,255,255,0.1)' }}>
-          <form action="/api/auth/signout" method="POST">
-            <button type="submit" style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', background: 'none', border: 'none', cursor: 'pointer', padding: 0, fontWeight: 600 }}>Sign Out →</button>
-          </form>
-        </div>
-      </aside>
+      <MobileSidebar
+        navItems={navItems}
+        title="🛡️ Admin Panel"
+        color="linear-gradient(180deg,#1e3a8a 0%,#2563eb 100%)"
+        email={profile.email}
+      />
       <main style={{ flex: 1, background: '#f8fafc', overflowY: 'auto', minWidth: 0 }}>
         {children}
       </main>

@@ -23,6 +23,14 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
   const [file, setFile]       = useState<File | null>(null)
   const [uploadStage, setUploadStage]       = useState<UploadStage>(null)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [isMobile, setIsMobile] = useState(false)
+
+  useEffect(() => {
+    function handleResize() { setIsMobile(window.innerWidth < 768) }
+    handleResize()
+    window.addEventListener('resize', handleResize)
+    return () => window.removeEventListener('resize', handleResize)
+  }, [])
 
   const [universityId, setUniversityId] = useState('')
   const [courseId, setCourseId]         = useState('')
@@ -144,65 +152,66 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
       <div style={{ background: '#f8fafc', borderRadius: 12, padding: 20, border: '1px solid #e2e8f0' }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', marginBottom: 16 }}>Optional Details</div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14 }}>
           <div>
             <label style={optional}>University</label>
-            <select value={universityId} onChange={e => { setUniversityId(e.target.value); setCourseId(''); setSemesterId(''); setSubjectId('') }} style={sel} disabled={loading}>
+            <select value={universityId} onChange={e => { setUniversityId(e.target.value); setCourseId(''); setSemesterId(''); setSubjectId('') }} style={{ ...sel, fontSize: 16 }} disabled={loading}>
               <option value="">Any university</option>
               {universities.map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
             </select>
           </div>
           <div>
             <label style={optional}>Course</label>
-            <select value={courseId} onChange={e => { setCourseId(e.target.value); setSemesterId(''); setSubjectId('') }} style={sel} disabled={loading}>
+            <select value={courseId} onChange={e => { setCourseId(e.target.value); setSemesterId(''); setSubjectId('') }} style={{ ...sel, fontSize: 16 }} disabled={loading}>
               <option value="">Any course</option>
               {courses.map(c => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
             </select>
           </div>
           <div>
             <label style={optional}>Semester</label>
-            <select value={semesterId} onChange={e => { setSemesterId(e.target.value); setSubjectId('') }} style={sel} disabled={loading}>
+            <select value={semesterId} onChange={e => { setSemesterId(e.target.value); setSubjectId('') }} style={{ ...sel, fontSize: 16 }} disabled={loading}>
               <option value="">Any semester</option>
               {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
             </select>
           </div>
           <div>
             <label style={optional}>Subject</label>
-            <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={sel} disabled={loading}>
+            <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={{ ...sel, fontSize: 16 }} disabled={loading}>
               <option value="">Any subject</option>
               {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
             </select>
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginTop: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 14, marginTop: 14 }}>
           <div>
             <label style={optional}>Year</label>
-            <input name="year" placeholder="e.g. 2024" style={inp} disabled={loading} />
+            <input name="year" placeholder="e.g. 2024" style={{ ...inp, fontSize: 16 }} disabled={loading} />
           </div>
           <div>
             <label style={optional}>Tags (comma-separated)</label>
-            <input name="tags" placeholder="exam, unit1, important" style={inp} disabled={loading} />
+            <input name="tags" placeholder="exam, unit1, important" style={{ ...inp, fontSize: 16 }} disabled={loading} />
           </div>
         </div>
       </div>
 
       <div>
         <label style={optional}>Description</label>
-        <textarea name="description" rows={3} placeholder="Brief description..." style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
+        <textarea name="description" rows={3} placeholder="Brief description..." style={{ ...inp, resize: 'vertical' as any, fontSize: 16 }} disabled={loading} />
       </div>
 
-      <div style={{ display: 'flex', gap: 12 }}>
+      <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 12 }}>
         <button type="submit" disabled={loading || !file} style={{
           flex: 1, padding: '13px 24px',
           background: (loading || !file) ? '#94a3b8' : 'linear-gradient(135deg,#2563eb,#4f46e5)',
           color: '#fff', fontWeight: 700, fontSize: 15, border: 'none', borderRadius: 10,
-          cursor: (loading || !file) ? 'not-allowed' : 'pointer'
+          cursor: (loading || !file) ? 'not-allowed' : 'pointer',
+          width: isMobile ? '100%' : undefined,
         }}>
           {loading ? '⏳ Uploading…' : '⬆️ Submit for Approval'}
         </button>
         <button type="button" onClick={() => router.back()} disabled={loading}
-          style={{ padding: '13px 20px', background: '#f1f5f9', color: '#374151', fontWeight: 600, fontSize: 15, border: 'none', borderRadius: 10, cursor: 'pointer' }}>
+          style={{ padding: '13px 20px', background: '#f1f5f9', color: '#374151', fontWeight: 600, fontSize: 15, border: 'none', borderRadius: 10, cursor: 'pointer', width: isMobile ? '100%' : undefined }}>
           Cancel
         </button>
       </div>

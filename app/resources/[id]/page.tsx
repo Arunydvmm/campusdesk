@@ -112,7 +112,17 @@ export default async function ResourceDetailPage({
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif', padding: '32px 24px' }}>
-      <div style={{ maxWidth: 1200, margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0,2fr) minmax(0,1fr)', gap: 24 }}>
+      <style>{`
+        @media(max-width:767px){
+          .rd-grid{grid-template-columns:1fr !important}
+          .rd-download{width:100% !important;min-height:56px !important;justify-content:center !important}
+          .rd-h1{font-size:1.5rem !important}
+        }
+        @media(min-width:768px){
+          .rd-grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+        }
+      `}</style>
+      <div className="rd-grid" style={{ maxWidth: 1200, margin: '0 auto', display: 'grid', gap: 24 }}>
 
         {/* Main Content */}
         <div>
@@ -170,7 +180,8 @@ export default async function ResourceDetailPage({
               {resource.file_url && !resource.file_url.startsWith('pending-') ? (
                 <a
                   href={`/api/resources/${resource.id}/download`}
-                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.3)' }}
+                  className="rd-download"
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '12px 28px', borderRadius: 12, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 15, textDecoration: 'none', boxShadow: '0 4px 20px rgba(37,99,235,0.3)', minHeight: 56 }}
                 >
                   ⬇️ Download PDF
                 </a>
