@@ -6,17 +6,18 @@ import Link from 'next/link'
 // This prevents redirect loops when Supabase env vars are missing
 export default async function SuperAdminLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
-    { href: '/superadmin',                label: '🏠 Dashboard' },
-    { href: '/superadmin/admins',         label: '👥 Admins' },
-    { href: '/superadmin/approvals',      label: '✅ Approvals' },
-    { href: '/superadmin/resources',      label: '📚 Resources' },
-    { href: '/superadmin/analytics',      label: '📊 Analytics' },
-    { href: '/superadmin/activity',       label: '📋 Activity' },
-    { href: '/superadmin/login-history',  label: '🔐 Login History' },
-    { href: '/superadmin/universities',   label: '🏫 Universities' },
-    { href: '/superadmin/courses',        label: '📚 Courses' },
-    { href: '/superadmin/subjects',       label: '📖 Subjects' },
-    { href: '/superadmin/cms',            label: '📝 CMS' },
+    { href: '/superadmin',                    label: '🏠 Dashboard' },
+    { href: '/superadmin/admins',             label: '👥 Admins' },
+    { href: '/superadmin/approvals',          label: '✅ Approvals' },
+    { href: '/superadmin/resources',          label: '📚 Resources' },
+    { href: '/superadmin/academic-structure', label: '📥 Import Structure' },
+    { href: '/superadmin/analytics',          label: '📊 Analytics' },
+    { href: '/superadmin/activity',           label: '📋 Activity' },
+    { href: '/superadmin/login-history',      label: '🔐 Login History' },
+    { href: '/superadmin/universities',       label: '🏫 Universities' },
+    { href: '/superadmin/courses',            label: '📚 Courses' },
+    { href: '/superadmin/subjects',           label: '📖 Subjects' },
+    { href: '/superadmin/cms',                label: '📝 CMS' },
   ]
 
   return (
