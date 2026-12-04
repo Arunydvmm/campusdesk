@@ -1,9 +1,19 @@
 import Link from 'next/link'
-import { codeToSlug } from '@/lib/course-slug'
+import { codeToSlug, slugToCode } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
 import SemesterContent from './SemesterContent'
+import type { Metadata } from 'next'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string; number: string }> }): Promise<Metadata> {
+  const { slug, number } = await params
+  const courseName = slugToCode(slug)
+  return {
+    title: `${courseName} Semester ${number} — Study Materials`,
+    description: `Download notes, PYQs, solved papers and syllabus for ${courseName} Semester ${number}. All subjects covered.`,
+  }
+}
 
 export default async function SemesterPage({ params }: { params: Promise<{ slug: string; number: string }> }) {
   const { slug, number } = await params

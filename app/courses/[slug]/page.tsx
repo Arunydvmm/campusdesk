@@ -1,8 +1,18 @@
 import Link from 'next/link'
-import { codeToSlug } from '@/lib/course-slug'
+import { codeToSlug, slugToCode } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
+import type { Metadata } from 'next'
 
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
+  const { slug } = await params
+  const courseName = slugToCode(slug)
+  return {
+    title: `${courseName} — Semesters & Study Materials`,
+    description: `Browse all semesters for ${courseName}. Download notes, PYQs, solved papers and syllabus for every semester.`,
+  }
+}
 
 const SEMESTER_COLORS = [
   'linear-gradient(135deg,#667eea,#764ba2)',

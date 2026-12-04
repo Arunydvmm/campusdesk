@@ -5,6 +5,15 @@ import { createClient } from '@/lib/supabase/client'
 
 interface Props { universities: any[]; resourceTypes: any[]; academicYears?: any[] }
 
+type UploadStage = null | 'uploading' | 'saving' | 'approval' | 'done'
+
+const stageLabels: Record<Exclude<UploadStage, null>, string> = {
+  uploading: 'Uploading file...',
+  saving:    'Saving to database...',
+  approval:  'Creating approval request...',
+  done:      'Done!',
+}
+
 export function ResourceUploadForm({ universities, resourceTypes }: Props) {
   const router = useRouter()
   const supabase = createClient()
@@ -12,8 +21,9 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
   const [error, setError]     = useState('')
   const [success, setSuccess] = useState('')
   const [file, setFile]       = useState<File | null>(null)
+  const [uploadStage, setUploadStage]       = useState<UploadStage>(null)
+  const [uploadProgress, setUploadProgress] = useState(0)
 
-  // Optional cascading selects
   const [universityId, setUniversityId] = useState('')
   const [courseId, setCourseId]         = useState('')
   const [semesterId, setSemesterId]     = useState('')
@@ -52,6 +62,9 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
     e.preventDefault()
     if (!file) { setError('Please select a PDF file'); return }
     setLoading(true); setError(''); setSuccess('')
+
+    setUploadStage('uploading'); setUploadProgress(25)
+
     try {
       const fd = new FormData(e.currentTarget)
       fd.append('file', file)
@@ -60,12 +73,21 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
       fd.set('semesterId', semesterId || '')
       fd.set('subjectId', subjectId || '')
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
+
+      setUploadStage('saving'); setUploadProgress(60)
+
       const json = await res.json()
-      if (!res.ok) { setError(json.error || 'Upload failed'); return }
+      if (!res.ok) { setError(json.error || 'Upload failed'); setUploadStage(null); return }
+
+      setUploadStage('approval'); setUploadProgress(85)
+
       setSuccess(json.message || '✅ Submitted for approval!')
+      setUploadStage('done'); setUploadProgress(100)
+
       setTimeout(() => router.push('/admin'), 2500)
     } catch (err: any) {
       setError(err.message || 'Upload failed')
+      setUploadStage(null)
     } finally { setLoading(false) }
   }
 
@@ -80,7 +102,25 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
       {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
       {success && <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 10, padding: '12px 16px', color: '#16a34a', fontSize: 14 }}>{success}</div>}
 
-      {/* Required fields */}
+      {uploadStage !== null && (
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+            {stageLabels[uploadStage]}
+          </div>
+          <div style={{ width: '100%', background: '#f1f5f9', borderRadius: 8, overflow: 'hidden', height: 8 }}>
+            <div
+              style={{
+                height: '100%',
+                background: 'linear-gradient(90deg, #2563eb, #7c3aed)',
+                borderRadius: 8,
+                width: `${uploadProgress}%`,
+                transition: 'width 0.4s ease',
+              }}
+            />
+          </div>
+        </div>
+      )}
+
       <div>
         <label style={lbl}>Title *</label>
         <input name="title" required placeholder="e.g. Mathematics Unit 1 Notes" style={inp} disabled={loading} />
@@ -101,7 +141,6 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
         {file && <div style={{ marginTop: 6, fontSize: 13, color: '#16a34a', fontWeight: 600 }}>✅ {file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)</div>}
       </div>
 
-      {/* Optional fields */}
       <div style={{ background: '#f8fafc', borderRadius: 12, padding: 20, border: '1px solid #e2e8f0' }}>
         <div style={{ fontSize: 13, fontWeight: 700, color: '#475569', marginBottom: 16 }}>Optional Details</div>
 

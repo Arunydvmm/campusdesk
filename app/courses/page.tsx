@@ -4,6 +4,12 @@ import { createServiceClient } from '@/lib/supabase/server'
 
 export const dynamic = 'force-dynamic'
 
+export const metadata = {
+  title: 'Courses — AKTU Programmes',
+  description: 'Browse all AKTU programmes. Select your course to access semester-wise study materials, notes, PYQs and syllabus.',
+  keywords: ['AKTU courses', 'BCA', 'B.Tech CSE', 'B.Tech IT', 'MCA', 'AKTU programmes'],
+}
+
 const G = [
   'linear-gradient(135deg,#667eea,#764ba2)',
   'linear-gradient(135deg,#2563eb,#4f46e5)',

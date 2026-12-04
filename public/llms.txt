@@ -1,0 +1,36 @@
+# CampusDesk
+
+CampusDesk is a free academic resource platform for students of Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow, India.
+
+## What CampusDesk provides
+- Free study notes and lecture materials for all AKTU courses
+- Previous year question papers (PYQs) for the last 10 years
+- Complete course syllabus documents
+- Solved papers and reference materials
+- Lab manuals and practical guides
+
+## Supported courses
+- BCA (Bachelor of Computer Applications) — 3 years, 6 semesters
+- B.Tech CSE (Computer Science & Engineering) — 4 years, 8 semesters
+- B.Tech IT (Information Technology) — 4 years, 8 semesters
+- MCA (Master of Computer Applications) — 2 years, 4 semesters
+
+## Important pages
+- Homepage: https://campusdesk-uak2.vercel.app/
+- All courses: https://campusdesk-uak2.vercel.app/courses
+- Notes: https://campusdesk-uak2.vercel.app/notes
+- Previous Year Questions: https://campusdesk-uak2.vercel.app/pyqs
+- Syllabus: https://campusdesk-uak2.vercel.app/syllabus
+- BCA: https://campusdesk-uak2.vercel.app/courses/bca
+- B.Tech CSE: https://campusdesk-uak2.vercel.app/courses/btech-cse
+- B.Tech IT: https://campusdesk-uak2.vercel.app/courses/btech-it
+- MCA: https://campusdesk-uak2.vercel.app/courses/mca
+
+## Content policy
+- All resources are verified and approved before publishing
+- Content is free for all AKTU students
+- No login required to browse or download resources
+- Resources are uploaded by authorized administrators only
+
+## Note
+CampusDesk is an independent student resource platform and is not officially affiliated with AKTU.

@@ -1,5 +1,11 @@
 export const dynamic = 'force-dynamic'
 
+export const metadata = {
+  title: 'Notes — Study Notes for All AKTU Subjects',
+  description: 'Download free study notes for BCA, B.Tech CSE, B.Tech IT, MCA and all other AKTU courses. Detailed lecture notes for every subject and unit.',
+  keywords: ['AKTU notes', 'BCA notes', 'B.Tech notes', 'study notes', 'lecture notes'],
+}
+
 import { createServiceClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 

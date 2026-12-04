@@ -1,5 +1,11 @@
 export const dynamic = 'force-dynamic'
 
+export const metadata = {
+  title: 'Previous Year Questions — AKTU PYQs',
+  description: 'Download AKTU previous year question papers for the last 10 years. PYQs for BCA, B.Tech CSE, B.Tech IT, MCA and all semesters.',
+  keywords: ['AKTU PYQ', 'previous year questions', 'AKTU question papers', 'BCA PYQ'],
+}
+
 import { createServiceClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 

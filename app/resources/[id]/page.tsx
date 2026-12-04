@@ -2,9 +2,28 @@ import { notFound } from 'next/navigation';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/auth/session';
 import Link from 'next/link';
+import type { Metadata } from 'next';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }): Promise<Metadata> {
+  const { id } = await params
+  try {
+    const supabase = createServiceClient()
+    const { data } = await supabase.from('resources').select('title,description').eq('id', id).single()
+    if (data) {
+      return {
+        title: data.title,
+        description: data.description || `Download ${data.title} — study material for AKTU students.`,
+      }
+    }
+  } catch {}
+  return {
+    title: 'Resource — CampusDesk',
+    description: 'Download study material for AKTU students.',
+  }
+}
 
 async function getResource(id: string) {
   try {

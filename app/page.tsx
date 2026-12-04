@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
+import LazySection from '@/components/LazySection'
 
 export const dynamic = 'force-dynamic'
 
@@ -145,6 +146,7 @@ export default async function HomePage() {
 
       {/* STATS */}
       <section className="cd-stats">
+        <LazySection animation="fadeIn">
         <div className="cd-stats-grid">
           {stats.map(([e, n, l]) => (
             <div key={l}>
@@ -154,6 +156,7 @@ export default async function HomePage() {
             </div>
           ))}
         </div>
+        </LazySection>
       </section>
 
       {/* RESOURCE TYPES */}
@@ -164,6 +167,7 @@ export default async function HomePage() {
             <h2 className="cd-section-h2">Everything You Need</h2>
             <p className="cd-section-p">Select a resource type, pick your course and semester — find what you need instantly.</p>
           </div>
+          <LazySection animation="fadeInUp" className="animate-stagger">
           <div className="cd-grid-3">
             {displayResources.map((r: any, i: number) => (
               <Link href={'/courses?type=' + (r.slug || 'notes')} key={r.id} className="cd-rcard">
@@ -174,6 +178,7 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
+          </LazySection>
         </div>
       </section>
 
@@ -185,6 +190,7 @@ export default async function HomePage() {
             <h2 className="cd-section-h2">Pick Your Course</h2>
             <p className="cd-section-p">Resources for all major AKTU programmes</p>
           </div>
+          <LazySection animation="scaleIn">
           <div className="cd-grid-4">
             {displayCourses.map((c: any, i: number) => (
               <Link key={c.id} href={`/courses/${codeToSlug(c.code)}`} style={{ textDecoration: 'none', color: 'inherit' }}>
@@ -205,6 +211,7 @@ export default async function HomePage() {
               </Link>
             ))}
           </div>
+          </LazySection>
         </div>
       </section>
 
@@ -214,6 +221,7 @@ export default async function HomePage() {
           <div className="cd-section-head">
             <h2 className="cd-section-h2">Why Students Love CampusDesk</h2>
           </div>
+          <LazySection animation="fadeInUp" className="animate-stagger">
           <div className="cd-feat-grid">
             {features.map((f, i) => (
               <div key={i} className="cd-feat">
@@ -223,6 +231,7 @@ export default async function HomePage() {
               </div>
             ))}
           </div>
+          </LazySection>
         </div>
       </section>
 
@@ -266,6 +275,7 @@ export default async function HomePage() {
       <section className="cd-cta-section">
         <div className="cd-cta-blob1" />
         <div className="cd-cta-blob2" />
+        <LazySection animation="fadeIn">
         <div className="cd-cta-inner">
           <div className="cd-cta-pill">⭐ Trusted by 5000+ AKTU students</div>
           <h2 className="cd-cta-h2">Start Your Journey Today</h2>
@@ -275,6 +285,7 @@ export default async function HomePage() {
             <Link href="/notes"   className="cd-cta-btn2">📚 Browse Resources</Link>
           </div>
         </div>
+        </LazySection>
       </section>
 
       {/* FOOTER */}

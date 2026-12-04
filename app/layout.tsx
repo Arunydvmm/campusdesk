@@ -1,10 +1,42 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import TopLoadingBar from "@/components/TopLoadingBar";
+import PageTransition from "@/components/PageTransition";
 
 export const metadata: Metadata = {
-  title: "CampusDesk - Your Complete Academic Resource Hub",
-  description: "Access quality notes, PYQs, solved papers, and resources for AKTU courses",
-  keywords: ["AKTU", "BCA", "B.Tech", "notes", "previous year questions", "study materials"],
+  metadataBase: new URL('https://campusdesk-uak2.vercel.app'),
+  title: {
+    default: 'CampusDesk \u2014 AKTU Study Materials, Notes & PYQs',
+    template: '%s | CampusDesk'
+  },
+  description: 'Free study materials for AKTU students. Download notes, previous year questions, solved papers and syllabus for BCA, B.Tech CSE, B.Tech IT, MCA and more.',
+  keywords: ['AKTU', 'study materials', 'notes', 'PYQs', 'BCA', 'B.Tech', 'MCA', 'previous year questions', 'syllabus', 'AKTU notes', 'free study material'],
+  authors: [{ name: 'CampusDesk' }],
+  creator: 'CampusDesk',
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: 'https://campusdesk-uak2.vercel.app',
+    siteName: 'CampusDesk',
+    title: 'CampusDesk \u2014 AKTU Study Materials, Notes & PYQs',
+    description: 'Free study materials for AKTU students.',
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'CampusDesk' }],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'CampusDesk \u2014 AKTU Study Materials',
+    description: 'Free notes, PYQs, solved papers for AKTU students.',
+    images: ['/og-image.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
+  },
+  icons: {
+    icon: '/favicon.ico',
+    apple: '/apple-touch-icon.png',
+  },
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -28,9 +60,25 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           a { color: inherit; }
           img { max-width: 100%; }
         `}</style>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify({
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            "name": "CampusDesk",
+            "url": "https://campusdesk-uak2.vercel.app",
+            "description": "Free AKTU study materials",
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": "https://campusdesk-uak2.vercel.app/notes?q={search_term}",
+              "query-input": "required name=search_term"
+            }
+          }) }}
+        />
       </head>
       <body>
-        {children}
+        <TopLoadingBar />
+        <PageTransition>{children}</PageTransition>
       </body>
     </html>
   );
