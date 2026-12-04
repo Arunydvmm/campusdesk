@@ -1,331 +1,354 @@
 # Design Review: Bulk Academic Structure Importer
-
-**Document reviewed:** `02-design.md`  
-**Requirements source:** `01-requirements.md`  
-**Codebase verified at:** `d:\campusdesk`  
-**Verdict:** CHANGES_REQUESTED
+**Document reviewed:** `02-design.md`
+**Requirements reference:** `01-requirements.md`
+**Reviewer:** Design Review Agent (fresh read + source verification)
 
 ---
 
-## Numbered Findings
+## Findings
 
-### Finding 1 — HIGH: Missing unique indexes on `courses(university_id, code)` and `branches(course_id, code)` break all upserts
+### 1. HIGH — `subjects` table is missing `NOT NULL` on `code`, but the design's import function relies on `UNIQUE(semester_id, code)` for ON CONFLICT
 
-**Where:** "Database Migration" section, Postgres function description ("Natural keys used for upsert matching").
+**Where:** Migration section — `perform_academic_import` subject insert, and the existing schema.
 
-**Problem:** The Postgres `perform_academic_import` function upserts courses using conflict target `(university_id, code)` and branches using `(course_id, code)`. Verified against `001_initial_schema.sql`:
-- `courses` has `UNIQUE(university_id, name)` — no unique constraint on `code`.
-- `branches` has `UNIQUE(course_id, name)` — no unique constraint on `code`.
+**Problem:** The FIXED schema (`001_initial_schema_FIXED.sql`, verified) defines `subjects.code TEXT` (nullable, no `NOT NULL`). The existing `UNIQUE(semester_id, code)` constraint exists, but Postgres treats NULLs as distinct in unique constraints — so `ON CONFLICT (semester_id, code) DO NOTHING` will never fire when `code IS NULL`. Every row without a subject code would insert a fresh duplicate row rather than conflict-and-skip. The design does not add `NOT NULL` on `code`, nor does it add a partial unique index for the NULL case (unlike the analogous treatment it gives to `courses.code` and `branches.code`).
 
-An `INSERT ... ON CONFLICT (university_id, code) DO UPDATE ...` on `courses` will raise `ERROR: there is no unique or exclusion constraint matching the ON CONFLICT specification` because no unique index on `(university_id, code)` exists. Every import will fail at the first course row.
+Additionally, the `subjects` table in the FIXED schema has `university_id` and `course_id` as `NOT NULL` columns (`university_id UUID NOT NULL REFERENCES universities(id)`, `course_id UUID NOT NULL REFERENCES courses(id)`). The migration adds `subject_type`, `is_elective`, `elective_group` columns but does **not** address these NOT NULL constraints. The import function inserts into `subjects` with only `(semester_id, name, code, credits, description, subject_type, is_elective, elective_group, is_active)` — omitting `university_id` and `course_id`. This will cause a NOT NULL constraint violation on every subject insert.
 
-**Fix:** Add these two statements to `012_academic_structure.sql` before defining `perform_academic_import`:
-
+**Concrete fix:**
 ```sql
-CREATE UNIQUE INDEX IF NOT EXISTS idx_courses_university_code
-  ON courses(university_id, code)
-  WHERE code IS NOT NULL;
-
-CREATE UNIQUE INDEX IF NOT EXISTS idx_branches_course_code
-  ON branches(course_id, code)
-  WHERE code IS NOT NULL;
+-- In 012_academic_structure.sql, after adding new subject columns:
+ALTER TABLE subjects
+  ALTER COLUMN university_id DROP NOT NULL,
+  ALTER COLUMN course_id DROP NOT NULL;
+-- OR, pass university_id and course_id into the INSERT in perform_academic_import:
+INSERT INTO subjects (semester_id, name, code, credits, description,
+  subject_type, is_elective, elective_group, is_active,
+  university_id, course_id)
+VALUES (
+  v_semester_id, v_row->>'subject_name', v_row->>'subject_code',
+  (v_row->>'credits')::INT, v_row->>'subject_description',
+  lower(v_row->>'subject_type'), (v_row->>'is_elective')::BOOLEAN,
+  NULLIF(v_row->>'elective_group',''), true,
+  p_university_id, v_course_id   -- add these
+)
 ```
-
-The function's upsert clauses must then reference these partial indexes (or use an `ON CONFLICT DO NOTHING` approach guarded by a prior `SELECT`).
+The design must pick one approach and state it explicitly. The second (passing the IDs) is preferred to avoid breaking existing queries that rely on these columns being populated.
 
 ---
 
-### Finding 2 — HIGH: `DROP CONSTRAINT IF EXISTS` on `semesters` omits the constraint name — migration will fail
+### 2. HIGH — `validate/route.ts` sends mode and schemeScope as query params, but `ImporterTab` POSTs them in a JSON body
 
-**Where:** "Database Migration" section, "New columns on existing tables."
+**Where:** `validate/route.ts` step 8: `Read mode from query param ?mode=create_only`; `ImporterTab` section: "POST to `/api/superadmin/academic-structure/validate?mode=${mode}`" and separately "POST with Content-Type: application/json body `{ fileToken, mode, schemeScope? }`."
 
-**Problem:** The design says the migration uses `DROP CONSTRAINT IF EXISTS` before adding the new composite unique constraint on `semesters`. Postgres syntax is `ALTER TABLE semesters DROP CONSTRAINT IF EXISTS <name>`. Without a name the statement is a syntax error. The existing inline `UNIQUE(course_id, semester_number)` in `001_initial_schema.sql` is auto-named `semesters_course_id_semester_number_key` by Postgres.
+**Problem:** The initial upload path appends `?mode=...` as a query string on a `multipart/form-data` POST. The re-validation path uses a JSON body. The route description says `mode` comes from a query param `?mode=create_only` and `schemeScope` from `?schemeScope=<json>`. These two code paths are inconsistent within the same route: the first path reads query params; the second reads from the JSON body. The design does not explain how the route differentiates these two paths other than checking `Content-Type`. This needs to be explicit.
 
-**Fix:** Replace the vague instruction with the concrete statement:
+**Concrete fix:** State precisely in the route spec:
+- If `Content-Type` starts with `multipart/form-data`: read `mode` from `URL.searchParams.get('mode')`, read `schemeScope` from `URL.searchParams.get('schemeScope')` (JSON-parse it).
+- If `Content-Type` is `application/json`: read `{ fileToken, mode, schemeScope }` from `await request.json()`, retrieve cached rows via `getValidatedRows(fileToken)`, skip steps 2–7.
 
+Document the exact branching logic in the route spec so the implementer does not have to infer it.
+
+---
+
+### 3. HIGH — `academic_schemes` has conflicting uniqueness: a partial index AND a standard UNIQUE constraint on the same columns, causing a guaranteed error
+
+**Where:** Migration section, `academic_schemes` table definition.
+
+**Problem:** The design adds:
 ```sql
-ALTER TABLE semesters
-  DROP CONSTRAINT IF EXISTS semesters_course_id_semester_number_key;
+CREATE UNIQUE INDEX IF NOT EXISTS academic_schemes_no_branch_unique
+  ON academic_schemes (course_id, code)
+  WHERE branch_id IS NULL;
 
-ALTER TABLE semesters
-  ADD CONSTRAINT semesters_course_branch_scheme_semester_key
-  UNIQUE (course_id, branch_id, scheme_id, semester_number);
+ALTER TABLE academic_schemes
+  ADD CONSTRAINT academic_schemes_course_branch_code_key
+  UNIQUE (course_id, branch_id, code);
 ```
+The standard `UNIQUE(course_id, branch_id, code)` constraint already covers the case where `branch_id IS NOT NULL`. But it also applies when `branch_id IS NULL` (treating each NULL as distinct from other NULLs). This means a row with `branch_id = NULL` could bypass the standard constraint (since NULL ≠ NULL) but would be caught by the partial index — so the two are not actually in conflict. **However**, because Postgres's standard UNIQUE constraint treats `(course_id, NULL, code)` rows as distinct, you can still insert two rows for the same `(course_id, NULL, code)` using the standard constraint alone. The partial index correctly prevents this — but the design's note says "this constraint has NULL-distinct behaviour so the partial index above is the enforceable guard" and yet still adds the standard constraint, creating a redundant, misleading structure where the standard constraint does not fully enforce what the design intends.
+
+More critically: the design does NOT specify the `ON CONFLICT` target for scheme inserts in the Postgres function. The function does a plain `SELECT … INSERT` (no ON CONFLICT clause) for schemes. If two concurrent requests race to insert the same scheme, the second will violate the partial index and throw an unhandled constraint error inside the per-row `EXCEPTION` block — which is acceptable, but the design should state this explicitly rather than leaving it to the reader to deduce.
+
+**Concrete fix:** Remove the standard `UNIQUE(course_id, branch_id, code)` constraint on `academic_schemes` entirely. Use only the two partial unique indexes (one for `WHERE branch_id IS NULL`, one for `WHERE branch_id IS NOT NULL`):
+```sql
+CREATE UNIQUE INDEX IF NOT EXISTS academic_schemes_no_branch_unique
+  ON academic_schemes (course_id, code)
+  WHERE branch_id IS NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS academic_schemes_with_branch_unique
+  ON academic_schemes (course_id, branch_id, code)
+  WHERE branch_id IS NOT NULL;
+```
+Document in the Postgres function that scheme inserts use SELECT-first (no ON CONFLICT) and that any constraint error is caught by the per-row EXCEPTION block.
 
 ---
 
-### Finding 3 — HIGH: `UNIQUE(course_id, branch_id, scheme_id, semester_number)` with NULLs is not enforced — allows duplicate non-branched semesters
+### 4. HIGH — `semesters_no_scheme_unique` partial index covers only `WHERE scheme_id IS NULL`, leaving the common post-migration case (branch_id IS NULL AND scheme_id IS NOT NULL) entirely uncovered
 
-**Where:** "Database Migration" → "Semester uniqueness per scheme" invariant and edge cases "Blank branch fields."
+**Where:** Migration section, partial unique index definitions for semesters.
 
-**Problem:** Standard Postgres `UNIQUE` treats every NULL as distinct, so two rows `(course_id=X, NULL, NULL, 1)` do not conflict. Any non-branched course (most real courses) can accumulate duplicate semesters on repeated imports. The design identifies this for `academic_schemes` and fixes it with a partial unique index, but does not apply the same fix to `semesters`.
-
-**Fix:** Add a partial unique index for the branch-less case, identical in structure to the one for `academic_schemes`:
-
+**Problem:** The design adds:
 ```sql
-CREATE UNIQUE INDEX IF NOT EXISTS semesters_no_branch_unique
+CREATE UNIQUE INDEX semesters_no_branch_unique
   ON semesters (course_id, scheme_id, semester_number)
   WHERE branch_id IS NULL;
 
-CREATE UNIQUE INDEX IF NOT EXISTS semesters_no_scheme_unique
+CREATE UNIQUE INDEX semesters_no_scheme_unique
   ON semesters (course_id, branch_id, semester_number)
   WHERE scheme_id IS NULL;
 ```
+And the standard `UNIQUE(course_id, branch_id, scheme_id, semester_number)` (which cannot enforce NULLs). For branch-less, scheme-linked semesters (the main new use case: `branch_id IS NULL, scheme_id IS NOT NULL`), the first index (`semesters_no_branch_unique`) applies — good. For branch-linked, scheme-linked semesters (`branch_id IS NOT NULL, scheme_id IS NOT NULL`), neither partial index applies and the standard constraint's NULL-distinctness is irrelevant (no NULLs). That case is correctly handled by the standard constraint. But **for branch-linked, scheme-less semesters** (`branch_id IS NOT NULL, scheme_id IS NULL`), neither index applies if `branch_id IS NOT NULL`. The `semesters_no_scheme_unique` index only covers `WHERE scheme_id IS NULL` with no branch constraint — this would match rows where `branch_id IS NOT NULL AND scheme_id IS NULL`, which could lead to: same `(course_id, branch_id, semester_number)` inserting twice because the index includes NULL `branch_id` rows too. The index definition is `ON semesters (course_id, branch_id, semester_number) WHERE scheme_id IS NULL` — this correctly includes non-null `branch_id`. That part is fine.
 
----
+The actual gap: for the **fully non-null** case `(course_id IS NOT NULL, branch_id IS NOT NULL, scheme_id IS NOT NULL)`, the standard `UNIQUE(course_id, branch_id, scheme_id, semester_number)` enforces uniqueness correctly (all columns non-NULL). The indexes cover the NULL gaps. This seems sufficient. However, the design **does not cover the case where both `branch_id` and `scheme_id` are NULL** (a semester with no branch and no scheme, i.e., a legacy semester). For that case, `semesters_no_branch_unique` requires `scheme_id IS NOT NULL` (it filters on `branch_id IS NULL` but selects `scheme_id` as a column, so it only works when `scheme_id IS NOT NULL`). The `semesters_no_scheme_unique` requires `scheme_id IS NULL` and indexes on `branch_id`. When both are NULL, neither partial index enforces uniqueness by `(course_id, semester_number)` alone.
 
-### Finding 4 — HIGH: `semesters.scheme_id` FK to `academic_schemes` is never added in the migration
+The original `UNIQUE(course_id, semester_number)` is being dropped, so legacy semesters created before the migration (where both columns are NULL) would have no uniqueness guard after migration.
 
-**Where:** "Database Migration" → `ALTER TABLE semesters`, comment reads "FK added after academic_schemes is created."
-
-**Problem:** The design shows the column added without a foreign key: `ADD COLUMN IF NOT EXISTS scheme_id UUID;`. The comment says the FK is "added after," but no subsequent `ALTER TABLE semesters ADD CONSTRAINT ... REFERENCES academic_schemes(id)` statement appears anywhere in the design. Without the FK the referential integrity claimed in the invariant table does not exist, and tools like Supabase Studio won't reflect the relationship.
-
-**Fix:** Add this statement after the `academic_schemes` table definition in `012_academic_structure.sql`:
-
+**Concrete fix:** Add a third partial index covering the fully-legacy case:
 ```sql
-ALTER TABLE semesters
-  ADD CONSTRAINT fk_semesters_scheme
-  FOREIGN KEY (scheme_id) REFERENCES academic_schemes(id);
+CREATE UNIQUE INDEX IF NOT EXISTS semesters_no_branch_no_scheme_unique
+  ON semesters (course_id, semester_number)
+  WHERE branch_id IS NULL AND scheme_id IS NULL;
 ```
 
 ---
 
-### Finding 5 — HIGH: REPLACE mode UI references the wrong API endpoint to fetch the subject count
+### 5. MEDIUM — `validate/route.ts` fetches ALL courses and subjects across ALL universities with no university scope filter during validation
 
-**Where:** `ImporterTab.tsx` description, "REPLACE mode UI" paragraph.
+**Where:** `validate/route.ts` step 9: `SELECT id, code FROM courses WHERE code IS NOT NULL`.
 
-**Problem:** The design states: *"Selecting a scheme calls the history/assign-courses API to fetch the count of active subjects for that scheme."* The `GET /api/superadmin/academic-structure/assign-courses` endpoint returns `{ admins, courses }` — it has no knowledge of academic schemes or subject counts. No other endpoint in the file inventory returns subjects-by-scheme data. The confirmation dialog (FR-4.7) requires showing "Subjects to be deactivated" count, so there must be a suitable endpoint.
+**Problem:** The design fetches all courses and subjects from the entire database to build `ExistingData`, regardless of university. The import function uses `p_university_id` to scope inserts, but the validation cross-check uses a university-agnostic `courses` map. This means a `course_code` from a different university would appear as "already exists" during validation, potentially suppressing what should be a "create" action — or worse, the import function inserts a new row under the correct university while the validator predicted "skip". The inconsistency between the validation scope and the import scope produces misleading preview data.
 
-**Fix:** Either add a query parameter to the `history` or `assign-courses` endpoint, or define a new read-only endpoint:
-
-```
-GET /api/superadmin/academic-structure/scheme-subjects?courseCode=BCA&schemeCode=S2024
-→ { subjectCount: N, subjects: [{ id, name, hasActiveResources }] }
-```
-
-Add this endpoint to the File Inventory and API Routes section.
-
----
-
-### Finding 6 — HIGH: `ExistingData.subjects` query for validation is unspecified — coder must guess a multi-join query
-
-**Where:** `lib/academic-structure/validator.ts` section and `validate/route.ts` step 8.
-
-**Problem:** The design defines `ExistingData.subjects` as a `Set<compositeKey>` where each key is `course_code|branch_code|scheme_code|semester_number|subject_code`. Building this set from the database requires joining `subjects → semesters → academic_schemes → courses → branches`. The design only says "one query each for courses and subjects composites" without specifying the join, the selected columns, or how to handle subjects that pre-date the new `scheme_id` column (which will be NULL until they are re-imported through this feature). Pre-existing subjects with `semesters.scheme_id = NULL` cannot be represented in the composite key, making duplicate detection unreliable on databases with legacy data.
-
-**Fix:** Specify the query explicitly and define the NULL-scheme handling rule. Example:
-
+**Concrete fix:** Add `university_id` to the `ExistingData.courses` fetch and filter by the same university used for the import:
 ```typescript
-// In validate/route.ts, the existingData fetch:
-const { data: subjectRows } = await service
-  .from('subjects')
-  .select(`
-    code,
-    semesters!inner(
-      semester_number,
-      branch_id,
-      scheme_id,
-      course_id,
-      courses!inner(code),
-      branches(code),
-      academic_schemes(code)
-    )
-  `)
-// Subjects whose semesters.scheme_id IS NULL are legacy records;
-// key them as course_code|branch_code||semester_number|subject_code
-// (empty string for scheme) so they don't silently collide.
-```
+// Fetch the university_id first (same logic as the import route)
+const { data: uni } = await service
+  .from('universities')
+  .select('id')
+  .eq('is_active', true)
+  .order('created_at')
+  .limit(1)
+  .single()
+const universityId = uni?.id
 
-Document this explicitly.
-
----
-
-### Finding 7 — MEDIUM: REPLACE mode resource protection check omits `is_published = true` — narrows scope vs. FR-5.3
-
-**Where:** "Edge Cases" → "Subject with active resource reference in REPLACE mode" and the `perform_academic_import` invariant row.
-
-**Problem:** The design's Postgres function checks:
-```sql
-EXISTS (SELECT 1 FROM resources WHERE subject_id = s.id AND status IN ('approved','pending'))
-```
-
-FR-5.3 in the requirements states the check is:
-```
-resources table where is_published = true OR status IN ('approved','pending')
-```
-
-A resource with `status = 'draft'` and `is_published = true` (a published draft, as allowed by migration 009 which makes the `status` column a TEXT separate from the enum) would be missed by the design's check, allowing its parent subject to be deactivated incorrectly. AC-11 uses only `status IN ('approved','pending')`, but FR-5.3 is the authoritative statement. The discrepancy must be resolved.
-
-**Fix:** Update the Postgres function's protection check to match FR-5.3:
-
-```sql
-EXISTS (
-  SELECT 1 FROM resources
-  WHERE subject_id = s.id
-    AND (is_published = true OR status IN ('approved','pending'))
-)
+const { data: courseRows } = await service
+  .from('courses')
+  .select('id, code')
+  .eq('university_id', universityId)
+  .not('code', 'is', null)
 ```
 
 ---
 
-### Finding 8 — MEDIUM: Client-side mode re-classification skips database cross-checks, violating FR-3.5 on mode change
+### 6. MEDIUM — `perform_academic_import` does not update `academic_imports` row counts — that update happens in the API route after the RPC, but the RPC return value schema is not checked against what the route expects
 
-**Where:** `ImporterTab.tsx` description, "Mode selector" paragraph; FR-4.6 and FR-3.5 interaction.
+**Where:** `import/route.ts` steps 5–6; Postgres function RETURN clause.
 
-**Problem:** When the Super Admin changes the import mode after the initial validate call, the design re-classifies rows using a "simplified re-filter function" on the client, explicitly to avoid a second server round-trip. However, FR-3.5 requires database cross-checks: in `update_existing` mode, rows whose course doesn't exist in the DB are errors; in `replace_selected_scheme` mode, rows whose scheme doesn't match are errors. The simplified client-side re-filter only reclassifies `skip → update` and applies a scheme_code string match, but cannot access live database state. If the initial validate was called with `mode=create_only` and the user switches to `update_existing`, the cross-check "course doesn't exist → error" is never applied, and the user may confirm an import with unchecked rows.
+**Problem:** The function returns `jsonb_build_object('created', v_created, 'updated', v_updated, 'skipped', v_skipped, 'failed', v_failed)`. The route then does "update `academic_imports` with `status = 'completed'` and counts." But the route code is not shown — only the description. The key names returned by the RPC (`created`, `updated`, `skipped`, `failed`) must be mapped to the column names (`created_rows`, `updated_rows`, `skipped_rows`, `failed_rows`). Without the mapping shown, the implementer may write `result.created_rows` (undefined) instead of `result.created`. The design gives column names and RPC keys different names with no mapping shown.
 
-**Fix:** Either:
-1. Issue a second server call to `/api/superadmin/academic-structure/validate?mode=<new_mode>` using the stored `fileToken` (the token is already in cache and re-validation is cheap since parsing is skipped), **or**
-2. Have the initial validate call return all three classifications simultaneously (`{ create_only: results[], update_existing: results[], replace_selected_scheme_base: results[] }`) and switch between them client-side.
+Additionally, if the RPC fails mid-import (the outer `EXCEPTION … RAISE` fires), Postgres rolls back all changes inside the function — including the `academic_import_logs` inserts. But the `academic_imports` row was inserted **before** the RPC call in the application layer, outside the transaction. It will remain with `status = 'processing'` permanently if the error-handling update also fails. The design acknowledges this is "logged via `console.error`" but does not specify what `status` the row is set to on RPC failure.
 
-Option 1 is simpler. Add "re-validate with the existing token and new mode" to the mode-selector description.
-
----
-
-### Finding 9 — MEDIUM: Error report download (`downloadErrorReport`) does not specify CSV output — FR-4.4 requires a split button with xlsx/csv choice
-
-**Where:** `ImporterTab.tsx` description, "Error report download" paragraph.
-
-**Problem:** FR-4.4 requires: *"a `.xlsx` or `.csv` file (user's choice via a split button)."* The design's `downloadErrorReport(results, format)` function accepts a `format` parameter but only describes generating `.xlsx` using dynamic `import('xlsx')`. No code path, conversion logic, or description for CSV output is provided. A coder following this design will produce xlsx-only output.
-
-**Fix:** Extend the description:
-
-```
-For format='csv': serialize error rows to a CSV string using
-Array.prototype.join (no extra library needed), create a Blob
-with type 'text/csv', and trigger download via URL.createObjectURL.
-No dynamic import required.
-```
-
----
-
-### Finding 10 — MEDIUM: `validate/route.ts` self-contradicts on response shape — `ValidationResult.action` from server vs. client reclassification
-
-**Where:** `validate/route.ts` step 11–12 and `ImporterTab.tsx` mode-selector description.
-
-**Problem:** Step 11 stores raw `ParsedRow[]` in cache (not `ValidationResult[]`). Step 12 returns `{ token, summary, results }` where `results` is `ValidationResult[]`. But the client then re-classifies `results.action` locally based on mode changes. The returned `results` from the server are computed with the initial mode (step 9 applies `validateRows(rows, mode, ...)`). There is no field on the returned response that separates "format/content errors" (permanent) from "mode-dependent classifications" (mutable). A coder implementing the client-side re-filter won't know which `action` values are permanent errors versus mode-dependent `skip/update/create` decisions, risking the re-filter incorrectly overwriting a permanent `error` action.
-
-**Fix:** Add a `permanent` boolean flag to `ValidationResult`:
-
+**Concrete fix:** Show the exact mapping in the route:
 ```typescript
-export interface ValidationResult {
-  rowNumber: number
-  action: 'create' | 'update' | 'skip' | 'error'
-  permanent: boolean  // true = format/content error, never reclassifiable
-  message: string | null
-  row: ParsedRow
+const result = rpcData as { created: number; updated: number; skipped: number; failed: number }
+await service.from('academic_imports').update({
+  status: 'completed',
+  created_rows: result.created,
+  updated_rows: result.updated,
+  skipped_rows: result.skipped,
+  failed_rows:  result.failed,
+  total_rows:   rows.length,
+}).eq('id', importId)
+```
+And specify that on RPC error the status update sets `status = 'failed'`, `failed_rows = rows.length`.
+
+---
+
+### 7. MEDIUM — `scheme-subjects/route.ts` has an unspecified join for filtering schemes by course code
+
+**Where:** `scheme-subjects/route.ts` pseudocode.
+
+**Problem:** The design shows:
+```typescript
+const { data: scheme } = await service
+  .from('academic_schemes')
+  .select('id')
+  .eq('code', schemeCode)
+  .eq('courses.code', courseCode)  // via join
+```
+Supabase JS does not support `.eq('courses.code', courseCode)` as a filter on a joined table in a `.from('academic_schemes')` query. This is not valid Supabase JS syntax. The correct approach is either a nested select with `.select('id, courses!inner(code)')` combined with a manual filter in JS, or a direct query:
+```typescript
+// Get course_id first
+const { data: course } = await service
+  .from('courses')
+  .select('id')
+  .eq('code', courseCode)
+  .single()
+// Then filter schemes by course_id
+const { data: scheme } = await service
+  .from('academic_schemes')
+  .select('id')
+  .eq('course_id', course.id)
+  .eq('code', schemeCode)
+```
+The comment `// via join` is a placeholder, not a valid implementation. If handed to a developer as written, this code will not compile/run correctly.
+
+**Concrete fix:** Replace the pseudocode with a valid two-step query as shown above, or use the Supabase `.eq()` with a proper nested-select filter pattern.
+
+---
+
+### 8. MEDIUM — In-memory cache (`lib/academic-structure/cache.ts`) uses `setTimeout` for expiry but Next.js App Router may kill the timer before it fires
+
+**Where:** `lib/academic-structure/cache.ts` design section.
+
+**Problem:** The design acknowledges the multi-process limitation but presents `setTimeout` cleanup as the expiry mechanism. In Next.js App Router (Node.js runtime), route handlers run in a shared Node process — but `setTimeout` registered in a module-level `Map` can be garbage-collected or simply never fire if the process is restarted by hot-reload or a crash. The `expiresAt` timestamp stored alongside each entry is not checked on `getValidatedRows`, meaning a stale entry could be returned after the timer was lost.
+
+**Concrete fix:** Add an active expiry check in `getValidatedRows`:
+```typescript
+export function getValidatedRows(token: string): ParsedRow[] | null {
+  const entry = cache.get(token)
+  if (!entry) return null
+  if (Date.now() > entry.expiresAt) {
+    cache.delete(token)
+    return null
+  }
+  return entry.rows
 }
 ```
-
-Document that the client re-filter only reclassifies rows where `permanent === false`.
-
----
-
-### Finding 11 — MEDIUM: History route `[id]` has two conflicting GET handler descriptions
-
-**Where:** `app/api/superadmin/academic-structure/history/[id]/route.ts` section.
-
-**Problem:** The design first says "the client calls this endpoint, then uses xlsx on the client via a small utility or the same API with `?format=xlsx`." Then immediately says "Actually, to keep parsing server-side, an additional GET handler in the same file accepts `?format=xlsx` and returns a generated `.xlsx` buffer." These are two different designs presented sequentially and the first is not retracted. A coder will not know which approach to implement for the HistoryTab "Download Report" button.
-
-**Fix:** Remove the first description entirely; keep only the second (server-side `?format=xlsx` handler). Make clear that the HistoryTab "Download Report" button calls `GET /api/superadmin/academic-structure/history/[id]?format=xlsx` directly and triggers `URL.createObjectURL` on the returned binary response.
+The design should state this guard is required (not just the `setTimeout` cleanup), to ensure correctness even when the timer is lost.
 
 ---
 
-### Finding 12 — NIT: Design says auth guard "never redirect" but `activity/page.tsx` uses `redirect()` — advice is inconsistent
+### 9. MEDIUM — `ValidationResult.action` type uses `'create' | 'update' | 'skip' | 'error'`, but `permanent = true` errors and `permanent = false` errors both map to `action = 'error'` — the client "Confirm Import" check is unambiguous, but the display logic conflates two distinct things
 
-**Where:** Overview section: *"auth guards that return an inline access-denied element (never redirect)"*.
+**Where:** `types.ts` `ValidationResult` interface; `ImporterTab` "Confirm Import button" section.
 
-**Problem:** Verified against source: `app/superadmin/activity/page.tsx` uses `redirect('/superadmin-login')`. The design's claim that "all existing superadmin pages return an inline element" is imprecise. The pattern is mixed. This won't break anything but the design's stated reason for avoiding redirect ("prevents redirect loops when Supabase env vars are missing," from `layout.tsx` comment) applies only to some pages.
+**Problem:** The requirement (FR-4.5, AC-6) says: "The import cannot proceed if any row has status Error." The design implements this as "Disabled if any row has `action === 'error'` (regardless of `permanent` value)." This is correct for the button, but the design also says the client re-filter "only reclassifies rows where `permanent === false`." This creates a subtle bug: after a mode change triggers a re-validation server call, a row that was `action='error', permanent=false` (e.g. "course does not exist in UPDATE EXISTING mode") in the old mode may become `action='skip', permanent=false` in CREATE ONLY mode. If the second server call succeeds, the results are replaced. But if the second server call is in-flight and the user clicks the mode radio rapidly, the client may display stale `permanent=false` errors from the old mode while the new mode's response is pending. The design does not specify how to handle this race (disable mode selector while re-validation is in flight? debounce?).
 
-**Fix:** Change the design's wording to: "Match the existing pattern in the target page. For the new academic-structure page, use the inline access-denied element (same as `admins/page.tsx` and `approvals/page.tsx`)."
-
----
-
-### Finding 13 — NIT: `perform_academic_import` body is prose-only — no PL/pgSQL for the core loop, deactivation, or upsert logic
-
-**Where:** "Database Migration" → Postgres import transaction function.
-
-**Problem:** The skeleton function is a bare `DECLARE / BEGIN / RETURN / EXCEPTION` block. The design describes the logic in prose ("for each row it performs upsert sequences in hierarchy order") but provides no PL/pgSQL. Given that this function contains the entire transactional logic for all three import modes, including the REPLACE deactivation and resource-protection check, the prose description leaves critical implementation details unspecified (e.g., how `ON CONFLICT DO NOTHING` vs `DO UPDATE` is selected per mode, how `scheme_scope` parameter drives the REPLACE branch, the exact loop variable types).
-
-**Fix:** Add at minimum a PL/pgSQL pseudocode block for the per-row loop, the mode branching, and the deactivation query:
-
-```sql
-FOR v_row IN SELECT * FROM jsonb_array_elements(p_rows)
-LOOP
-  -- Upsert course
-  INSERT INTO courses (...) VALUES (...) ON CONFLICT (university_id, code)
-    DO UPDATE SET name = EXCLUDED.name, updated_at = NOW()
-    RETURNING id INTO v_course_id;
-  -- ... branches, schemes, sessions, semesters, subjects
-  -- Mode branching:
-  IF p_mode = 'replace_selected_scheme' THEN
-    -- Deactivate subjects not in p_rows and not referenced by active resources
-    UPDATE subjects SET is_active = false
-    WHERE semester_id IN (SELECT id FROM semesters WHERE scheme_id = v_scheme_id)
-      AND id NOT IN (SELECT DISTINCT subject_id FROM resources
-                     WHERE is_published = true OR status IN ('approved','pending'))
-      AND code NOT IN (/* codes in p_rows for this scheme */);
-  END IF;
-END LOOP;
-```
+**Concrete fix:** Specify that the mode selector is disabled (or shows a spinner) while a re-validation request is in-flight. Add a `revalidating: boolean` state to `ImporterTab` that blocks the Confirm Import button and disables the mode radio group until the response arrives.
 
 ---
 
-### Finding 14 — NIT: `ActivityLogParams.category` type must be extended but no concrete TypeScript diff is shown
+### 10. MEDIUM — `assign-courses/route.ts` GET returns admin course assignments fetched "in application code (not SQL join)" but the design does not specify the query or how `assignedCourses` is built
 
-**Where:** "Modified files" section and Overview "Logging" note.
+**Where:** `assign-courses/route.ts` GET description.
 
-**Problem:** `lib/permissions.ts` defines `category` as `'login' | 'resource' | 'content' | 'permission' | 'security' | 'system'`. The design says "extends via TypeScript union" but doesn't show the exact change. Since `ignoreBuildErrors: true` is set, a wrong type won't block the build, but the category value `'academic_import'` will be a TypeScript error that IDEs will flag and future strict-mode builds will catch.
+**Problem:** The design says "The join is done in application code (not SQL join)" but does not show the queries. There are two separate tables to query: `profiles` (for admins) and `admin_course_assignments` (for assignments). Without the query structure, the implementer must guess how to fetch and merge them. Specifically: does the route return only `is_active = true` assignments? What shape is `Course` in the returned array — just `{ id, name }`, or does it include `code`? How large could this list be — is pagination needed?
 
-**Fix:** Show the concrete diff:
-
+**Concrete fix:** Specify the two queries:
 ```typescript
-// lib/permissions.ts — ActivityLogParams.category change:
-category: 'login' | 'resource' | 'content' | 'permission' | 'security' | 'system'
-       | 'academic_import' | 'course_assignment'
+const { data: admins } = await service
+  .from('profiles')
+  .select('id, full_name, email')
+  .eq('role', 'admin')
+  .eq('is_active', true)
+
+const { data: assignments } = await service
+  .from('admin_course_assignments')
+  .select('admin_id, course_id, is_active, courses(id, name, code)')
+  .eq('is_active', true)
+
+const { data: courses } = await service
+  .from('courses')
+  .select('id, name, code')
+  .eq('is_active', true)
 ```
+Specify the shape of `Course` in `types.ts` and state whether the endpoint paginates.
+
+---
+
+### 11. MEDIUM — The `ValidationSummary` counts for `newCourses`, `newBranches`, `newSchemes`, `newSemesters`, `newSubjects` are described as "tracking unique codes" but the logic to populate these counts is not specified
+
+**Where:** `validate/route.ts` step 12: "Build `ValidationSummary` by counting `result.action` values and tracking unique course/branch/scheme/semester/subject codes."
+
+**Problem:** "Tracking unique codes" is not an algorithm — it's a description of a goal. For `newCourses`: does this count rows whose `course_code` is not in `existingData.courses`? For `newSubjects`: only rows where `action === 'create'`? For `newSemesters`: unique `(course_code, branch_code, scheme_code, semester_number)` tuples not found in the DB? None of these are defined. The implementer will produce different counts depending on interpretation. This directly affects AC-7 ("one row per subject in `academic_import_logs` with `action = 'created'`") and the preview dashboard's summary cards (FR-4.1).
+
+**Concrete fix:** Define each count explicitly in the route spec:
+- `newCourses`: count of distinct `course_code` values in valid rows where `course_code` is not a key in `existingData.courses`.
+- `newBranches`: count of distinct `(course_code, branch_code)` pairs in valid rows where `branch_code` is non-null and the pair has no match in a pre-fetched branches set.
+- `newSchemes`: count of distinct `(course_code, branch_code, scheme_code)` tuples where the scheme doesn't exist in the DB.
+- `newSemesters`: count of distinct `(course_code, branch_code, scheme_code, semester_number)` tuples not found in DB.
+- `newSubjects`: count of rows where `action === 'create'` after all validation.
+
+---
+
+### 12. NIT — `logActivity()` call in `import/route.ts` is after the RPC but its parameters reference `importId` which is set in a prior step — the design should show the full call signature
+
+**Where:** `import/route.ts` step 8: `Call logActivity() with category: 'academic_import', action: mode, resourceId: importId`.
+
+**Problem:** The `ActivityLogParams` interface (verified in `lib/permissions.ts`) uses `resourceId?: string` and `adminId?: string`. The design doesn't show how `profile.id` is passed as `adminId` or `profile.full_name` as `adminName`. These are optional so it won't break, but the audit log will have no identity on the academic import rows. Per FR-10.1 and the existing convention (other callers pass `adminId` and `adminName`), the call should include them.
+
+**Concrete fix:**
+```typescript
+await logActivity({
+  adminId:      profile.id,
+  adminName:    profile.full_name ?? profile.email,
+  action:       mode,
+  category:     'academic_import',
+  resourceId:   importId,
+  resourceType: 'academic_import',
+})
+```
+
+---
+
+### 13. NIT — `generateTemplate()` populates the Instructions sheet and Sample Data sheet with content described only as prose ("explains every column", "three rows") — no concrete cell values or column widths are specified
+
+**Where:** `lib/academic-structure/excel.ts` `generateTemplate()` description.
+
+**Problem:** The requirement (FR-1.4, FR-1.5, AC-2) is specific: sheet 3 must have at least one row for BCA (no branch), one for BBA (no branch), one for B.Tech with branch code CSE, covering both elective and non-elective subjects. The design acknowledges this but leaves the actual content ("illustrative examples") to the implementer. The implementer may satisfy AC-2's check for "at least three sample rows" but miss FR-1.5's requirement to cover "both elective and non-elective subjects." This isn't a blocker but it should be pinned.
+
+**Concrete fix:** Add a data table with at least four explicit sample rows in the `generateTemplate()` section showing the exact values to use for the sample rows (one per course type, one elective variant), so AC-2 can be verified deterministically.
+
+---
+
+### 14. NIT — `HistoryTab` "Load more" button description says it fetches `history?page=N` but no state management strategy for appending pages is described
+
+**Where:** `HistoryTab.tsx` description.
+
+**Problem:** The component receives SSR props (first page). On "Load more", it fetches page 2 and presumably appends to the list. The design doesn't specify whether the existing rows are replaced, appended, or whether the URL state is updated. For a history table with potentially hundreds of import records, the approach matters for memory and usability. This is a NIT because it's an implementation detail, but incomplete state management specs often lead to regressions.
+
+**Concrete fix:** Specify: "Append fetched rows to the existing list. Maintain a `currentPage` state starting at 1 (SSR data). Hide the Load More button when the fetched `total` equals the current list length."
 
 ---
 
 ## Verified Assumptions
 
-The following design claims were checked against the actual source and confirmed correct:
+The following claims in the design were checked against the actual source and are correct:
 
-1. **`export const dynamic = 'force-dynamic'`** — confirmed on every existing superadmin page and API route checked (`admins/page.tsx`, `courses/route.ts`, `approvals/page.tsx`, `layout.tsx`).
-2. **Inline styles only, no Tailwind on superadmin pages** — confirmed: `layout.tsx`, `AdminsClient.tsx`, and all other superadmin pages use only `style={{ ... }}`.
-3. **`getUserProfile()` from `lib/auth/session.ts` returning the profile object** — confirmed: function exists, uses service role to bypass RLS, returns `null` on failure.
-4. **`createServiceClient()` for all database access** — confirmed as the universal pattern across all superadmin API routes.
-5. **Auth guard pattern returns inline element (not redirect) on most superadmin pages** — confirmed for `admins/page.tsx`, `approvals/page.tsx`, `universities/page.tsx`, `courses/page.tsx`.
-6. **`logActivity()` from `lib/permissions.ts`** — confirmed: function exists, `category` column is `TEXT NOT NULL` with no CHECK constraint, so inserting `'academic_import'` works at the DB level.
-7. **`activity_logs.category` is free-text TEXT** — confirmed: `004_rbac_permissions.sql` line 25: `category TEXT NOT NULL`.
-8. **`semesters` table columns `(id, course_id, semester_number, name, is_active)`** — confirmed against `001_initial_schema.sql`.
-9. **`subjects` table columns `(id, semester_id, name, code, credits, description, is_active)`** — confirmed. The design correctly identifies this structure and proposes `ADD COLUMN IF NOT EXISTS` for new fields.
-10. **`branches` table columns `(id, course_id, name, code, description, is_active)`** — confirmed.
-11. **`approval_status` enum values include `'approved'` and `'pending'`** — confirmed: `CREATE TYPE approval_status AS ENUM ('draft', 'pending', 'approved', 'rejected', 'archived')`.
-12. **`resources.subject_id` column exists** — confirmed in `001_initial_schema.sql`.
-13. **`resources.is_published` column exists** — confirmed in `001_initial_schema.sql` (original) and `009_fix_resources_schema.sql` (re-added with IF NOT EXISTS).
-14. **Next.js version is 16.5.0** — confirmed in `package.json`.
-15. **`typescript.ignoreBuildErrors: true` in `next.config.ts`** — confirmed.
-16. **`xlsx` package not currently in `package.json`** — confirmed: not present in `dependencies` or `devDependencies`.
-17. **`multipart/form-data` via `request.formData()` works in existing Next.js API routes** — confirmed: `app/api/upload/route.ts` uses this pattern.
-18. **Migration numbering: latest is `011_make_resource_fields_optional.sql`, so new migration is `012`** — confirmed.
-19. **`CourseManager.tsx` referenced by design exists** — confirmed at `app/superadmin/courses/CourseManager.tsx`.
-20. **`UNIQUE(course_id, semester_number)` on `semesters` is an unnamed inline constraint** (auto-named `semesters_course_id_semester_number_key`) — confirmed in `001_initial_schema.sql` line 93.
-21. **`UNIQUE(university_id, name)` on `courses`** — confirmed at line 66. No UNIQUE on `code`.
-22. **`UNIQUE(course_id, name)` on `branches`** — confirmed at line 80. No UNIQUE on `code`.
-23. **Supabase JS client does not expose `BEGIN/COMMIT` directly** — consistent with Supabase JS v2 documented behaviour; `supabase.rpc()` approach is correct.
-24. **`resources.status` column** — confirmed as `TEXT` (migration 009 overwrites the enum type with a TEXT column); the design's `status IN ('approved','pending')` check is valid SQL.
+1. **`export const dynamic = 'force-dynamic'` on all superadmin pages** — Confirmed in `admins/page.tsx`, `approvals/page.tsx`, `layout.tsx`.
+2. **Inline styles only, no Tailwind on superadmin pages** — Confirmed in `admins/page.tsx`, `approvals/page.tsx`, `courses/CourseManager.tsx`.
+3. **Auth guard pattern: return inline element (not redirect)** — Confirmed in `admins/page.tsx` (returns inline `<div>` with 🔒) and `approvals/page.tsx` (returns inline `<div>`). The design correctly identifies this pattern and states it applies to the new page.
+4. **`getUserProfile()` from `lib/auth/session.ts`, checks `profile.role === 'super_admin'`** — Confirmed in `lib/auth/session.ts`. The function exists, uses `createServiceClient()`, and returns the profile object with a `role` field.
+5. **`createServiceClient()` for all database access** — Confirmed in `lib/supabase/server.ts`. The function exists and uses the service role key.
+6. **`logActivity()` from `lib/permissions.ts` with `category` as a union type** — Confirmed. The existing union is `'login' | 'resource' | 'content' | 'permission' | 'security' | 'system'`. The design's extension is correct.
+7. **`semesters` table has `UNIQUE(course_id, semester_number)`** — Confirmed in `001_initial_schema_FIXED.sql` line 83: `UNIQUE(course_id, semester_number)`. Constraint name used by design (`semesters_course_id_semester_number_key`) is the auto-generated Postgres name for this constraint — correct.
+8. **`courses` table has `UNIQUE(university_id, name)` but no unique constraint on `code`** — Confirmed in `001_initial_schema_FIXED.sql`: `UNIQUE(university_id, name)` only; `code TEXT` is nullable with no uniqueness guard.
+9. **`branches` table has `UNIQUE(course_id, name)` but no unique constraint on `code`** — Confirmed in `001_initial_schema.sql`: `UNIQUE(course_id, name)` only.
+10. **`subjects` table has `UNIQUE(semester_id, code)`** — Confirmed in `001_initial_schema_FIXED.sql` line 101.
+11. **`xlsx` is not in `package.json`** — Confirmed. `package.json` dependencies verified; `xlsx` is absent.
+12. **`resources` table has `is_published` and `status` columns** — Confirmed in `009_fix_resources_schema.sql` which adds `is_published BOOLEAN` and `status TEXT`. The Postgres function's resource-protection check (`is_published = true OR status IN ('approved','pending')`) is consistent with the actual schema.
+13. **`file.arrayBuffer()` pattern used for file parsing** — Confirmed in `app/api/upload/route.ts`: `const arrayBuffer = await file.arrayBuffer(); const buffer = Buffer.from(arrayBuffer)`. The design copies this exact pattern.
+14. **`typescript.ignoreBuildErrors: true` in `next.config.ts`** — Confirmed in `next.config.ts`.
+15. **Migration number 012 is correct** — The existing migrations go up to `011_make_resource_fields_optional.sql`. The next migration is correctly numbered `012_academic_structure.sql`.
+16. **`activity_logs` table has `category TEXT NOT NULL`** — Confirmed in `008_complete_setup.sql`: `category TEXT NOT NULL`. The design's extension via TypeScript type union is the right approach; the DB column is plain TEXT, so no Postgres enum change is needed.
+17. **`subjects` table has `university_id` and `course_id` columns** — Confirmed in `001_initial_schema_FIXED.sql`. Both are `NOT NULL`. This is the basis for Finding #1.
 
 ---
 
 ## Unverified / Wrong Assumptions
 
-1. **WRONG — Design assumption 5 in requirements claims `subjects` has `university_id` and `course_id` columns.** Actual schema: `subjects(id, semester_id, name, code, credits, description, is_active)`. No `university_id` or `course_id`. The design's migration correctly adds only `subject_type`, `is_elective`, `elective_group` via `ADD COLUMN IF NOT EXISTS`, which is consistent with the real schema — but the requirements document's stated assumption is wrong. The implication is that the `ExistingData.subjects` composite key must traverse `subjects → semesters → academic_schemes → courses` via joins, not direct columns on `subjects`. This join is not specified in the design (see Finding 6).
+1. **WRONG: Design assumes `subjects.code` is `NOT NULL`** — The actual schema (`001_initial_schema_FIXED.sql`) defines `code TEXT` (nullable, no NOT NULL). The design's `ON CONFLICT (semester_id, code) DO NOTHING` will silently fail to deduplicate NULL-code subjects. See Finding #1.
+2. **WRONG: Design assumes the import INSERT into `subjects` can omit `university_id` and `course_id`** — Both are `NOT NULL` in the actual FIXED schema. Every subject INSERT in `perform_academic_import` omits these columns, which will produce a constraint violation. See Finding #1.
+3. **UNVERIFIED: The design claims `approvals/page.tsx` uses the same auth guard pattern** — Technically confirmed in source, but the two pages differ: `admins/page.tsx` returns a detailed block with a lock emoji and sign-in link; `approvals/page.tsx` returns a minimal inline `<div>` with just a link. The design says "same pattern" — it is the same in concept (inline return, no redirect) but visually different. The implementer should know which variant to follow for the new page.
+4. **UNVERIFIED: The `resources` table's `subject_id` FK is the right column to check for resource-protection in REPLACE mode** — The design uses `resources.subject_id` to identify subject-linked resources. The FIXED schema confirms this column exists, but migration 011 makes it nullable (`ALTER COLUMN subject_id DROP NOT NULL`). A resource with `subject_id = NULL` would not be caught by the protection check. Whether this matters depends on application usage, but the design does not acknowledge this gap.
+5. **UNVERIFIED: `supabase.rpc()` returns the JSONB return value in `data` directly** — The Supabase JS client returns RPC results in `{ data, error }` where `data` is the return value of the Postgres function. For a `RETURNS JSONB` function, `data` will be the parsed JSON object. The design's route code accesses the return value implicitly ("On success: update academic_imports with counts"). The exact access pattern (`rpcData as { created: number; ... }`) is not shown, leaving a type-safety gap. See Finding #6.
 
-2. **WRONG — Design says "one query each for courses and subjects composites."** Building the subjects composite key requires a multi-table join through the new `academic_schemes` table. That table does not exist on databases that haven't run the new migration, and legacy subjects linked to semesters without `scheme_id` will have NULL scheme context. "One query" significantly understates the complexity.
+---
 
-3. **UNVERIFIED — `perform_academic_import` Postgres function body is fully implementable as described.** The prose description of the function logic is not expressed in PL/pgSQL. The claim that a single JSONB array parameter can drive all three import modes inside one function is architecturally sound, but the actual upsert-then-deactivate loop for REPLACE mode, the scheme-scope filtering, and the resource-protection check have never been written out. This is not a defect in the design's architecture, but it is unverified executable logic.
+## Verdict
 
-4. **UNVERIFIED — In-memory `Map` cache in `cache.ts` will survive across validate → import within a single deployment.** This is explicitly described as an assumption ("acceptable for single-node Next.js deployment") but not verified against the actual deployment configuration of this project. If the application is ever deployed to a serverless platform (Vercel, AWS Lambda) or uses multiple Node processes, the cache will not be shared and imports will always fail with "Upload session expired."
+**HIGH findings:** 4 (Findings 1, 2, 3, 4)
+**MEDIUM findings:** 7 (Findings 5, 6, 7, 8, 9, 10, 11)
+**NIT findings:** 3 (Findings 12, 13, 14)
 
-5. **UNVERIFIED — `profiles!academic_imports_imported_by_fkey` FK join alias.** The Supabase JS client auto-generates FK relationship names from the actual FK constraint name in Postgres. The migration must name the FK explicitly for this alias to match; an auto-generated name from `REFERENCES profiles(id)` may differ. This should be verified once the migration is written by checking `information_schema.table_constraints`.
+> **CHANGES_REQUESTED**
