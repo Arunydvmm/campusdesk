@@ -180,7 +180,6 @@ export async function POST(request: Request) {
               .from('subjects')
               .update({
                 name: row.subject_name,
-                subject_type: row.subject_type || null,
                 credits: row.credits || null,
                 description: row.description || null,
               })
@@ -208,7 +207,6 @@ export async function POST(request: Request) {
               semester_id: semester.id,
               code: row.subject_code,
               name: row.subject_name,
-              subject_type: row.subject_type || null,
               credits: row.credits || null,
               description: row.description || null,
               is_active: true,
