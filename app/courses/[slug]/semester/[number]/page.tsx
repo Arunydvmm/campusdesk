@@ -35,9 +35,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
         .select('id,name,semester_number')
         .eq('course_id', course.id)
         .eq('semester_number', semNumber)
-        .eq('is_active', true)
-        .limit(1)
-        .single()
+        .maybeSingle() as any
 
       if (semData) {
         semester = semData

@@ -1,0 +1,174 @@
+'use client'
+import { useState } from 'react'
+import Link from 'next/link'
+
+interface Resource {
+  id: string; title: string; status: string; is_published: boolean
+  created_at: string; file_url: string
+  subjects: { name: string } | null
+  resource_types: { name: string } | null
+  profiles: { full_name: string; email: string } | null
+}
+
+const statusBadge = (s: string, pub: boolean) => ({
+  style: {
+    padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
+    background: s === 'approved' ? '#dcfce7' : s === 'pending' ? '#fef9c3' : s === 'rejected' ? '#fee2e2' : '#f1f5f9',
+    color: s === 'approved' ? '#16a34a' : s === 'pending' ? '#ca8a04' : s === 'rejected' ? '#dc2626' : '#64748b',
+  } as React.CSSProperties,
+  label: s === 'approved' ? (pub ? '✅ Live' : '✅ Approved') : s === 'pending' ? '⏳ Pending' : s === 'rejected' ? '❌ Rejected' : s,
+})
+
+export default function SuperAdminResourcesClient({ resources: initial, counts, initialStatus }: {
+  resources: Resource[]; counts: any; initialStatus: string
+}) {
+  const [resources, setResources] = useState<Resource[]>(initial)
+  const [activeTab, setActiveTab] = useState(initialStatus)
+  const [search, setSearch] = useState('')
+  const [deleting, setDeleting] = useState<string | null>(null)
+  const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
+
+  const filtered = resources.filter(r => {
+    const matchTab = activeTab === 'all' || r.status === activeTab
+    const matchSearch = !search || r.title.toLowerCase().includes(search.toLowerCase()) ||
+      (r.profiles?.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
+      (r.profiles?.email || '').toLowerCase().includes(search.toLowerCase())
+    return matchTab && matchSearch
+  })
+
+  async function handleDelete(id: string, title: string) {
+    if (!confirm(`Permanently delete "${title}"?`)) return
+    setDeleting(id); setMsg(null)
+    try {
+      const res = await fetch(`/api/admin/resources/${id}`, { method: 'DELETE' })
+      const json = await res.json()
+      if (!res.ok) { setMsg({ text: json.error || 'Delete failed', ok: false }); return }
+      setResources(prev => prev.filter(r => r.id !== id))
+      setMsg({ text: '✅ Resource deleted', ok: true })
+    } catch (e: any) {
+      setMsg({ text: e.message, ok: false })
+    } finally { setDeleting(null) }
+  }
+
+  async function handleTogglePublish(r: Resource) {
+    try {
+      const res = await fetch(`/api/superadmin/resources/${r.id}/publish`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ is_published: !r.is_published }),
+      })
+      if (res.ok) {
+        setResources(prev => prev.map(x => x.id === r.id ? { ...x, is_published: !x.is_published } : x))
+        setMsg({ text: `✅ Resource ${!r.is_published ? 'published' : 'unpublished'}`, ok: true })
+      }
+    } catch {}
+  }
+
+  const tabs = [
+    { label: `All (${counts.all})`,         value: 'all' },
+    { label: `Pending (${counts.pending})`,  value: 'pending' },
+    { label: `Approved (${counts.approved})`, value: 'approved' },
+    { label: `Rejected (${counts.rejected})`, value: 'rejected' },
+  ]
+
+  return (
+    <div style={{ fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      {msg && (
+        <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 10, fontSize: 14, background: msg.ok ? '#f0fdf4' : '#fef2f2', color: msg.ok ? '#16a34a' : '#dc2626', border: `1px solid ${msg.ok ? '#bbf7d0' : '#fecaca'}` }}>
+          {msg.text}
+        </div>
+      )}
+
+      {/* Tabs + Search */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 12 }}>
+        <div style={{ display: 'flex', gap: 6 }}>
+          {tabs.map(t => (
+            <button key={t.value} onClick={() => setActiveTab(t.value)} type="button"
+              style={{ padding: '8px 16px', borderRadius: 10, fontWeight: 700, fontSize: 13, border: 'none', cursor: 'pointer',
+                background: activeTab === t.value ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : '#f1f5f9',
+                color: activeTab === t.value ? '#fff' : '#475569' }}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+        <input value={search} onChange={e => setSearch(e.target.value)}
+          placeholder="Search by title or admin..."
+          style={{ padding: '9px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 14, outline: 'none', width: 260 }} />
+      </div>
+
+      {/* Resources */}
+      {filtered.length === 0 ? (
+        <div style={{ background: '#fff', borderRadius: 16, padding: 48, textAlign: 'center', border: '1.5px solid #f1f5f9' }}>
+          <div style={{ fontSize: 48, marginBottom: 12 }}>📂</div>
+          <div style={{ fontWeight: 600, color: '#0f172a' }}>No resources found</div>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {filtered.map(r => {
+            const badge = statusBadge(r.status, r.is_published)
+            return (
+              <div key={r.id} style={{ background: '#fff', borderRadius: 14, border: '1.5px solid #f1f5f9', padding: '16px 20px', boxShadow: '0 2px 6px rgba(0,0,0,0.04)', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' as any }}>
+                {/* Status bar */}
+                <div style={{ width: 4, height: 48, borderRadius: 4, flexShrink: 0, background: r.status === 'approved' ? '#16a34a' : r.status === 'pending' ? '#ca8a04' : '#dc2626' }} />
+
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
+                    <span style={badge.style}>{badge.label}</span>
+                    {r.resource_types?.name && (
+                      <span style={{ fontSize: 11, color: '#6366f1', background: '#eef2ff', padding: '3px 8px', borderRadius: 6, fontWeight: 600 }}>
+                        {r.resource_types.name}
+                      </span>
+                    )}
+                  </div>
+                  <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{r.title}</div>
+                  <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 3 }}>
+                    {r.subjects?.name && <span>{r.subjects.name} · </span>}
+                    <span>By {r.profiles?.full_name || r.profiles?.email || 'Unknown'}</span>
+                    <span> · {new Date(r.created_at).toLocaleDateString('en-IN')}</span>
+                  </div>
+                </div>
+
+                {/* Actions */}
+                <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' as any }}>
+                  {/* View */}
+                  {r.file_url && !r.file_url.startsWith('pending-') && (
+                    <a href={`/api/resources/${r.id}/download`} target="_blank" rel="noopener noreferrer"
+                      style={{ padding: '7px 12px', background: '#eff6ff', color: '#3b82f6', fontWeight: 700, fontSize: 12, borderRadius: 8, textDecoration: 'none' }}>
+                      👁 View
+                    </a>
+                  )}
+                  {/* View live on site */}
+                  {r.status === 'approved' && (
+                    <Link href={`/resources/${r.id}`} target="_blank"
+                      style={{ padding: '7px 12px', background: '#dcfce7', color: '#16a34a', fontWeight: 700, fontSize: 12, borderRadius: 8, textDecoration: 'none' }}>
+                      🌐 Live
+                    </Link>
+                  )}
+                  {/* Toggle publish */}
+                  {r.status === 'approved' && (
+                    <button type="button" onClick={() => handleTogglePublish(r)}
+                      style={{ padding: '7px 12px', background: r.is_published ? '#fef9c3' : '#f0fdf4', color: r.is_published ? '#ca8a04' : '#16a34a', fontWeight: 700, fontSize: 12, border: 'none', borderRadius: 8, cursor: 'pointer' }}>
+                      {r.is_published ? '📴 Unpublish' : '📢 Publish'}
+                    </button>
+                  )}
+                  {/* Review pending */}
+                  {r.status === 'pending' && (
+                    <Link href={`/superadmin/approvals/${r.id}`}
+                      style={{ padding: '7px 12px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 12, borderRadius: 8, textDecoration: 'none' }}>
+                      ✅ Review
+                    </Link>
+                  )}
+                  {/* Delete */}
+                  <button type="button" onClick={() => handleDelete(r.id, r.title)} disabled={deleting === r.id}
+                    style={{ padding: '7px 12px', background: '#fee2e2', color: '#dc2626', fontWeight: 700, fontSize: 12, border: 'none', borderRadius: 8, cursor: deleting === r.id ? 'not-allowed' : 'pointer', opacity: deleting === r.id ? 0.6 : 1 }}>
+                    {deleting === r.id ? '…' : '🗑 Delete'}
+                  </button>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

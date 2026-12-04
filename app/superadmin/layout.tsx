@@ -9,6 +9,7 @@ export default async function SuperAdminLayout({ children }: { children: React.R
     { href: '/superadmin',                label: '🏠 Dashboard' },
     { href: '/superadmin/admins',         label: '👥 Admins' },
     { href: '/superadmin/approvals',      label: '✅ Approvals' },
+    { href: '/superadmin/resources',      label: '📚 Resources' },
     { href: '/superadmin/analytics',      label: '📊 Analytics' },
     { href: '/superadmin/activity',       label: '📋 Activity' },
     { href: '/superadmin/login-history',  label: '🔐 Login History' },

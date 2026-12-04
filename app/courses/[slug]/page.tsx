@@ -45,12 +45,11 @@ export default async function CourseSlugPage({
 
     if (course) {
 
-      // Fetch semesters for this course
+      // Fetch semesters for this course — no is_active filter so newly created ones show up
       const { data: semData } = await supabase
         .from('semesters')
         .select('id,name,semester_number')
         .eq('course_id', course.id)
-        .eq('is_active', true)
         .order('semester_number', { ascending: true })
 
       if (semData) {
