@@ -32,7 +32,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
       // Get semester
       const { data: semData } = await supabase
         .from('semesters')
-        .select('id,name,short_name,semester_number')
+        .select('id,name,semester_number')
         .eq('course_id', course.id)
         .eq('semester_number', semNumber)
         .eq('is_active', true)

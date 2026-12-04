@@ -48,7 +48,7 @@ export default async function CourseSlugPage({
       // Fetch semesters for this course
       const { data: semData } = await supabase
         .from('semesters')
-        .select('id,name,short_name,semester_number')
+        .select('id,name,semester_number')
         .eq('course_id', course.id)
         .eq('is_active', true)
         .order('semester_number', { ascending: true })
@@ -84,7 +84,7 @@ export default async function CourseSlugPage({
         <div style={{ textAlign: 'center', padding: 48 }}>
           <div style={{ fontSize: 64, marginBottom: 16 }}>🎓</div>
           <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>Course Not Found</h1>
-          <p style={{ color: '#64748b', marginBottom: 24 }}>We could not find a course matching &quot;{courseCode}&quot;.</p>
+          <p style={{ color: '#64748b', marginBottom: 24 }}>We could not find a course matching &quot;{slug}&quot;.</p>
           <Link href="/courses" style={{ padding: '12px 28px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 12, textDecoration: 'none', fontWeight: 700, fontSize: 15 }}>
             ← Back to Courses
           </Link>
@@ -142,7 +142,18 @@ export default async function CourseSlugPage({
         {semesters.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '48px 24px', background: '#fff', borderRadius: 20, border: '1.5px solid #f1f5f9' }}>
             <div style={{ fontSize: 48, marginBottom: 12 }}>📋</div>
-            <p style={{ color: '#64748b', fontSize: 16 }}>No semesters found for this course yet.</p>
+            <h3 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', marginBottom: 8 }}>No Semesters Available Yet</h3>
+            <p style={{ color: '#64748b', fontSize: 15, marginBottom: 20, maxWidth: 400, margin: '0 auto 20px' }}>
+              Semesters for <strong>{course.name}</strong> haven&apos;t been set up yet.
+            </p>
+            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' as any }}>
+              <Link href="/courses" style={{ padding: '10px 20px', background: '#f1f5f9', color: '#374151', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+                ← All Courses
+              </Link>
+              <Link href="/sign-in" style={{ padding: '10px 20px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
+                Admin Login
+              </Link>
+            </div>
           </div>
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(220px,1fr))', gap: 20 }}>

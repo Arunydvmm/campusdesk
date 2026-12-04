@@ -1,0 +1,117 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": 1,
+      "severity": "HIGH",
+      "title": "Missing unique indexes on courses(university_id, code) and branches(course_id, code) break all upserts",
+      "location": "Database Migration section — Postgres function 'Natural keys used for upsert matching'",
+      "summary": "courses has UNIQUE(university_id, name) and branches has UNIQUE(course_id, name). The import function uses ON CONFLICT (university_id, code) and ON CONFLICT (course_id, code) respectively. Without unique indexes on the code columns, every import aborts with a Postgres constraint error.",
+      "fix": "Add CREATE UNIQUE INDEX IF NOT EXISTS idx_courses_university_code ON courses(university_id, code) WHERE code IS NOT NULL; and CREATE UNIQUE INDEX IF NOT EXISTS idx_branches_course_code ON branches(course_id, code) WHERE code IS NOT NULL; to 012_academic_structure.sql before defining perform_academic_import."
+    },
+    {
+      "id": 2,
+      "severity": "HIGH",
+      "title": "DROP CONSTRAINT IF EXISTS on semesters omits constraint name — migration will fail",
+      "location": "Database Migration section — 'New columns on existing tables'",
+      "summary": "Postgres syntax requires a name after DROP CONSTRAINT IF EXISTS. The auto-generated name from 001_initial_schema.sql is semesters_course_id_semester_number_key. The design omits it, making the migration a syntax error.",
+      "fix": "Replace vague instruction with: ALTER TABLE semesters DROP CONSTRAINT IF EXISTS semesters_course_id_semester_number_key; followed by ADD CONSTRAINT semesters_course_branch_scheme_semester_key UNIQUE (course_id, branch_id, scheme_id, semester_number);"
+    },
+    {
+      "id": 3,
+      "severity": "HIGH",
+      "title": "UNIQUE(course_id, branch_id, scheme_id, semester_number) with NULLs is not enforced — allows duplicate non-branched semesters",
+      "location": "Database Migration — Semester uniqueness per scheme invariant and edge cases",
+      "summary": "Postgres treats each NULL as distinct in UNIQUE constraints, so two rows (course_id=X, NULL, NULL, 1) do not conflict. The design applies a partial index fix for academic_schemes but not for semesters, allowing unlimited duplicate semesters for courses without branches.",
+      "fix": "Add partial unique indexes: CREATE UNIQUE INDEX IF NOT EXISTS semesters_no_branch_unique ON semesters(course_id, scheme_id, semester_number) WHERE branch_id IS NULL; and CREATE UNIQUE INDEX IF NOT EXISTS semesters_no_scheme_unique ON semesters(course_id, branch_id, semester_number) WHERE scheme_id IS NULL;"
+    },
+    {
+      "id": 4,
+      "severity": "HIGH",
+      "title": "semesters.scheme_id FK to academic_schemes is never added in the migration",
+      "location": "Database Migration — ALTER TABLE semesters, comment 'FK added after academic_schemes is created'",
+      "summary": "The migration snippet adds scheme_id UUID with no REFERENCES clause and no subsequent ALTER TABLE adds the FK. The comment says it will be added after academic_schemes is created, but that statement is absent from the design.",
+      "fix": "After the academic_schemes CREATE TABLE, add: ALTER TABLE semesters ADD CONSTRAINT fk_semesters_scheme FOREIGN KEY (scheme_id) REFERENCES academic_schemes(id);"
+    },
+    {
+      "id": 5,
+      "severity": "HIGH",
+      "title": "REPLACE mode UI references assign-courses API for subject count — wrong endpoint",
+      "location": "ImporterTab.tsx description — 'REPLACE mode UI' paragraph",
+      "summary": "The design says 'Selecting a scheme calls the history/assign-courses API to fetch the count of active subjects for that scheme.' The assign-courses GET returns {admins, courses} and has no scheme or subject data. No endpoint in the file inventory returns subjects-by-scheme counts, which FR-4.7 requires for the confirmation dialog.",
+      "fix": "Define a new endpoint GET /api/superadmin/academic-structure/scheme-subjects?courseCode=X&schemeCode=Y returning {subjectCount, subjects:[{id,name,hasActiveResources}]} and add it to the File Inventory."
+    },
+    {
+      "id": 6,
+      "severity": "HIGH",
+      "title": "ExistingData.subjects query is unspecified — multi-join required, legacy NULL-scheme subjects unhandled",
+      "location": "lib/academic-structure/validator.ts section and validate/route.ts step 8",
+      "summary": "Building the subjects composite key (course_code|branch_code|scheme_code|semester_number|subject_code) from the database requires joining subjects→semesters→academic_schemes→courses→branches. The design says only 'one query each for courses and subjects composites' without specifying the join. Pre-existing subjects with semesters.scheme_id=NULL cannot be represented in the composite key.",
+      "fix": "Specify the full Supabase query with nested selects and define the NULL-scheme handling rule (e.g., key pre-migration subjects as course_code|branch_code||semester_number|subject_code with empty scheme segment)."
+    },
+    {
+      "id": 7,
+      "severity": "MEDIUM",
+      "title": "REPLACE mode resource protection check omits is_published=true — narrows scope vs. FR-5.3",
+      "location": "Edge Cases section — 'Subject with active resource reference in REPLACE mode'; perform_academic_import invariant row",
+      "summary": "Design checks: status IN ('approved','pending'). FR-5.3 requires: is_published=true OR status IN ('approved','pending'). A resource with status='draft' and is_published=true would not be detected, allowing its parent subject to be incorrectly deactivated.",
+      "fix": "Change the Postgres function protection check to: EXISTS (SELECT 1 FROM resources WHERE subject_id=s.id AND (is_published=true OR status IN ('approved','pending')))"
+    },
+    {
+      "id": 8,
+      "severity": "MEDIUM",
+      "title": "Client-side mode reclassification skips DB cross-checks, violating FR-3.5 on mode change",
+      "location": "ImporterTab.tsx — Mode selector paragraph; interaction with FR-4.6 and FR-3.5",
+      "summary": "When mode changes after initial validate, the client applies a simplified re-filter without DB state. For update_existing, the check 'course doesn't exist→error' is never re-applied. For replace_selected_scheme, only a string match on scheme_code is applied. The user can confirm an import with unchecked rows.",
+      "fix": "Trigger a second server call to /api/superadmin/academic-structure/validate using the existing fileToken and new mode parameter, reusing the cached parsed rows to avoid re-parsing."
+    },
+    {
+      "id": 9,
+      "severity": "MEDIUM",
+      "title": "Error report download does not specify CSV output — FR-4.4 requires xlsx/csv split button",
+      "location": "ImporterTab.tsx — Error report download paragraph",
+      "summary": "downloadErrorReport(results, format) accepts a format parameter but only describes generating xlsx via dynamic import('xlsx'). No code path for CSV output is defined. FR-4.4 requires a split button with both format options.",
+      "fix": "Add: for format='csv', serialize error rows to a CSV string using Array.prototype.join, create a Blob with type 'text/csv', and trigger download via URL.createObjectURL. No extra library needed."
+    },
+    {
+      "id": 10,
+      "severity": "MEDIUM",
+      "title": "ValidationResult.action mixes permanent errors and mode-dependent classifications without distinction",
+      "location": "validate/route.ts steps 11-12; ImporterTab.tsx mode-selector description",
+      "summary": "The server returns ValidationResult[] with action values that are either permanent (format/content errors) or mode-dependent (skip/create/update). The client re-filter has no way to distinguish them, risking overwriting permanent 'error' actions.",
+      "fix": "Add a 'permanent: boolean' field to ValidationResult. Set permanent=true for all format/content validation errors; set permanent=false for mode-dependent classifications. Document that the client re-filter only reclassifies rows where permanent===false."
+    },
+    {
+      "id": 11,
+      "severity": "MEDIUM",
+      "title": "History [id] route has two contradictory GET handler descriptions — coder cannot determine which to implement",
+      "location": "app/api/superadmin/academic-structure/history/[id]/route.ts section",
+      "summary": "The design first says the client fetches JSON then uses xlsx client-side, then immediately says 'Actually... [server-side ?format=xlsx handler].' Both approaches are described as the implementation. A coder implementing this will not know which to build.",
+      "fix": "Remove the first (client-side xlsx) description entirely. Keep only the server-side ?format=xlsx handler approach and document that HistoryTab calls GET /api/.../history/[id]?format=xlsx and triggers URL.createObjectURL on the binary response."
+    },
+    {
+      "id": 12,
+      "severity": "NIT",
+      "title": "Design claims all existing superadmin pages use inline access-denied element, but activity/page.tsx uses redirect()",
+      "location": "Overview section: 'auth guards that return an inline access-denied element (never redirect)'",
+      "summary": "Verified: app/superadmin/activity/page.tsx calls redirect('/superadmin-login'). The design's blanket claim is imprecise; the pattern is mixed across existing pages.",
+      "fix": "Change wording to: 'For the new academic-structure page, use the inline access-denied element (same as admins/page.tsx and approvals/page.tsx).'"
+    },
+    {
+      "id": 13,
+      "severity": "NIT",
+      "title": "perform_academic_import function body is prose-only — no PL/pgSQL for core loop, deactivation, or mode branching",
+      "location": "Database Migration — Postgres import transaction function",
+      "summary": "The function skeleton is a bare DECLARE/BEGIN/RETURN/EXCEPTION block. The critical transactional logic (per-row upsert loop, ON CONFLICT mode selection, REPLACE deactivation, resource-protection check) is described only in prose. This leaves significant implementation detail unspecified for the coder.",
+      "fix": "Add a PL/pgSQL pseudocode block covering the per-row loop structure, mode branching (IF p_mode = 'replace_selected_scheme' THEN ...), and the deactivation UPDATE with the resource-protection EXISTS subquery."
+    },
+    {
+      "id": 14,
+      "severity": "NIT",
+      "title": "ActivityLogParams.category extension shown in prose only — no concrete TypeScript diff",
+      "location": "Modified files section and Overview Logging note",
+      "summary": "The design says 'extends via TypeScript union' but does not show the actual line change to lib/permissions.ts. With ignoreBuildErrors:true this won't block the build, but IDEs will flag the type error.",
+      "fix": "Show the diff: change 'login' | 'resource' | 'content' | 'permission' | 'security' | 'system' to add | 'academic_import' | 'course_assignment' on the category field of ActivityLogParams."
+    }
+  ]
+}
