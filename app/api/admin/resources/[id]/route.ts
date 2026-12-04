@@ -2,110 +2,123 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 
-export async function PATCH(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+// PATCH — update own pending/rejected resource
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const profile = await getUserProfile() as any
     if (!profile || (profile.role !== 'admin' && profile.role !== 'super_admin')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const { id } = await params
     const service = createServiceClient()
 
-    // Fetch current resource to verify ownership + status
-    const { data: resource, error: fetchErr } = await service
+    // Verify ownership and status
+    const { data: resource } = await service
       .from('resources')
-      .select('id, uploaded_by, status')
+      .select('id, status, uploaded_by, file_url')
       .eq('id', id)
       .single() as any
 
-    if (fetchErr || !resource) {
-      return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+    if (!resource) return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+
+    // Admins can only edit their own resources
+    if (profile.role !== 'super_admin' && resource.uploaded_by !== profile.id) {
+      return NextResponse.json({ error: 'You can only edit your own resources' }, { status: 403 })
     }
 
-    if (resource.uploaded_by !== profile.id && profile.role !== 'super_admin') {
-      return NextResponse.json({ error: 'You do not own this resource' }, { status: 403 })
-    }
-
-    if (resource.status === 'approved' || resource.status === 'published') {
-      return NextResponse.json({ error: 'Cannot edit approved or published resources' }, { status: 400 })
+    // Cannot edit approved/published resources (unless super admin)
+    if (profile.role !== 'super_admin' && (resource.status === 'approved')) {
+      return NextResponse.json({ error: 'Approved resources cannot be edited. Contact Super Admin.' }, { status: 403 })
     }
 
     const body = await request.json()
-    const { title, description, year, tags, resource_type_id, subject_id } = body
+    const { title, description, year, tags, resource_type_id, subject_id, semester_id, course_id, university_id } = body
 
-    const updateData: Record<string, any> = { status: 'pending' }
-    if (title !== undefined) updateData.title = title
-    if (description !== undefined) updateData.description = description
-    if (year !== undefined) updateData.year = year
-    if (tags !== undefined) updateData.tags = tags
-    if (resource_type_id !== undefined) updateData.resource_type_id = resource_type_id
-    if (subject_id !== undefined) updateData.subject_id = subject_id
-
-    const { data, error } = await service
+    const { data: updated, error } = await service
       .from('resources')
-      .update(updateData)
+      .update({
+        title:           title || undefined,
+        description:     description || null,
+        year:            year || null,
+        tags:            tags || null,
+        resource_type_id: resource_type_id || undefined,
+        subject_id:      subject_id || null,
+        semester_id:     semester_id || null,
+        course_id:       course_id || null,
+        university_id:   university_id || null,
+        status:          'pending',      // reset to pending for re-approval
+        is_published:    false,
+        updated_at:      new Date().toISOString(),
+      })
       .eq('id', id)
-      .select('id, title, description, year, tags, status, resource_type_id, subject_id')
+      .select()
       .single() as any
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 })
-    return NextResponse.json(data)
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    // Create new approval request
+    await service.from('approvals').insert({
+      entity_type:  'resource',
+      entity_id:    id,
+      requested_by: profile.id,
+      status:       'pending',
+      requested_at: new Date().toISOString(),
+    }) as any
+
+    return NextResponse.json({ success: true, resource: updated })
   } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Internal error' }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 })
   }
 }
 
-export async function DELETE(
-  request: Request,
-  { params }: { params: Promise<{ id: string }> }
-) {
+// DELETE — delete own pending/rejected resource
+export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const profile = await getUserProfile() as any
     if (!profile || (profile.role !== 'admin' && profile.role !== 'super_admin')) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
     const { id } = await params
     const service = createServiceClient()
 
-    // Fetch current resource to verify ownership + status + file_path
-    const { data: resource, error: fetchErr } = await service
+    // Verify ownership
+    const { data: resource } = await service
       .from('resources')
-      .select('id, uploaded_by, status, file_path')
+      .select('id, status, uploaded_by, file_url')
       .eq('id', id)
       .single() as any
 
-    if (fetchErr || !resource) {
-      return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+    if (!resource) return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
+
+    if (profile.role !== 'super_admin' && resource.uploaded_by !== profile.id) {
+      return NextResponse.json({ error: 'You can only delete your own resources' }, { status: 403 })
     }
 
-    if (resource.uploaded_by !== profile.id && profile.role !== 'super_admin') {
-      return NextResponse.json({ error: 'You do not own this resource' }, { status: 403 })
+    if (profile.role !== 'super_admin' && resource.status === 'approved') {
+      return NextResponse.json({ error: 'Approved resources cannot be deleted. Contact Super Admin.' }, { status: 403 })
     }
 
-    if (resource.status !== 'pending' && resource.status !== 'rejected') {
-      return NextResponse.json({ error: 'Can only delete pending or rejected resources' }, { status: 400 })
-    }
-
-    // Delete from storage if file_path exists
-    if (resource.file_path) {
+    // Delete from storage if URL is a Supabase storage URL
+    if (resource.file_url && resource.file_url.includes('/storage/v1/object/public/resources/')) {
       try {
-        await service.storage.from('resources').remove([resource.file_path])
+        const path = resource.file_url.split('/storage/v1/object/public/resources/')[1]
+        if (path) await service.storage.from('resources').remove([decodeURIComponent(path)])
       } catch {}
     }
 
-    const { error } = await service
-      .from('resources')
-      .delete()
-      .eq('id', id) as any
+    // Delete related records
+    await service.from('approvals').delete().eq('entity_id', id) as any
+    await service.from('bookmarks').delete().eq('resource_id', id) as any
+    await service.from('downloads').delete().eq('resource_id', id) as any
 
-    if (error) return NextResponse.json({ error: error.message }, { status: 400 })
+    // Delete the resource
+    const { error } = await service.from('resources').delete().eq('id', id) as any
+    if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
     return NextResponse.json({ success: true })
   } catch (e: any) {
-    return NextResponse.json({ error: e.message || 'Internal error' }, { status: 500 })
+    return NextResponse.json({ error: e.message }, { status: 500 })
   }
 }
