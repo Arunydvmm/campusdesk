@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 
 const PAGE_TYPES = ['home', 'about', 'faq', 'announcement', 'privacy', 'terms', 'contact']
 const SECTION_KEYS = {
-  home: ['hero', 'features', 'stats', 'cta', 'faq', 'privacy', 'hero_image'],
+  home: ['hero', 'features', 'stats', 'cta', 'faq', 'privacy', 'hero_image', 'hero_overlay'],
   about: ['intro', 'team', 'mission'],
   faq: ['general', 'technical', 'account'],
   announcement: ['latest', 'important'],
@@ -134,7 +134,7 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
       <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 24, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', marginBottom: 24 }}>
         <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 4px' }}>🖼️ Homepage Hero Image</h2>
         <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px' }}>
-          Upload a background image for the homepage hero (text is overlaid on top). Recommended: <strong>wide landscape, e.g. 1920 × 1080 px</strong> (PNG, JPG, WebP, SVG or GIF, max 5MB). A light/white overlay keeps text readable.
+          Upload a background image for the homepage hero (text is overlaid on top). Recommended: <strong>wide landscape, e.g. 1920 × 1080 px</strong> (PNG, JPG, WebP, SVG or GIF, max 5MB). A light/white overlay keeps text readable — adjust its strength via the <strong>hero_overlay</strong> section below (value 0–1, e.g. 0.78).
         </p>
         <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ width: 180, height: 154, borderRadius: 12, overflow: 'hidden', border: '1.5px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>

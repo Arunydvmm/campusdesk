@@ -17,6 +17,13 @@ const DEFAULT_CONTENT = [
   },
   {
     page_type: 'home',
+    section_key: 'hero_overlay',
+    title: 'Hero Overlay Opacity',
+    content: '0.78',
+    is_published: true,
+  },
+  {
+    page_type: 'home',
     section_key: 'stats',
     title: 'Platform Statistics',
     content: JSON.stringify({

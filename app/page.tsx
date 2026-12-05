@@ -126,6 +126,8 @@ export default async function HomePage() {
   const heroImageUrl  = heroImageRow?.content && /^(https?:)?\/\//.test(heroImageRow.content) || heroImageRow?.content?.startsWith('/')
     ? heroImageRow.content
     : '/hero-illustration.svg'
+  const heroOverlayRow = cms.find((c: any) => c.section_key === 'hero_overlay')
+  const overlayOpacity = Math.min(1, Math.max(0, parseFloat(String(heroOverlayRow?.content ?? '').replace(/"/g, '')) || 0.78))
 
   return (
     <>
@@ -154,7 +156,7 @@ export default async function HomePage() {
       <section
         className="cd-hero"
         style={{
-          backgroundImage: `linear-gradient(rgba(239,246,255,0.78), rgba(245,243,255,0.88)), url(${heroImageUrl})`,
+          backgroundImage: `linear-gradient(rgba(239,246,255,${overlayOpacity}), rgba(245,243,255,${Math.min(1, overlayOpacity + 0.1)})), url(${heroImageUrl})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
