@@ -10,7 +10,7 @@ async function getUserQueries(userId: string) {
     const { data } = await supabase
       .from('queries')
       .select('id, title, description, status, category, priority, created_at, updated_at, resource_id')
-      .eq('student_id', userId)
+      .eq('user_id', userId)
       .order('created_at', { ascending: false }) as any
     return data || []
   } catch { return [] }
@@ -18,8 +18,8 @@ async function getUserQueries(userId: string) {
 
 const statusStyle = (s: string) => ({
   padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,
-  background: s === 'resolved' ? '#dcfce7' : s === 'open' ? '#eff6ff' : s === 'in_progress' ? '#fef9c3' : '#f1f5f9',
-  color:      s === 'resolved' ? '#16a34a' : s === 'open' ? '#2563eb' : s === 'in_progress' ? '#ca8a04' : '#64748b',
+  background: s === 'resolved' ? '#dcfce7' : s === 'pending' ? '#eff6ff' : s === 'in_progress' ? '#fef9c3' : '#f1f5f9',
+  color:      s === 'resolved' ? '#16a34a' : s === 'pending' ? '#2563eb' : s === 'in_progress' ? '#ca8a04' : '#64748b',
 } as any)
 
 const priorityStyle = (p: string) => ({
@@ -42,7 +42,7 @@ export default async function QueriesPage() {
 
   const queries = await getUserQueries(session.user.id)
   const counts = {
-    open: queries.filter((q: any) => q.status === 'open').length,
+    open: queries.filter((q: any) => q.status === 'pending').length,
     in_progress: queries.filter((q: any) => q.status === 'in_progress').length,
     resolved: queries.filter((q: any) => q.status === 'resolved').length,
     total: queries.length,

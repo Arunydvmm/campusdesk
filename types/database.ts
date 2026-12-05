@@ -171,13 +171,13 @@ export interface Database {
       queries: {
         Row: {
           id: string
-          student_id: string
+          user_id: string
           resource_id: string | null
-          category: 'technical' | 'content' | 'access' | 'general'
+          category: string
           priority: 'low' | 'medium' | 'high'
           title: string
           description: string
-          status: 'open' | 'in_progress' | 'resolved' | 'closed'
+          status: 'pending' | 'in_progress' | 'resolved' | 'closed'
           created_at: string
           updated_at: string
         }
@@ -189,7 +189,8 @@ export interface Database {
           id: string
           query_id: string
           responder_id: string
-          response_text: string
+          response: string
+          is_internal: boolean
           created_at: string
         }
         Insert: Omit<Database['public']['Tables']['query_responses']['Row'], 'id' | 'created_at'>

@@ -20,8 +20,6 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       meta_title:       meta_title || null,
       meta_description: meta_description || null,
       is_published:     is_published ?? false,
-      published_at:     is_published ? new Date().toISOString() : null,
-      published_by:     is_published ? profile.id : null,
       updated_by:       profile.id,
       updated_at:       new Date().toISOString(),
     }).eq('id', id).select().single() as any

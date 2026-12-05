@@ -33,7 +33,7 @@ export default async function SuperAdminDashboard() {
       service.from('approvals').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
       service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student'),
       service.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'admin'),
-      service.from('queries').select('*', { count: 'exact', head: true }).eq('status', 'open'),
+      service.from('queries').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
     ]) as any[]
     stats.resources = r.count || 0
     stats.pending   = p.count || 0

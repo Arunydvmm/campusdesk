@@ -7,8 +7,8 @@ import { notFound } from 'next/navigation'
 
 const statusStyle = (s: string) => ({
   padding: '4px 12px', borderRadius: 999, fontSize: 12, fontWeight: 700,
-  background: s === 'resolved' ? '#dcfce7' : s === 'open' ? '#eff6ff' : s === 'in_progress' ? '#fef9c3' : '#f1f5f9',
-  color:      s === 'resolved' ? '#16a34a' : s === 'open' ? '#2563eb' : s === 'in_progress' ? '#ca8a04' : '#64748b',
+  background: s === 'resolved' ? '#dcfce7' : s === 'pending' ? '#eff6ff' : s === 'in_progress' ? '#fef9c3' : '#f1f5f9',
+  color:      s === 'resolved' ? '#16a34a' : s === 'pending' ? '#2563eb' : s === 'in_progress' ? '#ca8a04' : '#64748b',
 } as any)
 
 const priorityStyle = (p: string) => ({
@@ -39,20 +39,20 @@ export default async function QueryDetailPage({ params }: { params: Promise<{ id
   try {
     const { data: q } = await service
       .from('queries')
-      .select('id, title, description, status, category, priority, created_at, updated_at, student_id, resource_id')
+      .select('id, title, description, status, category, priority, created_at, updated_at, user_id, resource_id')
       .eq('id', id)
       .maybeSingle() as any
 
     // Students can only see their own queries; admins/super_admins can see all
     const isStaff = profile.role === 'admin' || profile.role === 'super_admin'
-    if (q && (isStaff || q.student_id === profile.id)) {
+    if (q && (isStaff || q.user_id === profile.id)) {
       query = q
     }
 
     if (query) {
       const { data: res } = await service
         .from('query_responses')
-        .select('id, response_text, created_at, responder_id')
+        .select('id, response, created_at, responder_id')
         .eq('query_id', id)
         .order('created_at', { ascending: true }) as any
       responses = res || []
@@ -118,7 +118,7 @@ export default async function QueryDetailPage({ params }: { params: Promise<{ id
                 </div>
                 <span style={{ fontSize: 12, color: '#94a3b8' }}>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </div>
-              <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{r.response_text}</p>
+              <p style={{ fontSize: 14, color: '#475569', lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{r.response}</p>
             </div>
           ))}
         </div>

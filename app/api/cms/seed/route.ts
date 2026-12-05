@@ -122,8 +122,6 @@ export async function POST() {
         await service.from('cms_content').insert({
           ...item,
           updated_by: profile.id,
-          published_by: item.is_published ? profile.id : null,
-          published_at: item.is_published ? new Date().toISOString() : null,
         }) as any
         count++
       }

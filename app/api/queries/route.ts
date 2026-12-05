@@ -12,13 +12,13 @@ export async function POST(request: Request) {
 
     const service = createServiceClient()
     const { data, error } = await service.from('queries').insert({
-      student_id:  session.user.id,
+      user_id:     session.user.id,
       title,
       description,
       category:    category || 'general',
       priority:    priority || 'low',
       resource_id: resource_id || null,
-      status:      'open',
+      status:      'pending',
     }).select().single() as any
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
@@ -36,7 +36,7 @@ export async function GET(request: Request) {
     const service = createServiceClient()
     const { data } = await service.from('queries')
       .select('id, title, status, category, priority, created_at')
-      .eq('student_id', session.user.id)
+      .eq('user_id', session.user.id)
       .order('created_at', { ascending: false }) as any
 
     return NextResponse.json({ queries: data || [] })

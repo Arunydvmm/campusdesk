@@ -28,7 +28,7 @@ export default async function StudentDashboard() {
       service.from('bookmarks').select('id, resources(id,title,resource_types(name))').eq('user_id', profile.id).limit(5),
       service.from('downloads').select('id, created_at, resources(id,title,resource_types(name))').eq('user_id', profile.id).order('created_at', { ascending: false }).limit(5),
       service.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6),
-      service.from('queries').select('id', { count: 'exact', head: true }).eq('student_id', profile.id),
+      service.from('queries').select('id', { count: 'exact', head: true }).eq('user_id', profile.id),
     ]) as any[]
     bookmarks = b.data || []
     downloads = d.data || []

@@ -65,35 +65,19 @@ export async function POST(request: Request) {
     const { data: urlData } = service.storage.from(BUCKET).getPublicUrl(filePath)
     const imageUrl = urlData.publicUrl
 
-    // Upsert the CMS row (no unique constraint guaranteed, so select-then-write)
-    const { data: existing } = await service
-      .from('cms_content')
-      .select('id')
-      .eq('page_type', SECTION.page_type)
-      .eq('section_key', SECTION.section_key)
-      .maybeSingle() as any
+    // Upsert the CMS row — cms_content has UNIQUE(page_type, section_key)
+    const { error: upsertError } = await service.from('cms_content').upsert({
+      page_type: SECTION.page_type,
+      section_key: SECTION.section_key,
+      title: 'Hero Image',
+      content: imageUrl,
+      is_published: true,
+      updated_by: profile.id,
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'page_type,section_key' }) as any
 
-    if (existing?.id) {
-      await service.from('cms_content').update({
-        title: 'Hero Image',
-        content: imageUrl,
-        is_published: true,
-        published_by: profile.id,
-        published_at: new Date().toISOString(),
-        updated_by: profile.id,
-        updated_at: new Date().toISOString(),
-      }).eq('id', existing.id) as any
-    } else {
-      await service.from('cms_content').insert({
-        page_type: SECTION.page_type,
-        section_key: SECTION.section_key,
-        title: 'Hero Image',
-        content: imageUrl,
-        is_published: true,
-        published_by: profile.id,
-        published_at: new Date().toISOString(),
-        updated_by: profile.id,
-      }) as any
+    if (upsertError) {
+      return NextResponse.json({ error: 'Failed to save hero image: ' + upsertError.message }, { status: 500 })
     }
 
     return NextResponse.json({ success: true, imageUrl })
