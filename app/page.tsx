@@ -133,6 +133,7 @@ export default async function HomePage() {
             <div className="cd-logo-icon">🎓</div>
             <span className="cd-logo-text">CampusDesk</span>
           </Link>
+          <Link href="/search" className="cd-nav-search" aria-label="Search">🔍</Link>
           <div className="cd-nav-links">
             <Link href="/courses"  className="cd-nav-link">Courses</Link>
             <Link href="/notes"    className="cd-nav-link">Notes</Link>

@@ -6,6 +6,7 @@ export const homepageCSS = [
   ".cd-logo-text{font-size:20px;font-weight:800;background:linear-gradient(135deg,#2563eb,#4f46e5);-webkit-background-clip:text;-webkit-text-fill-color:transparent}",
   ".cd-nav-links{display:flex;align-items:center;gap:28px;font-size:14px;font-weight:500}",
   ".cd-nav-link{color:#475569;text-decoration:none}",
+  ".cd-nav-search{display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:10px;color:#475569;text-decoration:none;font-size:17px;border:1.5px solid #e2e8f0;background:#fff;margin-left:auto}",
   ".cd-btn-primary{padding:9px 20px;border-radius:10px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-weight:700;font-size:14px;text-decoration:none;box-shadow:0 2px 10px rgba(37,99,235,0.3)}",
   ".cd-hero{padding:120px 24px 80px;background:linear-gradient(145deg,#eff6ff,#eef2ff,#f5f3ff);position:relative;overflow:hidden;background-size:cover;background-position:center}",
   ".cd-hero-blob1{position:absolute;top:40px;left:-40px;width:400px;height:400px;border-radius:50%;background:rgba(99,102,241,0.12);filter:blur(80px);pointer-events:none}",
@@ -85,6 +86,8 @@ export const homepageCSS = [
   /* Mobile styles */
   "@media(max-width:640px){",
   ".cd-nav-links{display:none}",
+  ".cd-nav-search{display:flex}",
+  ".cd-search-wrap{display:none}",
   ".cd-h1{font-size:2.2rem}",
   ".cd-sub{font-size:16px}",
   ".cd-hero{padding:96px 16px 56px}",
