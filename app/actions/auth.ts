@@ -1,9 +1,27 @@
 'use server'
 
-import { createClient } from '@/lib/supabase/server'
+import { createClient, createServiceClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
+import { headers } from 'next/headers'
 import type { SignInInput, SignUpInput } from '@/lib/validations/auth'
+
+async function logLogin(entry: { userId?: string | null; email: string; role?: string | null; success: boolean }) {
+  try {
+    const h = await headers()
+    const ip = h.get('x-forwarded-for')?.split(',')[0]?.trim() || h.get('x-real-ip') || null
+    const ua = h.get('user-agent') || null
+    const service = createServiceClient()
+    await service.from('login_history').insert({
+      user_id: entry.userId || null,
+      email: entry.email,
+      role: entry.role || null,
+      success: entry.success,
+      ip_address: ip,
+      user_agent: ua,
+    } as any)
+  } catch {}
+}
 
 export async  function signIn(data: SignInInput) {
   const supabase = await createClient()
@@ -14,6 +32,7 @@ export async  function signIn(data: SignInInput) {
   })
 
   if (error) {
+    await logLogin({ email: data.email, success: false })
     return { error: error.message }
   }
 
@@ -30,6 +49,7 @@ export async  function signIn(data: SignInInput) {
       .single()) as any
 
     if (profile) {
+      await logLogin({ userId: user.id, email: data.email, role: profile.role, success: true })
       revalidatePath('/', 'layout')
       
       if (profile.role === 'super_admin') {
@@ -82,6 +102,22 @@ export async function signUp(data: SignUpInput) {
 
 export async function signOut() {
   const supabase = await createClient()
+  try {
+    const { data: { user } } = await supabase.auth.getUser()
+    if (user) {
+      const service = createServiceClient()
+      const { data: last } = await service
+        .from('login_history')
+        .select('id')
+        .eq('user_id', user.id)
+        .is('logged_out_at', null)
+        .order('logged_in_at', { ascending: false })
+        .limit(1) as any
+      if (last?.[0]?.id) {
+        await service.from('login_history').update({ logged_out_at: new Date().toISOString() }).eq('id', last[0].id) as any
+      }
+    }
+  } catch {}
   await supabase.auth.signOut()
   revalidatePath('/', 'layout')
   redirect('/sign-in')

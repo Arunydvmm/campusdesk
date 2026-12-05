@@ -22,10 +22,12 @@ export default function SuperAdminLoginPage() {
       // Step 1: sign in
       const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
       if (authError) {
+        fetch('/api/auth/log-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, success: false }) }).catch(() => {})
         setError('Invalid email or password.')
         setLoading(false)
         return
       }
+      fetch('/api/auth/log-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, success: true }) }).catch(() => {})
 
       // Step 2: check role via server-side API (bypasses RLS issues)
       const res = await fetch('/api/auth/check-role')

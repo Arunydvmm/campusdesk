@@ -21,10 +21,12 @@ export default function AdminLoginPage() {
 
       const { error: authError } = await supabase.auth.signInWithPassword({ email, password })
       if (authError) {
+        fetch('/api/auth/log-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, success: false }) }).catch(() => {})
         setError('Invalid email or password.')
         setLoading(false)
         return
       }
+      fetch('/api/auth/log-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, success: true }) }).catch(() => {})
 
       // Check role via server-side API (bypasses RLS)
       const res = await fetch('/api/auth/check-role')
