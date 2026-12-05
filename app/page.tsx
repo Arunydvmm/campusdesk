@@ -165,11 +165,11 @@ export default async function HomePage() {
           <p className="cd-sub">
             Access thousands of notes, PYQs, solved papers and syllabus — all free for every AKTU student.
           </p>
-          <div className="cd-search-wrap">
+          <form className="cd-search-wrap" action="/search" method="get">
             <span style={{ padding: '0 8px', fontSize: 18 }}>🔍</span>
-            <input className="cd-search-input" type="text" placeholder="Search notes, PYQs, subjects…" />
-            <button className="cd-search-btn">Search</button>
-          </div>
+            <input className="cd-search-input" type="text" name="q" placeholder="Search notes, PYQs, subjects…" />
+            <button className="cd-search-btn" type="submit">Search</button>
+          </form>
           <div className="cd-ctas">
             <Link href="/courses"  className="cd-cta-main">📚 Browse by Course →</Link>
             <Link href="/sign-up" className="cd-cta-sec">⭐ Join Free Today</Link>
@@ -374,7 +374,7 @@ export default async function HomePage() {
       )}
 
       {/* CONTENT REQUEST — public, no login required */}
-      <section style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px' }}>
+      <section id="content-request" style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px', scrollMarginTop: 80 }}>
         <LazySection animation="fadeInUp">
           <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f5f3ff)', borderRadius: 20, padding: '40px 36px', border: '1.5px solid #e0e7ff' }}>
             <div style={{ textAlign: 'center', marginBottom: 28 }}>

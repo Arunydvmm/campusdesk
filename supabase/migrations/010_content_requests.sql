@@ -17,6 +17,12 @@ CREATE INDEX IF NOT EXISTS idx_content_requests_created ON content_requests(crea
 
 ALTER TABLE content_requests ENABLE ROW LEVEL SECURITY;
 
--- Only service role (API routes) can read/write; no public access
+-- Only service role (API routes) can read/write
 CREATE POLICY "service_bypass" ON content_requests
   FOR ALL TO service_role USING (true) WITH CHECK (true);
+
+-- Public can submit requests/reports (no login required)
+GRANT INSERT ON public.content_requests TO anon, authenticated;
+CREATE POLICY "public_can_submit" ON content_requests
+  FOR INSERT TO anon, authenticated
+  WITH CHECK (true);
