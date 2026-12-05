@@ -112,6 +112,11 @@ export default async function HomePage() {
     ['🏆', '98%', 'Success Rate'],
   ]
 
+  const marqueeItems: any[] = [
+    ...stats.map(([e, n, l]) => ({ type: 'stat', e, n, l })),
+    ...['100% Free', 'Verified Content', '5000+ Students', 'All AKTU Courses'].map(t => ({ type: 'trust', t })),
+  ]
+
   // CMS-managed sections (editable by Super Admin at /superadmin/cms)
   const faqSection    = cms.find((c: any) => c.section_key === 'faq')
   const privacySection = cms.find((c: any) => c.section_key === 'privacy')
@@ -174,12 +179,6 @@ export default async function HomePage() {
           <div className="cd-ctas">
             <Link href="/courses"  className="cd-cta-main">📚 Browse by Course →</Link>
           </div>
-          <div className="cd-trust">
-            <span>✅ 100% Free</span>
-            <span>✅ Verified Content</span>
-            <span>✅ 5000+ Students</span>
-            <span>✅ All AKTU Courses</span>
-          </div>
           </div>
         </div>
       </section>
@@ -188,13 +187,17 @@ export default async function HomePage() {
       <section className="cd-stats">
         <div className="cd-marquee">
           <div className="cd-marquee-track">
-            {[...stats, ...stats].map(([e, n, l], i) => (
-              <div className="cd-marquee-item" key={i}>
-                <span className="cd-stat-icon">{e}</span>
-                <span className="cd-stat-num">{n}</span>
-                <span className="cd-stat-label">{l}</span>
-              </div>
-            ))}
+            {[...marqueeItems, ...marqueeItems].map((item: any, i: number) =>
+              item.type === 'stat' ? (
+                <div className="cd-marquee-item" key={i}>
+                  <span className="cd-stat-icon">{item.e}</span>
+                  <span className="cd-stat-num">{item.n}</span>
+                  <span className="cd-stat-label">{item.l}</span>
+                </div>
+              ) : (
+                <span className="cd-marquee-chip" key={i}>✅ {item.t}</span>
+              )
+            )}
           </div>
         </div>
       </section>
@@ -310,23 +313,6 @@ export default async function HomePage() {
           </div>
         </section>
       )}
-
-      {/* CTA */}
-      <section className="cd-cta-section">
-        <div className="cd-cta-blob1" />
-        <div className="cd-cta-blob2" />
-        <LazySection animation="fadeIn">
-        <div className="cd-cta-inner">
-          <div className="cd-cta-pill">⭐ Trusted by 5000+ AKTU students</div>
-          <h2 className="cd-cta-h2">Start Your Journey Today</h2>
-          <p className="cd-cta-sub">Join thousands of AKTU students already using CampusDesk to ace their exams.</p>
-          <div className="cd-cta-btns">
-            <Link href="/sign-up" className="cd-cta-btn1">🚀 Create Free Account</Link>
-            <Link href="/notes"   className="cd-cta-btn2">📚 Browse Resources</Link>
-          </div>
-        </div>
-        </LazySection>
-      </section>
 
       {/* FAQ — managed via CMS (Super Admin → CMS → Home → faq) */}
       {faqItems.length > 0 && (
