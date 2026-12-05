@@ -259,9 +259,7 @@ export default async function ResourceDetailPage({
           <div style={{ background: '#fff', borderRadius: 20, padding: 24, border: '1.5px solid #f1f5f9' }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, color: '#0f172a', marginBottom: 8 }}>Report an Issue</h3>
             <p style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16, lineHeight: 1.5 }}>Found a problem with this resource? Let us know.</p>
-            <button style={{ width: '100%', padding: '10px 16px', borderRadius: 8, background: '#f1f5f9', color: '#374151', fontWeight: 600, fontSize: 13, border: '1.5px solid #e2e8f0', cursor: 'pointer' }}>
-              Report Issue
-            </button>
+            <ReportIssueButton resourceId={resource.id} resourceTitle={resource.title} />
           </div>
         </div>
       </div>

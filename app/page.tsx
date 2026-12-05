@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
 import LazySection from '@/components/LazySection'
+import ContentRequestForm from '@/components/ContentRequestForm'
 
 export const dynamic = 'force-dynamic'
 
@@ -143,8 +144,15 @@ export default async function HomePage() {
         </div>
       </nav>
 
-      {/* HERO */}
-      <section className="cd-hero">
+      {/* HERO — image as full-bleed background, text overlaid */}
+      <section
+        className="cd-hero"
+        style={{
+          backgroundImage: `linear-gradient(rgba(239,246,255,0.78), rgba(245,243,255,0.88)), url(${heroImageUrl})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      >
         <div className="cd-hero-blob1" />
         <div className="cd-hero-blob2" />
         <div className="cd-hero-inner">
@@ -172,15 +180,6 @@ export default async function HomePage() {
             <span>✅ 5000+ Students</span>
             <span>✅ All AKTU Courses</span>
           </div>
-          </div>
-          <div className="cd-hero-media">
-            <img
-              className="cd-hero-img"
-              src={heroImageUrl}
-              alt="Student studying with notes, PYQs and study materials on CampusDesk"
-              width="560"
-              height="480"
-            />
           </div>
         </div>
       </section>
@@ -373,6 +372,22 @@ export default async function HomePage() {
           </LazySection>
         </section>
       )}
+
+      {/* CONTENT REQUEST — public, no login required */}
+      <section style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px' }}>
+        <LazySection animation="fadeInUp">
+          <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f5f3ff)', borderRadius: 20, padding: '40px 36px', border: '1.5px solid #e0e7ff' }}>
+            <div style={{ textAlign: 'center', marginBottom: 28 }}>
+              <div style={{ fontSize: 40, marginBottom: 10 }}>🔎</div>
+              <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Can&apos;t Find What You Need?</h2>
+              <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
+                Tell us what content you&apos;re looking for and we&apos;ll add it to CampusDesk.
+              </p>
+            </div>
+            <ContentRequestForm />
+          </div>
+        </LazySection>
+      </section>
 
       {/* FOOTER */}
       <footer className="cd-footer">
