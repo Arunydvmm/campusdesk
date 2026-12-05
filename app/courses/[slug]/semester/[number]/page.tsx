@@ -95,7 +95,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
         <div style={{ textAlign: 'center', padding: 48 }}>
           <div style={{ fontSize: 64, marginBottom: 16 }}>🎓</div>
           <h1 style={{ fontSize: 28, fontWeight: 800, color: '#0f172a', marginBottom: 12 }}>Course Not Found</h1>
-          <p style={{ color: '#64748b', marginBottom: 24 }}>Could not find course &quot;{courseCode}&quot;.</p>
+          <p style={{ color: '#64748b', marginBottom: 24 }}>Could not find course &quot;{slugToCode(slug)}&quot;.</p>
           <Link href="/courses" style={{ padding: '12px 28px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 12, textDecoration: 'none', fontWeight: 700 }}>
             ← Back to Courses
           </Link>

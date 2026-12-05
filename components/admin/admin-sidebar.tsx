@@ -7,9 +7,6 @@ import {
   LayoutDashboard,
   Upload,
   FileText,
-  MessageSquare,
-  Bell,
-  User,
   GraduationCap,
 } from 'lucide-react'
 
@@ -17,9 +14,7 @@ const navigation = [
   { name: 'Dashboard', href: '/admin', icon: LayoutDashboard },
   { name: 'Upload Resource', href: '/admin/resources/upload', icon: Upload },
   { name: 'My Resources', href: '/admin/resources', icon: FileText },
-  { name: 'Queries', href: '/admin/queries', icon: MessageSquare },
-  { name: 'Notifications', href: '/admin/notifications', icon: Bell },
-  { name: 'Profile', href: '/admin/profile', icon: User },
+  { name: 'My Submissions', href: '/admin/submissions', icon: FileText },
 ]
 
 export function AdminSidebar() {

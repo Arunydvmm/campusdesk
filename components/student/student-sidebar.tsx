@@ -5,11 +5,7 @@ import { usePathname } from 'next/navigation'
 import { cn } from '@/lib/utils'
 import {
   LayoutDashboard,
-  Bookmark,
-  Download,
   MessageSquare,
-  Bell,
-  User,
   GraduationCap,
   Home,
 } from 'lucide-react'
@@ -17,11 +13,7 @@ import {
 const navigation = [
   { name: 'Dashboard', href: '/student', icon: LayoutDashboard },
   { name: 'Browse Resources', href: '/', icon: Home },
-  { name: 'My Bookmarks', href: '/student/bookmarks', icon: Bookmark },
-  { name: 'Download History', href: '/student/downloads', icon: Download },
   { name: 'My Queries', href: '/student/queries', icon: MessageSquare },
-  { name: 'Notifications', href: '/student/notifications', icon: Bell },
-  { name: 'Profile', href: '/student/profile', icon: User },
 ]
 
 export function StudentSidebar() {

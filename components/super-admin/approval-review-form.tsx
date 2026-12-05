@@ -34,7 +34,7 @@ export function ApprovalReviewForm({ approvalId, resourceTitle }: ApprovalReview
         toast.error(result.error)
       } else {
         toast.success('Resource approved successfully!')
-        router.push('/super-admin/approvals')
+        router.push('/superadmin/approvals')
       }
     } catch (err: any) {
       setError('An unexpected error occurred')
@@ -61,7 +61,7 @@ export function ApprovalReviewForm({ approvalId, resourceTitle }: ApprovalReview
         toast.error(result.error)
       } else {
         toast.success('Resource rejected')
-        router.push('/super-admin/approvals')
+        router.push('/superadmin/approvals')
       }
     } catch (err: any) {
       setError('An unexpected error occurred')
@@ -88,7 +88,7 @@ export function ApprovalReviewForm({ approvalId, resourceTitle }: ApprovalReview
         toast.error(result.error)
       } else {
         toast.success('Modification requested')
-        router.push('/super-admin/approvals')
+        router.push('/superadmin/approvals')
       }
     } catch (err: any) {
       setError('An unexpected error occurred')

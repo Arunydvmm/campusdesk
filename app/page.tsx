@@ -9,10 +9,11 @@ async function getData() {
   try {
     const { createClient } = await import('@/lib/supabase/server')
     const supabase = await createClient()
-    const [rt, cr, rr] = await Promise.allSettled([
+    const [rt, cr, rr, cmsRes] = await Promise.allSettled([
       supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
       supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).limit(4),
       supabase.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6),
+      supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['privacy', 'faq', 'hero_image']),
     ])
     const courses = cr.status === 'fulfilled' ? (cr.value.data || []) : []
     // Fetch resource and subject counts per course
@@ -37,14 +38,33 @@ async function getData() {
       resourceTypes: rt.status === 'fulfilled' ? (rt.value.data || []) : [],
       courses:       coursesWithCounts,
       recent:        rr.status === 'fulfilled' ? (rr.value.data || []) : [],
+      cms:           cmsRes.status === 'fulfilled' ? (cmsRes.value.data || []) : [],
     }
   } catch {
-    return { resourceTypes: [], courses: [], recent: [] }
+    return { resourceTypes: [], courses: [], recent: [], cms: [] }
   }
 }
 
+// FAQ content is plain text: each item is a block separated by a blank line.
+// First line of the block = question, remaining lines = answer.
+function parseFaqItems(content: string): { q: string; a: string }[] {
+  return content
+    .split(/\n\s*\n+/)
+    .map((block: string) => {
+      const lines = block.split('\n').map((l: string) => l.trim()).filter(Boolean)
+      if (lines.length === 0) return null
+      return { q: lines[0].replace(/^(Q[:.]?|Question[:.]?)\s*/i, ''), a: lines.slice(1).join(' ') }
+    })
+    .filter((item: any): item is { q: string; a: string } => !!item && !!item.q)
+}
+
+// Privacy content is plain text: paragraphs separated by blank lines.
+function parsePrivacyParagraphs(content: string): string[] {
+  return content.split(/\n\s*\n+/).map((p: string) => p.trim()).filter(Boolean)
+}
+
 export default async function HomePage() {
-  const { resourceTypes, courses, recent } = await getData()
+  const { resourceTypes, courses, recent, cms } = await getData()
 
   const G = [
     'linear-gradient(135deg,#667eea,#764ba2)',
@@ -91,6 +111,16 @@ export default async function HomePage() {
     ['🏆', '98%', 'Success Rate'],
   ]
 
+  // CMS-managed sections (editable by Super Admin at /superadmin/cms)
+  const faqSection    = cms.find((c: any) => c.section_key === 'faq')
+  const privacySection = cms.find((c: any) => c.section_key === 'privacy')
+  const faqItems      = faqSection ? parseFaqItems(faqSection.content || '') : []
+  const privacyParas  = privacySection ? parsePrivacyParagraphs(privacySection.content || '') : []
+  const heroImageRow  = cms.find((c: any) => c.section_key === 'hero_image')
+  const heroImageUrl  = heroImageRow?.content && /^(https?:)?\/\//.test(heroImageRow.content) || heroImageRow?.content?.startsWith('/')
+    ? heroImageRow.content
+    : '/hero-illustration.svg'
+
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: homepageCSS }} />
@@ -118,6 +148,7 @@ export default async function HomePage() {
         <div className="cd-hero-blob1" />
         <div className="cd-hero-blob2" />
         <div className="cd-hero-inner">
+          <div className="cd-hero-content">
           <div className="cd-badge">⚡ AKTU&apos;s #1 Student Resource Platform</div>
           <h1 className="cd-h1">
             Study Smarter,{' '}
@@ -140,6 +171,16 @@ export default async function HomePage() {
             <span>✅ Verified Content</span>
             <span>✅ 5000+ Students</span>
             <span>✅ All AKTU Courses</span>
+          </div>
+          </div>
+          <div className="cd-hero-media">
+            <img
+              className="cd-hero-img"
+              src={heroImageUrl}
+              alt="Student studying with notes, PYQs and study materials on CampusDesk"
+              width="560"
+              height="480"
+            />
           </div>
         </div>
       </section>
@@ -287,6 +328,51 @@ export default async function HomePage() {
         </div>
         </LazySection>
       </section>
+
+      {/* FAQ — managed via CMS (Super Admin → CMS → Home → faq) */}
+      {faqItems.length > 0 && (
+        <section style={{ maxWidth: 900, margin: '0 auto', padding: '64px 24px' }}>
+          <LazySection animation="fadeInUp">
+            <h2 style={{ fontSize: 30, fontWeight: 900, color: '#0f172a', textAlign: 'center', marginBottom: 8 }}>
+              {faqSection?.title || 'Frequently Asked Questions'}
+            </h2>
+            <p style={{ color: '#64748b', textAlign: 'center', marginBottom: 36, fontSize: 15 }}>
+              Everything you need to know about CampusDesk
+            </p>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+              {faqItems.map((item, i) => (
+                <div key={i} style={{ background: '#fff', borderRadius: 14, padding: '20px 24px', border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+                  <div style={{ fontWeight: 800, color: '#0f172a', fontSize: 15, marginBottom: 6 }}>❓ {item.q}</div>
+                  <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{item.a}</p>
+                </div>
+              ))}
+            </div>
+          </LazySection>
+        </section>
+      )}
+
+      {/* Privacy — managed via CMS (Super Admin → CMS → Home → privacy) */}
+      {privacyParas.length > 0 && (
+        <section style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px' }}>
+          <LazySection animation="fadeInUp">
+            <div style={{ background: '#fff', borderRadius: 20, padding: '36px 40px', border: '1.5px solid #f1f5f9', boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
+              <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', marginBottom: 20, textAlign: 'center' }}>
+                🔒 {privacySection?.title || 'Privacy Policy'}
+              </h2>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                {privacyParas.map((p, i) => (
+                  <p key={i} style={{ color: '#475569', fontSize: 14, lineHeight: 1.75, margin: 0 }}>{p}</p>
+                ))}
+              </div>
+              <div style={{ textAlign: 'center', marginTop: 24 }}>
+                <Link href="/privacy" style={{ color: '#3b82f6', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
+                  Read full Privacy Policy →
+                </Link>
+              </div>
+            </div>
+          </LazySection>
+        </section>
+      )}
 
       {/* FOOTER */}
       <footer className="cd-footer">

@@ -42,6 +42,29 @@ const DEFAULT_CONTENT = [
     is_published: true,
   },
   {
+    page_type: 'home',
+    section_key: 'faq',
+    title: 'Frequently Asked Questions',
+    content: [
+      'Is CampusDesk free?\nYes, completely free for all AKTU students. No subscriptions or paywalls.',
+      'How do I download resources?\nOpen any resource page and click the Download button. No sign-up needed to browse.',
+      'Which courses are covered?\nBCA, B.Tech CSE, B.Tech IT, MCA and other AKTU programmes — every semester.',
+      'How do I request a resource?\nSign in and submit a query from your student dashboard under "Content Request".',
+    ].join('\n\n'),
+    is_published: true,
+  },
+  {
+    page_type: 'home',
+    section_key: 'privacy',
+    title: 'Privacy Policy',
+    content: [
+      'We collect your email address and name when you create an account, and usage data such as pages visited and resources downloaded. We do not collect sensitive personal information.',
+      'Your information is used to provide access to study resources, track your downloads and bookmarks, and send notifications about your queries. We never sell your personal data to third parties.',
+      'Data is stored securely using Supabase. You can request deletion of your account and data at any time by contacting us.',
+    ].join('\n\n'),
+    is_published: true,
+  },
+  {
     page_type: 'about',
     section_key: 'intro',
     title: 'About CampusDesk',

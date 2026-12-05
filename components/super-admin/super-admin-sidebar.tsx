@@ -7,29 +7,21 @@ import {
   LayoutDashboard,
   CheckSquare,
   FileText,
-  Users,
   UserCog,
-  MessageSquare,
   Layout,
-  Megaphone,
   BarChart3,
-  Settings,
   GraduationCap,
   BookOpen,
 } from 'lucide-react'
 
 const navigation = [
-  { name: 'Dashboard', href: '/super-admin', icon: LayoutDashboard },
-  { name: 'Approvals', href: '/super-admin/approvals', icon: CheckSquare },
-  { name: 'Resources', href: '/super-admin/resources', icon: FileText },
-  { name: 'Academic Structure', href: '/super-admin/academic', icon: BookOpen },
-  { name: 'Admins', href: '/super-admin/admins', icon: UserCog },
-  { name: 'Students', href: '/super-admin/students', icon: Users },
-  { name: 'Queries', href: '/super-admin/queries', icon: MessageSquare },
-  { name: 'CMS', href: '/super-admin/cms', icon: Layout },
-  { name: 'Advertisements', href: '/super-admin/advertisements', icon: Megaphone },
-  { name: 'Analytics', href: '/super-admin/analytics', icon: BarChart3 },
-  { name: 'Settings', href: '/super-admin/settings', icon: Settings },
+  { name: 'Dashboard', href: '/superadmin', icon: LayoutDashboard },
+  { name: 'Approvals', href: '/superadmin/approvals', icon: CheckSquare },
+  { name: 'Resources', href: '/superadmin/resources', icon: FileText },
+  { name: 'Academic Structure', href: '/superadmin/academic-structure', icon: BookOpen },
+  { name: 'Admins', href: '/superadmin/admins', icon: UserCog },
+  { name: 'Analytics', href: '/superadmin/analytics', icon: BarChart3 },
+  { name: 'CMS', href: '/superadmin/cms', icon: Layout },
 ]
 
 export function SuperAdminSidebar() {

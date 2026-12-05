@@ -1,0 +1,39 @@
+export const metadata = { title: 'Privacy Policy — CampusDesk', description: 'Privacy policy for CampusDesk — how we collect and use data.' }
+import Link from 'next/link'
+
+const sections = [
+  { t: '1. Information We Collect', c: 'When you create an account, we collect your email address and name. When you browse, we may collect usage data such as pages visited and resources downloaded. We do not collect sensitive personal information.' },
+  { t: '2. How We Use Your Information', c: 'We use your information to: provide access to study resources, track your downloads and bookmarks, send notifications about your queries and submissions, and improve our platform.' },
+  { t: '3. Data Storage', c: 'Your data is stored securely using Supabase (PostgreSQL). We do not sell your personal information to third parties.' },
+  { t: '4. Cookies', c: 'We use session cookies to keep you logged in. We do not use tracking cookies for advertising purposes.' },
+  { t: '5. Third-Party Services', c: 'We use Supabase for database and authentication, and Vercel for hosting. These services have their own privacy policies.' },
+  { t: '6. File Storage', c: 'Uploaded resources are stored on Supabase Storage or Google Drive. Files are accessible to all users of the platform.' },
+  { t: '7. Your Rights', c: 'You can request deletion of your account and data by contacting us. You can update your profile information from your dashboard.' },
+  { t: '8. Changes to This Policy', c: 'We may update this policy periodically. Continued use of CampusDesk after changes constitutes acceptance of the updated policy.' },
+  { t: '9. Contact Us', c: 'For privacy-related questions, contact us through the Contact page.' },
+]
+
+export default function PrivacyPage() {
+  return (
+    <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <div style={{ background: 'linear-gradient(135deg,#0f172a,#1e293b)', padding: '48px 24px', color: '#fff', textAlign: 'center' }}>
+        <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.5)', marginBottom: 12 }}>
+          <Link href="/" style={{ color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }}>Home</Link> › Privacy Policy
+        </div>
+        <h1 style={{ fontSize: 36, fontWeight: 900, margin: '0 0 12px' }}>Privacy Policy</h1>
+        <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 15 }}>Last updated: December 2026</p>
+      </div>
+      <div style={{ maxWidth: 800, margin: '0 auto', padding: '48px 24px' }}>
+        {sections.map(s => (
+          <div key={s.t} style={{ background: '#fff', borderRadius: 14, padding: '24px 28px', marginBottom: 16, border: '1.5px solid #f1f5f9' }}>
+            <h2 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>{s.t}</h2>
+            <p style={{ fontSize: 15, color: '#475569', lineHeight: 1.7, margin: 0 }}>{s.c}</p>
+          </div>
+        ))}
+        <div style={{ textAlign: 'center', marginTop: 32 }}>
+          <Link href="/contact" style={{ color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>Contact Us →</Link>
+        </div>
+      </div>
+    </div>
+  )
+}

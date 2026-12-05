@@ -1,11 +1,11 @@
 'use client'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 
 const PAGE_TYPES = ['home', 'about', 'faq', 'announcement']
 const SECTION_KEYS = {
-  home: ['hero', 'features', 'stats', 'cta'],
+  home: ['hero', 'features', 'stats', 'cta', 'faq', 'privacy', 'hero_image'],
   about: ['intro', 'team', 'mission'],
   faq: ['general', 'technical', 'account'],
   announcement: ['latest', 'important'],
@@ -17,7 +17,39 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
   const [form, setForm] = useState({ page_type: 'home', section_key: 'hero', title: '', content: '' })
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
+  const [heroImage, setHeroImage] = useState<string | null>(null)
+  const [heroFile, setHeroFile] = useState<File | null>(null)
+  const [heroLoading, setHeroLoading] = useState(false)
   const router = useRouter()
+
+  // Load current hero image
+  useEffect(() => {
+    fetch('/api/cms/hero-image')
+      .then(r => r.json())
+      .then(j => { if (j.imageUrl) setHeroImage(j.imageUrl) })
+      .catch(() => {})
+  }, [])
+
+  async function uploadHeroImage() {
+    if (!heroFile) return
+    setHeroLoading(true); setMsg(null)
+    try {
+      const fd = new FormData()
+      fd.append('file', heroFile)
+      const res = await fetch('/api/cms/hero-image', { method: 'POST', body: fd })
+      const json = await res.json()
+      if (res.ok) {
+        setHeroImage(json.imageUrl)
+        setHeroFile(null)
+        setMsg({ text: '✅ Hero image updated!', ok: true })
+        router.refresh()
+      } else {
+        setMsg({ text: json.error || 'Upload failed', ok: false })
+      }
+    } catch (e: any) {
+      setMsg({ text: e.message, ok: false })
+    } finally { setHeroLoading(false) }
+  }
 
   async function addContent() {
     setLoading(true); setMsg(null)
@@ -95,6 +127,39 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
         </div>
       )}
 
+      {/* Hero Image Manager */}
+      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 24, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', marginBottom: 24 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 4px' }}>🖼️ Homepage Hero Image</h2>
+        <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px' }}>
+          Upload an image for the right side of the homepage hero. Recommended: <strong>560 × 480 px</strong> (PNG, JPG, WebP, SVG or GIF, max 5MB). Mobile shows a smaller version automatically.
+        </p>
+        <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ width: 180, height: 154, borderRadius: 12, overflow: 'hidden', border: '1.5px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            {heroImage ? (
+              <img src={heroImage} alt="Current hero" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            ) : (
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>Default illustration</span>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', flex: 1 }}>
+            <input
+              type="file"
+              accept="image/png,image/jpeg,image/webp,image/svg+xml,image/gif"
+              onChange={e => setHeroFile(e.target.files?.[0] || null)}
+              style={{ fontSize: 13 }}
+            />
+            <button
+              onClick={uploadHeroImage}
+              disabled={!heroFile || heroLoading}
+              style={{ padding: '10px 20px', background: heroFile ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : '#e2e8f0', color: heroFile ? '#fff' : '#94a3b8', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: heroFile ? 'pointer' : 'not-allowed' }}
+            >
+              {heroLoading ? 'Uploading…' : 'Upload'}
+            </button>
+            {heroFile && <span style={{ fontSize: 12, color: '#64748b' }}>{heroFile.name} ({(heroFile.size / 1024).toFixed(0)} KB)</span>}
+          </div>
+        </div>
+      </div>
+
       {/* Group by page_type */}
       {pages.length === 0 ? (
         <div style={{ background: '#fff', borderRadius: 16, padding: 56, textAlign: 'center', border: '1.5px solid #f1f5f9' }}>
@@ -161,7 +226,7 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
                 <input value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} placeholder="Section title" style={inp} />
               </div>
               <div>
-                <label style={lbl}>Content (text or JSON)</label>
+                <label style={lbl}>Content (plain text)</label>
                 <textarea value={form.content} onChange={e => setForm({ ...form, content: e.target.value })} rows={4} placeholder="Enter content..." style={{ ...inp, resize: 'vertical' as any }} />
               </div>
             </div>
