@@ -1,5 +1,7 @@
+export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Contact Us — CampusDesk', description: 'Get in touch with the CampusDesk team for support, feedback or resource requests.' }
 import Link from 'next/link'
+import { createServiceClient } from '@/lib/supabase/server'
 
 const channels = [
   { e: '📧', t: 'Email',       d: 'support@campusdesk.com',              href: 'mailto:support@campusdesk.com' },
@@ -7,13 +9,41 @@ const channels = [
   { e: '📚', t: 'Resource Request', d: 'Looking for a specific study material? Browse courses and let us know what is missing.', href: '/courses' },
 ]
 
-const faqs = [
+const fallbackFaqs = [
   { q: 'How do I report a broken or incorrect resource?', a: 'Open the resource page and click "Report Issue", or submit a query from your student dashboard under the "Content Request" category.' },
   { q: 'How do I request a new resource?', a: 'Use the query form at /student/queries/new and choose the "Content Request" category. Include the course, semester and subject.' },
   { q: 'I cannot sign in. What should I do?', a: 'Use the "Forgot password?" link on the sign-in page to reset your password, or contact us by email.' },
 ]
 
-export default function ContactPage() {
+function parseFaqItems(content: any): { q: string; a: string }[] {
+  const text = typeof content === 'string' ? content : (content && typeof content === 'object' ? (content.text || content.content || '') : '')
+  return String(text)
+    .split(/\n\s*\n+/)
+    .map((block: string) => {
+      const lines = block.split('\n').map((l: string) => l.trim()).filter(Boolean)
+      if (lines.length === 0) return null
+      return { q: lines[0].replace(/^(Q[:.]?|Question[:.]?)\s*/i, ''), a: lines.slice(1).join(' ') }
+    })
+    .filter((item: any): item is { q: string; a: string } => !!item && !!item.q)
+}
+
+async function getFaqs() {
+  try {
+    const supabase = createServiceClient()
+    const { data } = await supabase
+      .from('cms_content')
+      .select('content')
+      .eq('page_type', 'contact')
+      .eq('section_key', 'faq')
+      .eq('is_published', true)
+      .maybeSingle() as any
+    return data ? parseFaqItems(data.content) : []
+  } catch { return [] }
+}
+
+export default async function ContactPage() {
+  const cmsFaqs = await getFaqs()
+  const faqs = cmsFaqs.length > 0 ? cmsFaqs : fallbackFaqs
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
       <div style={{ background: 'linear-gradient(135deg,#2563eb,#4f46e5,#7c3aed)', padding: '48px 24px', color: '#fff', textAlign: 'center' }}>

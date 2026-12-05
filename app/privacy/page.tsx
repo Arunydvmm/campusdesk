@@ -1,7 +1,9 @@
+export const dynamic = 'force-dynamic'
 export const metadata = { title: 'Privacy Policy — CampusDesk', description: 'Privacy policy for CampusDesk — how we collect and use data.' }
 import Link from 'next/link'
+import { createServiceClient } from '@/lib/supabase/server'
 
-const sections = [
+const fallbackSections = [
   { t: '1. Information We Collect', c: 'When you create an account, we collect your email address and name. When you browse, we may collect usage data such as pages visited and resources downloaded. We do not collect sensitive personal information.' },
   { t: '2. How We Use Your Information', c: 'We use your information to: provide access to study resources, track your downloads and bookmarks, send notifications about your queries and submissions, and improve our platform.' },
   { t: '3. Data Storage', c: 'Your data is stored securely using Supabase (PostgreSQL). We do not sell your personal information to third parties.' },
@@ -13,7 +15,31 @@ const sections = [
   { t: '9. Contact Us', c: 'For privacy-related questions, contact us through the Contact page.' },
 ]
 
-export default function PrivacyPage() {
+function parseParas(content: any): string[] {
+  const text = typeof content === 'string' ? content : (content && typeof content === 'object' ? (content.text || content.content || '') : '')
+  return String(text).split(/\n\s*\n+/).map((p: string) => p.trim()).filter(Boolean)
+}
+
+async function getSections() {
+  try {
+    const supabase = createServiceClient()
+    const { data } = await supabase
+      .from('cms_content')
+      .select('title,content')
+      .eq('page_type', 'privacy')
+      .eq('is_published', true)
+      .order('created_at', { ascending: true }) as any
+    return (data || [])
+      .map((r: any) => ({ t: r.title, paras: parseParas(r.content) }))
+      .filter((s: any) => s.paras.length > 0)
+  } catch { return [] }
+}
+
+export default async function PrivacyPage() {
+  const cmsSections = await getSections()
+  const sections = cmsSections.length > 0
+    ? cmsSections
+    : fallbackSections.map(s => ({ t: s.t, paras: [s.c] }))
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
       <div style={{ background: 'linear-gradient(135deg,#0f172a,#1e293b)', padding: '48px 24px', color: '#fff', textAlign: 'center' }}>
@@ -27,7 +53,9 @@ export default function PrivacyPage() {
         {sections.map(s => (
           <div key={s.t} style={{ background: '#fff', borderRadius: 14, padding: '24px 28px', marginBottom: 16, border: '1.5px solid #f1f5f9' }}>
             <h2 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', marginBottom: 10 }}>{s.t}</h2>
-            <p style={{ fontSize: 15, color: '#475569', lineHeight: 1.7, margin: 0 }}>{s.c}</p>
+            {s.paras.map((p: string, i: number) => (
+              <p key={i} style={{ fontSize: 15, color: '#475569', lineHeight: 1.7, margin: i === 0 ? 0 : '10px 0 0' }}>{p}</p>
+            ))}
           </div>
         ))}
         <div style={{ textAlign: 'center', marginTop: 32 }}>

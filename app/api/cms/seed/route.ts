@@ -97,6 +97,39 @@ const DEFAULT_CONTENT = [
     content: 'Welcome to CampusDesk! We are continuously adding more resources. Check back regularly for new notes, PYQs, and study materials.',
     is_published: true,
   },
+  // ── Privacy Policy page ──
+  { page_type: 'privacy', section_key: 'info-we-collect', title: '1. Information We Collect', content: 'When you create an account, we collect your email address and name. When you browse, we may collect usage data such as pages visited and resources downloaded. We do not collect sensitive personal information.', is_published: true },
+  { page_type: 'privacy', section_key: 'how-we-use', title: '2. How We Use Your Information', content: 'We use your information to: provide access to study resources, track your downloads and bookmarks, send notifications about your queries and submissions, and improve our platform.', is_published: true },
+  { page_type: 'privacy', section_key: 'data-storage', title: '3. Data Storage', content: 'Your data is stored securely using Supabase (PostgreSQL). We do not sell your personal information to third parties.', is_published: true },
+  { page_type: 'privacy', section_key: 'cookies', title: '4. Cookies', content: 'We use session cookies to keep you logged in. We do not use tracking cookies for advertising purposes.', is_published: true },
+  { page_type: 'privacy', section_key: 'third-party', title: '5. Third-Party Services', content: 'We use Supabase for database and authentication, and Vercel for hosting. These services have their own privacy policies.', is_published: true },
+  { page_type: 'privacy', section_key: 'file-storage', title: '6. File Storage', content: 'Uploaded resources are stored on Supabase Storage or Google Drive. Files are accessible to all users of the platform.', is_published: true },
+  { page_type: 'privacy', section_key: 'your-rights', title: '7. Your Rights', content: 'You can request deletion of your account and data by contacting us. You can update your profile information from your dashboard.', is_published: true },
+  { page_type: 'privacy', section_key: 'changes', title: '8. Changes to This Policy', content: 'We may update this policy periodically. Continued use of CampusDesk after changes constitutes acceptance of the updated policy.', is_published: true },
+  { page_type: 'privacy', section_key: 'contact', title: '9. Contact Us', content: 'For privacy-related questions, contact us through the Contact page.', is_published: true },
+  // ── Terms of Service page ──
+  { page_type: 'terms', section_key: 'acceptance', title: '1. Acceptance of Terms', content: 'By accessing or using CampusDesk, you agree to be bound by these Terms of Service. If you do not agree, please do not use the platform.', is_published: true },
+  { page_type: 'terms', section_key: 'about', title: '2. About CampusDesk', content: 'CampusDesk is a free academic resource platform for students. It provides study materials including notes, previous year questions, syllabus documents and solved papers for various courses.', is_published: true },
+  { page_type: 'terms', section_key: 'free-access', title: '3. Free Access', content: 'All resources on CampusDesk are provided free of charge. We may change, suspend or discontinue any part of the service at any time without notice.', is_published: true },
+  { page_type: 'terms', section_key: 'accounts', title: '4. User Accounts', content: 'You are responsible for maintaining the confidentiality of your account credentials and for all activity under your account. You must provide accurate information when creating an account.', is_published: true },
+  { page_type: 'terms', section_key: 'acceptable-use', title: '5. Acceptable Use', content: 'You agree not to: misuse the service, attempt to gain unauthorized access, upload malicious content, scrape or bulk-download resources for redistribution, or use the platform for any unlawful purpose.', is_published: true },
+  { page_type: 'terms', section_key: 'content', title: '6. Content & Intellectual Property', content: 'Study materials are uploaded by administrators and contributors. CampusDesk is not affiliated with Dr. A.P.J. Abdul Kalam Technical University (AKTU) or any other institution. All trademarks belong to their respective owners. If you believe content infringes your rights, contact us and we will review and remove it.', is_published: true },
+  { page_type: 'terms', section_key: 'disclaimer', title: '7. Disclaimer', content: 'Resources are provided "as is" for educational purposes. While we strive for accuracy, we do not guarantee that all materials are complete, correct or up to date. Always verify important information with official sources.', is_published: true },
+  { page_type: 'terms', section_key: 'liability', title: '8. Limitation of Liability', content: 'CampusDesk shall not be liable for any indirect, incidental or consequential damages arising from your use of the platform or reliance on its content.', is_published: true },
+  { page_type: 'terms', section_key: 'changes', title: '9. Changes to Terms', content: 'We may update these terms from time to time. Continued use of CampusDesk after changes constitutes acceptance of the updated terms.', is_published: true },
+  { page_type: 'terms', section_key: 'contact', title: '10. Contact', content: 'For questions about these terms, please visit our Contact page.', is_published: true },
+  // ── Contact page FAQ ──
+  {
+    page_type: 'contact',
+    section_key: 'faq',
+    title: 'Frequently Asked Questions',
+    content: [
+      'How do I report a broken or incorrect resource?\nOpen the resource page and click "Report Issue", or submit a query from your student dashboard under the "Content Request" category.',
+      'How do I request a new resource?\nUse the query form at /student/queries/new and choose the "Content Request" category. Include the course, semester and subject.',
+      'I cannot sign in. What should I do?\nUse the "Forgot password?" link on the sign-in page to reset your password, or contact us by email.',
+    ].join('\n\n'),
+    is_published: true,
+  },
 ]
 
 export async function POST() {
