@@ -173,7 +173,6 @@ export default async function HomePage() {
           </form>
           <div className="cd-ctas">
             <Link href="/courses"  className="cd-cta-main">📚 Browse by Course →</Link>
-            <Link href="/sign-up" className="cd-cta-sec">⭐ Join Free Today</Link>
           </div>
           <div className="cd-trust">
             <span>✅ 100% Free</span>
@@ -185,19 +184,19 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* STATS */}
+      {/* STATS — infinite marquee */}
       <section className="cd-stats">
-        <LazySection animation="fadeIn">
-        <div className="cd-stats-grid">
-          {stats.map(([e, n, l]) => (
-            <div key={l}>
-              <div className="cd-stat-icon">{e}</div>
-              <div className="cd-stat-num">{n}</div>
-              <div className="cd-stat-label">{l}</div>
-            </div>
-          ))}
+        <div className="cd-marquee">
+          <div className="cd-marquee-track">
+            {[...stats, ...stats].map(([e, n, l], i) => (
+              <div className="cd-marquee-item" key={i}>
+                <span className="cd-stat-icon">{e}</span>
+                <span className="cd-stat-num">{n}</span>
+                <span className="cd-stat-label">{l}</span>
+              </div>
+            ))}
+          </div>
         </div>
-        </LazySection>
       </section>
 
       {/* RESOURCE TYPES */}
