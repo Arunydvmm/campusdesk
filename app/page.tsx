@@ -123,11 +123,13 @@ export default async function HomePage() {
   const faqItems      = faqSection ? parseFaqItems(faqSection.content || '') : []
   const privacyParas  = privacySection ? parsePrivacyParagraphs(privacySection.content || '') : []
   const heroImageRow  = cms.find((c: any) => c.section_key === 'hero_image')
-  const heroImageUrl  = heroImageRow?.content && /^(https?:)?\/\//.test(heroImageRow.content) || heroImageRow?.content?.startsWith('/')
-    ? heroImageRow.content
+  const rawHeroImage  = String(heroImageRow?.content ?? '').replace(/^"|"$/g, '')
+  const heroImageUrl  = /^(https?:)?\/\//.test(rawHeroImage) || rawHeroImage.startsWith('/')
+    ? rawHeroImage
     : '/hero-illustration.svg'
   const heroOverlayRow = cms.find((c: any) => c.section_key === 'hero_overlay')
-  const overlayOpacity = Math.min(1, Math.max(0, parseFloat(String(heroOverlayRow?.content ?? '').replace(/"/g, '')) || 0.78))
+  const parsedOverlay  = parseFloat(String(heroOverlayRow?.content ?? '').replace(/"/g, ''))
+  const overlayOpacity = Number.isFinite(parsedOverlay) ? Math.min(1, Math.max(0, parsedOverlay)) : 0.6
 
   return (
     <>

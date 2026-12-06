@@ -23,15 +23,41 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
   const [heroImage, setHeroImage] = useState<string | null>(null)
   const [heroFile, setHeroFile] = useState<File | null>(null)
   const [heroLoading, setHeroLoading] = useState(false)
+  const [overlay, setOverlay] = useState<number>(0.6)
+  const [overlaySaving, setOverlaySaving] = useState(false)
   const router = useRouter()
 
-  // Load current hero image
+  // Load current hero image + overlay opacity
   useEffect(() => {
     fetch('/api/cms/hero-image')
       .then(r => r.json())
       .then(j => { if (j.imageUrl) setHeroImage(j.imageUrl) })
       .catch(() => {})
+    fetch('/api/cms/hero-overlay')
+      .then(r => r.json())
+      .then(j => { if (typeof j.opacity === 'number') setOverlay(j.opacity) })
+      .catch(() => {})
   }, [])
+
+  async function saveOverlay() {
+    setOverlaySaving(true); setMsg(null)
+    try {
+      const res = await fetch('/api/cms/hero-overlay', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ opacity: overlay }),
+      })
+      const json = await res.json()
+      if (res.ok) {
+        setMsg({ text: `✅ Hero overlay opacity set to ${overlay}`, ok: true })
+        router.refresh()
+      } else {
+        setMsg({ text: json.error || 'Failed to save opacity', ok: false })
+      }
+    } catch (e: any) {
+      setMsg({ text: e.message, ok: false })
+    } finally { setOverlaySaving(false) }
+  }
 
   async function uploadHeroImage() {
     if (!heroFile) return
@@ -134,7 +160,7 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
       <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 24, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', marginBottom: 24 }}>
         <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 4px' }}>🖼️ Homepage Hero Image</h2>
         <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px' }}>
-          Upload a background image for the homepage hero (text is overlaid on top). Recommended: <strong>wide landscape, e.g. 1920 × 1080 px</strong> (PNG, JPG, WebP, SVG or GIF, max 5MB). A light/white overlay keeps text readable — adjust its strength via the <strong>hero_overlay</strong> section below (value 0–1, e.g. 0.78).
+          Upload a background image for the homepage hero (text is overlaid on top). Recommended: <strong>wide landscape, e.g. 1920 × 1080 px</strong> (PNG, JPG, WebP, SVG or GIF, max 5MB).
         </p>
         <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
           <div style={{ width: 180, height: 154, borderRadius: 12, overflow: 'hidden', border: '1.5px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
@@ -159,6 +185,26 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
               {heroLoading ? 'Uploading…' : 'Upload'}
             </button>
             {heroFile && <span style={{ fontSize: 12, color: '#64748b' }}>{heroFile.name} ({(heroFile.size / 1024).toFixed(0)} KB)</span>}
+          </div>
+        </div>
+        <div style={{ marginTop: 18, paddingTop: 16, borderTop: '1px solid #f1f5f9' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' as any }}>
+            <label style={{ fontSize: 13, fontWeight: 700, color: '#374151', whiteSpace: 'nowrap' }}>
+              Overlay opacity: <b style={{ color: '#7c3aed' }}>{overlay.toFixed(2)}</b>
+            </label>
+            <input
+              type="range" min={0} max={1} step={0.05} value={overlay}
+              onChange={e => setOverlay(parseFloat(e.target.value))}
+              style={{ flex: 1, minWidth: 180, accentColor: '#7c3aed' }}
+            />
+            <span style={{ fontSize: 11, color: '#94a3b8' }}>0 = image fully visible · 1 = fully covered</span>
+            <button
+              onClick={saveOverlay}
+              disabled={overlaySaving}
+              style={{ padding: '8px 18px', background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 13, cursor: overlaySaving ? 'wait' : 'pointer', opacity: overlaySaving ? 0.7 : 1 }}
+            >
+              {overlaySaving ? 'Saving…' : 'Save Opacity'}
+            </button>
           </div>
         </div>
       </div>

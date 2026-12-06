@@ -19,7 +19,7 @@ const DEFAULT_CONTENT = [
     page_type: 'home',
     section_key: 'hero_overlay',
     title: 'Hero Overlay Opacity',
-    content: '0.78',
+    content: '0.6',
     is_published: true,
   },
   {
