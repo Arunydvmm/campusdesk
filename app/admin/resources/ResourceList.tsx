@@ -18,7 +18,9 @@ function storageBadge(r: Resource) {
     ? { label: '☁️ Google Drive', bg: '#eff6ff', color: '#2563eb' }
     : backend === 'r2'
       ? { label: '🪣 Cloudflare R2', bg: '#f0f9ff', color: '#0284c7' }
-      : backend === 'supabase'
+      : backend === 'b2'
+        ? { label: '📦 Backblaze B2', bg: '#fdf4ff', color: '#a21caf' }
+        : backend === 'supabase'
         ? { label: '🗄️ Supabase', bg: '#f1f5f9', color: '#475569' }
         : { label: '📄 File', bg: '#f8fafc', color: '#94a3b8' }
 }

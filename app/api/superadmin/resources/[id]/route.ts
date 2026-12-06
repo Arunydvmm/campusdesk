@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { isDriveConfigured, uploadResourceFile, extractDriveFileId, deleteFile } from '@/lib/services/google-drive'
 import { isR2Configured, uploadResourceToR2, extractR2Key, deleteFromR2 } from '@/lib/services/r2'
+import { isB2Configured, uploadResourceToB2, extractB2Key, deleteFromB2 } from '@/lib/services/b2'
 import { logActivity } from '@/lib/permissions'
 import { scheduleManifestSync } from '@/lib/manifest-sync'
 
@@ -34,9 +35,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     let oldDriveFileId: string | null = extractDriveFileId(resource.file_url)
     let newR2Key: string | null = null
     const oldR2Key: string | null = extractR2Key(resource.file_url)
+    let newB2Key: string | null = null
+    const oldB2Key: string | null = extractB2Key(resource.file_url)
     // Replacement goes to the same backend as the existing file
     const useDriveForReplace = !!oldDriveFileId ? isDriveConfigured() : false
-    const useR2ForReplace = !oldDriveFileId && !!oldR2Key ? isR2Configured() : false
+    const useR2ForReplace = !oldDriveFileId && !oldB2Key && !!oldR2Key ? isR2Configured() : false
+    const useB2ForReplace = !oldDriveFileId && !oldR2Key && !!oldB2Key ? isB2Configured() : false
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData()
@@ -74,7 +78,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           return NextResponse.json({ error: 'File content is not a valid PDF' }, { status: 400 })
         }
         let replacedViaCloud = false
-        if (useR2ForReplace) {
+        if (useB2ForReplace) {
+          try {
+            const safeName = `${Date.now()}_${(title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
+            const result = await uploadResourceToB2({ fileName: safeName, fileBuffer: buffer })
+            update.file_url = result.fileUrl
+            update.file_size = file.size
+            update.file_name = file.name
+            update.storage_backend = 'b2'
+            newB2Key = result.fileId
+            replacedViaCloud = true
+          } catch (b2Err: any) {
+            console.error('B2 replace failed, falling back to Supabase Storage:', b2Err?.message || b2Err)
+          }
+        }
+        if (!replacedViaCloud && useR2ForReplace) {
           try {
             const safeName = `${Date.now()}_${(title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
             const result = await uploadResourceToR2({ fileName: safeName, fileBuffer: buffer })
@@ -144,6 +162,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       if (newFilePath) await service.storage.from('resources').remove([newFilePath]).catch(() => {})
       if (newDriveFileId) await deleteFile(newDriveFileId).catch(() => {})
       if (newR2Key) await deleteFromR2(newR2Key).catch(() => {})
+      if (newB2Key) await deleteFromB2(newB2Key).catch(() => {})
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
@@ -156,6 +175,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     if (oldR2Key && oldR2Key !== newR2Key) {
       try { await deleteFromR2(oldR2Key) } catch {}
+    }
+    if (oldB2Key && oldB2Key !== newB2Key) {
+      try { await deleteFromB2(oldB2Key) } catch {}
     }
 
     await logActivity({

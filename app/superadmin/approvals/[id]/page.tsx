@@ -119,7 +119,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
             ['University', resource.universities?.name],
             ['Year',       resource.year],
             ['File Size',  resource.file_size ? (resource.file_size / 1024 / 1024).toFixed(1) + ' MB' : null],
-            ['Storage',    resource.file_url ? ({ drive: '☁️ Google Drive', r2: '🪣 Cloudflare R2', supabase: '🗄️ Supabase Storage' } as any)[storageBackend(resource.storage_backend, resource.file_url)] || '—' : null],
+            ['Storage',    resource.file_url ? ({ drive: '☁️ Google Drive', r2: '🪣 Cloudflare R2', b2: '📦 Backblaze B2', supabase: '🗄️ Supabase Storage' } as any)[storageBackend(resource.storage_backend, resource.file_url)] || '—' : null],
           ].filter(([, v]) => v).map(([label, value]) => (
             <div key={label as string}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' as any, letterSpacing: '0.05em', marginBottom: 3 }}>{label}</div>

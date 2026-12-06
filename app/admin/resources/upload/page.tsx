@@ -6,6 +6,7 @@ import { ResourceUploadForm } from '@/components/admin/resource-upload-form'
 import { getAdminPermissions } from '@/lib/permissions'
 import { isDriveConfigured } from '@/lib/services/google-drive'
 import { isR2Configured } from '@/lib/services/r2'
+import { isB2Configured } from '@/lib/services/b2'
 import Link from 'next/link'
 
 export default async function UploadResourcePage() {
@@ -66,6 +67,7 @@ export default async function UploadResourcePage() {
           resourceTypes={resourceTypes}
           driveEnabled={isDriveConfigured()}
           r2Enabled={isR2Configured()}
+          b2Enabled={isB2Configured()}
           academicYears={[]}
         />
       </div>

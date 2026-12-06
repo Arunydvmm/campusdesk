@@ -122,9 +122,15 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
         if (r2Key) {
           await deleteFromR2(r2Key)
         } else {
-          const { extractDriveFileId, deleteFile } = await import('@/lib/services/google-drive')
-          const driveId = extractDriveFileId(resource.file_url)
-          if (driveId) await deleteFile(driveId)
+          const { extractB2Key, deleteFromB2 } = await import('@/lib/services/b2')
+          const b2Key = extractB2Key(resource.file_url)
+          if (b2Key) {
+            await deleteFromB2(b2Key)
+          } else {
+            const { extractDriveFileId, deleteFile } = await import('@/lib/services/google-drive')
+            const driveId = extractDriveFileId(resource.file_url)
+            if (driveId) await deleteFile(driveId)
+          }
         }
       } catch {}
     }

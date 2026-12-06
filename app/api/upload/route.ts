@@ -4,6 +4,7 @@ import { getUserProfile } from '@/lib/auth/session'
 import { getAdminPermissions } from '@/lib/permissions'
 import { isDriveConfigured, uploadResourceFile, createAcademicFolderStructure } from '@/lib/services/google-drive'
 import { isR2Configured, uploadResourceToR2 } from '@/lib/services/r2'
+import { isB2Configured, uploadResourceToB2 } from '@/lib/services/b2'
 import { logActivity } from '@/lib/permissions'
 import { scheduleManifestSync } from '@/lib/manifest-sync'
 
@@ -34,14 +35,18 @@ export async function POST(request: Request) {
     const tagsRaw        = formData.get('tags') as string || ''
     const tags = tagsRaw.split(',').map((t: string) => t.trim()).filter(Boolean)
     const storageChoice  = (formData.get('storage') as string || '').toLowerCase()
-    const useR2    = storageChoice === 'r2' || (!storageChoice && isR2Configured())
-    const useDrive = !useR2 && (storageChoice === 'drive' || (storageChoice !== 'supabase' && isDriveConfigured()))
+    const useB2    = storageChoice === 'b2' || (!storageChoice && isB2Configured())
+    const useR2    = !useB2 && (storageChoice === 'r2' || (!storageChoice && isR2Configured()))
+    const useDrive = !useB2 && !useR2 && (storageChoice === 'drive' || (storageChoice !== 'supabase' && isDriveConfigured()))
 
     if (useDrive && !isDriveConfigured()) {
       return NextResponse.json({ error: 'Google Drive is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN and GOOGLE_DRIVE_FOLDER_ID (or service account vars).' }, { status: 400 })
     }
     if (useR2 && !isR2Configured()) {
       return NextResponse.json({ error: 'Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME and R2_PUBLIC_BASE_URL.' }, { status: 400 })
+    }
+    if (useB2 && !isB2Configured()) {
+      return NextResponse.json({ error: 'Backblaze B2 is not configured. Set B2_KEY_ID, B2_APPLICATION_KEY, B2_BUCKET_NAME, B2_ENDPOINT and B2_PUBLIC_BASE_URL.' }, { status: 400 })
     }
 
     if (!file)           return NextResponse.json({ error: 'No file provided' }, { status: 400 })
@@ -80,10 +85,11 @@ export async function POST(request: Request) {
     let fileUrl: string
     let driveFileId: string | null = null
     let r2Key: string | null = null
+    let b2Key: string | null = null
     let supabaseFilePath: string | null = null
-    let usedBackend: 'drive' | 'r2' | 'supabase' = 'supabase'
+    let usedBackend: 'drive' | 'r2' | 'b2' | 'supabase' = 'supabase'
 
-    if (useR2 || useDrive) {
+    if (useB2 || useR2 || useDrive) {
       // Resolve academic names once — used for Drive folders and R2 key prefixes
       let academic: { courseName: string; semesterName?: string; subjectName?: string; resourceTypeName?: string } = {
         courseName: 'General',
@@ -105,7 +111,19 @@ export async function POST(request: Request) {
 
       const safeName = `${Date.now()}_${title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
 
-      if (useR2) {
+      if (useB2) {
+        try {
+          const result = await uploadResourceToB2({ fileName: safeName, fileBuffer: buffer, ...academic })
+          fileUrl = result.fileUrl
+          b2Key = result.fileId
+          usedBackend = 'b2'
+        } catch (b2Err: any) {
+          console.error('B2 upload failed, falling back to Supabase Storage:', b2Err?.message || b2Err)
+          const up = await uploadToSupabase()
+          fileUrl = up.fileUrl
+          supabaseFilePath = up.supabaseFilePath
+        }
+      } else if (useR2) {
         try {
           const result = await uploadResourceToR2({ fileName: safeName, fileBuffer: buffer, ...academic })
           fileUrl = result.fileUrl
@@ -180,6 +198,9 @@ export async function POST(request: Request) {
       } else if (r2Key) {
         const { deleteFromR2 } = await import('@/lib/services/r2')
         await deleteFromR2(r2Key).catch(() => {})
+      } else if (b2Key) {
+        const { deleteFromB2 } = await import('@/lib/services/b2')
+        await deleteFromB2(b2Key).catch(() => {})
       }
       return NextResponse.json({ error: dbErr.message }, { status: 500 })
     }
@@ -195,7 +216,7 @@ export async function POST(request: Request) {
 
     await logActivity({
       adminId: profile.id, adminName: profile.full_name || profile.email,
-      action: `Uploaded resource: ${title} (${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : 'Supabase'})`,
+      action: `Uploaded resource: ${title} (${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : usedBackend === 'b2' ? 'Backblaze B2' : 'Supabase'})`,
       category: 'resource', resourceId: resource.id, resourceType: 'resource',
     })
 
@@ -205,7 +226,7 @@ export async function POST(request: Request) {
       resourceId: resource.id,
       fileUrl,
       storage:    usedBackend,
-      message:    `✅ File uploaded to ${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : 'Supabase Storage'} and submitted for approval`,
+      message:    `✅ File uploaded to ${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : usedBackend === 'b2' ? 'Backblaze B2' : 'Supabase Storage'} and submitted for approval`,
     })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Upload failed' }, { status: 500 })
