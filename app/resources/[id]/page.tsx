@@ -4,6 +4,7 @@ import { getSession } from '@/lib/auth/session';
 import Link from 'next/link';
 import ReportIssueButton from '@/components/ReportIssueButton';
 import { getManifest, manifestResourceById, manifestResources } from '@/lib/manifest';
+import { getPreviewUrl } from '@/lib/utils';
 import type { Metadata } from 'next';
 
 // Force dynamic rendering
@@ -88,15 +89,7 @@ async function incrementViewCount(resourceId: string) {
   } catch { /* non-critical */ }
 }
 
-// Build an inline-previewable URL: Drive files use Google's embedded viewer,
-// Supabase public URLs serve PDFs inline already.
-function getPreviewUrl(fileUrl?: string | null): string | null {
-  if (!fileUrl || fileUrl.startsWith('pending-')) return null
-  const drive = fileUrl.match(/drive\.google\.com\/(?:uc\?[^ ]*id=|file\/d\/)([a-zA-Z0-9_-]+)/)
-  if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`
-  if (fileUrl.includes('/storage/v1/object/public/resources/')) return fileUrl
-  return fileUrl // last resort: try embedding the raw URL
-}
+// Preview URL helper lives in lib/utils (getPreviewUrl)
 
 async function getRelatedResources(resource: any): Promise<any[]> {
   try {

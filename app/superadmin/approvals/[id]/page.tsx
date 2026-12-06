@@ -5,7 +5,7 @@ import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import ApprovalForm from './ApprovalForm'
-import { storageBackend } from '@/lib/utils'
+import { storageBackend, getPreviewUrl } from '@/lib/utils'
 
 export default async function ApprovalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await getUserProfile() as any
@@ -143,12 +143,20 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
           </div>
         )}
 
-        {resource.file_url && !resource.file_url.startsWith('pending-') && (
+        {resource.file_url && !resource.file_url.startsWith('pending-') && getPreviewUrl(resource.file_url) && (
           <div style={{ marginTop: 20 }}>
-            <a href={resource.file_url} target="_blank" rel="noopener noreferrer"
-              style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '10px 20px', background: '#eff6ff', color: '#3b82f6', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
-              📄 View PDF File
-            </a>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10, flexWrap: 'wrap' as any, gap: 8 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#475569' }}>📄 PDF Preview</div>
+              <a href={resource.file_url} target="_blank" rel="noopener noreferrer"
+                style={{ fontSize: 12, fontWeight: 700, color: '#3b82f6', textDecoration: 'none' }}>
+                Open file ↗
+              </a>
+            </div>
+            <iframe
+              src={getPreviewUrl(resource.file_url)!}
+              title={`Preview: ${resource.title}`}
+              style={{ width: '100%', height: '70vh', minHeight: 420, border: '1.5px solid #e2e8f0', borderRadius: 12, background: '#f8fafc' }}
+            />
           </div>
         )}
       </div>

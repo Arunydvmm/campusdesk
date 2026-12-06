@@ -67,6 +67,15 @@ export function storageBackend(storageBackend?: string | null, fileUrl?: string 
   return 'unknown'
 }
 
+/** Build an inline-previewable URL: Drive files use Google's embedded viewer,
+ *  everything else is embedded raw (B2/R2/Supabase serve PDFs inline). */
+export function getPreviewUrl(fileUrl?: string | null): string | null {
+  if (!fileUrl || fileUrl.startsWith('pending-')) return null
+  const drive = fileUrl.match(/drive\.google\.com\/(?:uc\?[^ ]*id=|file\/d\/)([a-zA-Z0-9_-]+)/)
+  if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`
+  return fileUrl
+}
+
 export function calculateCTR(impressions: number, clicks: number): number {
   if (impressions === 0) return 0
   return (clicks / impressions) * 100
