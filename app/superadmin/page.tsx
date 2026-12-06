@@ -63,13 +63,14 @@ export default async function SuperAdminDashboard() {
     { label: 'Pending Approvals',  value: stats.pending,   emoji: '⏳', color: '#f59e0b', bg: '#fffbeb', href: '/superadmin/approvals' },
     { label: 'Total Students',     value: stats.students,  emoji: '👩‍🎓', color: '#10b981', bg: '#ecfdf5', href: '/superadmin/analytics' },
     { label: 'Active Admins',      value: stats.admins,    emoji: '👮', color: '#8b5cf6', bg: '#f5f3ff', href: '/superadmin/admins' },
-    { label: 'Open Queries',       value: stats.queries,   emoji: '💬', color: '#f97316', bg: '#fff7ed', href: '/superadmin/analytics' },
+    { label: 'Open Queries',       value: stats.queries,   emoji: '💬', color: '#f97316', bg: '#fff7ed', href: '/superadmin/queries' },
     { label: 'Total Downloads',    value: stats.downloads, emoji: '⬇️', color: '#6366f1', bg: '#eef2ff', href: '/superadmin/analytics' },
   ]
 
   const navLinks = [
     { label: '👥 Manage Admins',      href: '/superadmin/admins',        desc: 'Create, edit, activate admins' },
     { label: '✅ Approvals Queue',     href: '/superadmin/approvals',     desc: 'Review pending submissions' },
+    { label: '💬 Student Queries',     href: '/superadmin/queries',       desc: 'View and respond to queries' },
     { label: '📊 Analytics',           href: '/superadmin/analytics',     desc: 'Platform statistics' },
     { label: '📋 Activity Logs',       href: '/superadmin/activity',      desc: 'Full audit trail' },
     { label: '🔐 Login History',       href: '/superadmin/login-history', desc: 'Admin login events' },
