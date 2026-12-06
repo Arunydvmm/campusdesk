@@ -125,6 +125,25 @@ const DEFAULT_CONTENT = [
   { page_type: 'terms', section_key: 'liability', title: '8. Limitation of Liability', content: 'CampusDesk shall not be liable for any indirect, incidental or consequential damages arising from your use of the platform or reliance on its content.', is_published: true },
   { page_type: 'terms', section_key: 'changes', title: '9. Changes to Terms', content: 'We may update these terms from time to time. Continued use of CampusDesk after changes constitutes acceptance of the updated terms.', is_published: true },
   { page_type: 'terms', section_key: 'contact', title: '10. Contact', content: 'For questions about these terms, please visit our Contact page.', is_published: true },
+  // ── Contact page ──
+  {
+    page_type: 'contact',
+    section_key: 'header',
+    title: 'Contact Page Header',
+    content: 'Have a question, found an issue, or want to request a resource? We are here to help.',
+    is_published: true,
+  },
+  {
+    page_type: 'contact',
+    section_key: 'channels',
+    title: 'Contact Channels',
+    content: JSON.stringify([
+      { emoji: '📧', title: 'Email',            description: 'support@campusdesk.com', href: 'mailto:support@campusdesk.com' },
+      { emoji: '💬', title: 'Queries',          description: 'Submit a query from your student dashboard and our admin team will respond.', href: '/student/queries/new' },
+      { emoji: '📚', title: 'Resource Request', description: 'Looking for a specific study material? Browse courses and let us know what is missing.', href: '/courses' },
+    ]),
+    is_published: true,
+  },
   // ── Contact page FAQ ──
   {
     page_type: 'contact',

@@ -11,7 +11,7 @@ const SECTION_KEYS = {
   announcement: ['latest', 'important'],
   privacy: ['info-we-collect', 'how-we-use', 'data-storage', 'cookies', 'third-party', 'file-storage', 'your-rights', 'changes', 'contact'],
   terms: ['acceptance', 'about', 'free-access', 'accounts', 'acceptable-use', 'content', 'disclaimer', 'liability', 'changes', 'contact'],
-  contact: ['faq'],
+  contact: ['header', 'channels', 'faq'],
 }
 
 export default function CMSPageClient({ pages: initialPages }: { pages: any[] }) {
@@ -137,12 +137,11 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
           <p style={{ color: '#64748b', marginTop: 4 }}>Manage website pages and content sections</p>
         </div>
         <div style={{ display: 'flex', gap: 10 }}>
-          {pages.length === 0 && (
-            <button onClick={seedDefaults} disabled={loading}
-              style={{ padding: '10px 18px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: loading ? 'not-allowed' : 'pointer' }}>
-              🌱 Seed Default Content
-            </button>
-          )}
+          <button onClick={seedDefaults} disabled={loading}
+            title="Creates any missing default sections (existing content is never overwritten)"
+            style={{ padding: '10px 18px', background: '#f0fdf4', color: '#16a34a', border: '1px solid #bbf7d0', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: loading ? 'not-allowed' : 'pointer' }}>
+            🌱 Seed Defaults
+          </button>
           <button onClick={() => setShowAdd(true)}
             style={{ padding: '10px 20px', background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: 'pointer' }}>
             + Add Section

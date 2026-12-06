@@ -3,9 +3,9 @@ export const metadata = { title: 'Contact Us — CampusDesk', description: 'Get 
 import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
 
-const channels = [
-  { e: '📧', t: 'Email',       d: 'support@campusdesk.com',              href: 'mailto:support@campusdesk.com' },
-  { e: '💬', t: 'Queries',     d: 'Submit a query from your student dashboard and our admin team will respond.', href: '/student/queries/new' },
+const defaultChannels = [
+  { e: '📧', t: 'Email',            d: 'support@campusdesk.com',              href: 'mailto:support@campusdesk.com' },
+  { e: '💬', t: 'Queries',          d: 'Submit a query from your student dashboard and our admin team will respond.', href: '/student/queries/new' },
   { e: '📚', t: 'Resource Request', d: 'Looking for a specific study material? Browse courses and let us know what is missing.', href: '/courses' },
 ]
 
@@ -15,9 +15,35 @@ const fallbackFaqs = [
   { q: 'I cannot sign in. What should I do?', a: 'Use the "Forgot password?" link on the sign-in page to reset your password, or contact us by email.' },
 ]
 
+const defaultSubtitle = 'Have a question, found an issue, or want to request a resource? We are here to help.'
+
+function textOf(content: any): string {
+  if (content == null) return ''
+  if (typeof content === 'string') return content
+  if (typeof content === 'object') return String(content.text || content.content || content.subtitle || '')
+  return ''
+}
+
+function parseChannels(content: any): { e: string; t: string; d: string; href: string }[] | null {
+  try {
+    const raw = typeof content === 'string' ? JSON.parse(content) : content
+    const arr = Array.isArray(raw) ? raw : raw?.channels
+    if (!Array.isArray(arr) || arr.length === 0) return null
+    const items = arr
+      .map((c: any) => ({
+        e:    String(c.emoji || c.e || '📄'),
+        t:    String(c.title || c.t || 'Link'),
+        d:    String(c.description || c.d || ''),
+        href: String(c.href || c.url || '#'),
+      }))
+      .filter(c => c.t)
+    return items.length ? items : null
+  } catch { return null }
+}
+
 function parseFaqItems(content: any): { q: string; a: string }[] {
-  const text = typeof content === 'string' ? content : (content && typeof content === 'object' ? (content.text || content.content || '') : '')
-  return String(text)
+  const text = textOf(content)
+  return text
     .split(/\n\s*\n+/)
     .map((block: string) => {
       const lines = block.split('\n').map((l: string) => l.trim()).filter(Boolean)
@@ -27,23 +53,32 @@ function parseFaqItems(content: any): { q: string; a: string }[] {
     .filter((item: any): item is { q: string; a: string } => !!item && !!item.q)
 }
 
-async function getFaqs() {
+async function getSection(sectionKey: string) {
   try {
     const supabase = createServiceClient()
     const { data } = await supabase
       .from('cms_content')
       .select('content')
       .eq('page_type', 'contact')
-      .eq('section_key', 'faq')
+      .eq('section_key', sectionKey)
       .eq('is_published', true)
       .maybeSingle() as any
-    return data ? parseFaqItems(data.content) : []
-  } catch { return [] }
+    return data?.content ?? null
+  } catch { return null }
 }
 
 export default async function ContactPage() {
-  const cmsFaqs = await getFaqs()
+  const [headerContent, channelsContent, faqContent] = await Promise.all([
+    getSection('header'),
+    getSection('channels'),
+    getSection('faq'),
+  ])
+
+  const subtitle = textOf(headerContent) || defaultSubtitle
+  const channels = parseChannels(channelsContent) || defaultChannels
+  const cmsFaqs = parseFaqItems(faqContent)
   const faqs = cmsFaqs.length > 0 ? cmsFaqs : fallbackFaqs
+
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
       <div style={{ background: 'linear-gradient(135deg,#2563eb,#4f46e5,#7c3aed)', padding: '48px 24px', color: '#fff', textAlign: 'center' }}>
@@ -52,7 +87,7 @@ export default async function ContactPage() {
         </div>
         <h1 style={{ fontSize: 36, fontWeight: 900, margin: '0 0 12px' }}>Contact Us</h1>
         <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: 15, maxWidth: 520, margin: '0 auto' }}>
-          Have a question, found an issue, or want to request a resource? We are here to help.
+          {subtitle}
         </p>
       </div>
 
