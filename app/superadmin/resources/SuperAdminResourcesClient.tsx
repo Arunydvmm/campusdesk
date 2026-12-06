@@ -6,7 +6,10 @@ interface Resource {
   id: string; title: string; description?: string | null; year?: number | null
   tags?: string[] | null; status: string; is_published: boolean
   created_at: string; file_url: string; file_size?: number | null
-  subjects: { name: string } | null
+  subject_id?: string | null; semester_id?: string | null; course_id?: string | null
+  course?: { name: string; code: string } | null
+  semester?: { name: string; semester_number: number } | null
+  subject?: { name: string; code: string } | null
   resource_types: { name: string } | null
   profiles: { full_name: string; email: string } | null
 }
@@ -95,22 +98,32 @@ const statusBadge = (s: string, pub: boolean) => ({
   label: s === 'approved' ? (pub ? '✅ Live' : '✅ Approved') : s === 'pending' ? '⏳ Pending' : s === 'rejected' ? '❌ Rejected' : s,
 })
 
-export default function SuperAdminResourcesClient({ resources: initial, counts, initialStatus }: {
+export default function SuperAdminResourcesClient({ resources: initial, counts, initialStatus, courses = [], semesters = [], subjects = [] }: {
   resources: Resource[]; counts: any; initialStatus: string
+  courses?: any[]; semesters?: any[]; subjects?: any[]
 }) {
   const [resources, setResources] = useState<Resource[]>(initial)
   const [activeTab, setActiveTab] = useState(initialStatus)
   const [search, setSearch] = useState('')
+  const [courseFilter, setCourseFilter] = useState('')
+  const [semFilter, setSemFilter] = useState('')
+  const [subjectFilter, setSubjectFilter] = useState('')
   const [deleting, setDeleting] = useState<string | null>(null)
   const [editing, setEditing] = useState<Resource | null>(null)
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
+
+  const semOptions = semesters.filter(s => !courseFilter || s.course_id === courseFilter)
+  const subOptions = subjects.filter(s => !semFilter || s.semester_id === semFilter)
 
   const filtered = resources.filter(r => {
     const matchTab = activeTab === 'all' || r.status === activeTab
     const matchSearch = !search || r.title.toLowerCase().includes(search.toLowerCase()) ||
       (r.profiles?.full_name || '').toLowerCase().includes(search.toLowerCase()) ||
       (r.profiles?.email || '').toLowerCase().includes(search.toLowerCase())
-    return matchTab && matchSearch
+    const matchCourse = !courseFilter || r.course_id === courseFilter
+    const matchSem = !semFilter || r.semester_id === semFilter
+    const matchSub = !subjectFilter || r.subject_id === subjectFilter
+    return matchTab && matchSearch && matchCourse && matchSem && matchSub
   })
 
   async function handleDelete(id: string, title: string) {
@@ -178,9 +191,26 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
             </button>
           ))}
         </div>
-        <input value={search} onChange={e => setSearch(e.target.value)}
-          placeholder="Search by title or admin..."
-          style={{ padding: '9px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 14, outline: 'none', width: 260 }} />
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' as any }}>
+          <select value={courseFilter} onChange={e => { setCourseFilter(e.target.value); setSemFilter(''); setSubjectFilter('') }}
+            style={{ padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, outline: 'none', background: '#fff' }}>
+            <option value="">All Courses</option>
+            {courses.map(c => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
+          </select>
+          <select value={semFilter} onChange={e => { setSemFilter(e.target.value); setSubjectFilter('') }}
+            style={{ padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, outline: 'none', background: '#fff' }}>
+            <option value="">All Semesters</option>
+            {semOptions.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number}{s.name ? ` — ${s.name}` : ''}</option>)}
+          </select>
+          <select value={subjectFilter} onChange={e => setSubjectFilter(e.target.value)}
+            style={{ padding: '9px 12px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 13, outline: 'none', background: '#fff' }}>
+            <option value="">All Subjects</option>
+            {subOptions.map(s => <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ''}</option>)}
+          </select>
+          <input value={search} onChange={e => setSearch(e.target.value)}
+            placeholder="Search by title or admin..."
+            style={{ padding: '9px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 14, outline: 'none', width: 220 }} />
+        </div>
       </div>
 
       {/* Resources */}
@@ -209,7 +239,9 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
                   </div>
                   <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15 }}>{r.title}</div>
                   <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 3 }}>
-                    {r.subjects?.name && <span>{r.subjects.name} · </span>}
+                    {r.course?.code && <span>{r.course.code} · </span>}
+                    {r.semester?.semester_number != null && <span>Sem {r.semester.semester_number} · </span>}
+                    {r.subject?.name && <span>{r.subject.name} · </span>}
                     <span>By {r.profiles?.full_name || r.profiles?.email || 'Unknown'}</span>
                     <span> · {new Date(r.created_at).toLocaleDateString('en-IN')}</span>
                   </div>

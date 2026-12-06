@@ -24,7 +24,7 @@ export default async function SuperAdminResourcesPage({
     const service = createServiceClient()
     const { data } = await service
       .from('resources')
-      .select('id, title, description, year, tags, status, is_published, created_at, file_url, file_size, uploaded_by, subject_id, semester_id, course_id, university_id, resource_type_id, subjects(name), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
+      .select('id, title, description, year, tags, status, is_published, created_at, file_url, file_size, uploaded_by, subject_id, semester_id, course_id, university_id, resource_type_id, course:courses(name,code), semester:semesters(name,semester_number), subject:subjects(name,code), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
       .order('created_at', { ascending: false }) as any
 
     const all = data || []
@@ -33,6 +33,22 @@ export default async function SuperAdminResourcesPage({
     counts.approved = all.filter((r: any) => r.status === 'approved').length
     counts.rejected = all.filter((r: any) => r.status === 'rejected').length
     resources = all
+  } catch {}
+
+  // Academic structure for semester-wise subject filter
+  let courses: any[] = []
+  let semesters: any[] = []
+  let subjects: any[] = []
+  try {
+    const service = createServiceClient()
+    const [{ data: cData }, { data: sData }, { data: subData }] = await Promise.all([
+      service.from('courses').select('id,name,code').eq('is_active', true).order('name') as any,
+      service.from('semesters').select('id,name,semester_number,course_id').order('semester_number') as any,
+      service.from('subjects').select('id,name,code,semester_id').eq('is_active', true).order('name') as any,
+    ])
+    courses = cData || []
+    semesters = sData || []
+    subjects = subData || []
   } catch {}
 
   return (
@@ -48,6 +64,9 @@ export default async function SuperAdminResourcesPage({
         resources={resources}
         counts={counts}
         initialStatus={statusFilter || 'all'}
+        courses={courses}
+        semesters={semesters}
+        subjects={subjects}
       />
     </div>
   )
