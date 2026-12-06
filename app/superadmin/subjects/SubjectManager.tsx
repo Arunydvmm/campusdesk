@@ -121,10 +121,16 @@ export default function SubjectManager({ subjects: initialSubjects, courses, sem
   const [loading, setLoading] = useState(false)
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
   const [filterCourse, setFilterCourse] = useState('')
+  const [filterSemester, setFilterSemester] = useState('')
   const [addForm, setAddForm] = useState({ ...EMPTY_FORM })
   const [editForm, setEditForm] = useState({ ...EMPTY_FORM })
 
-  const filteredSubjects = filterCourse ? subjects.filter(s => s.course_id === filterCourse) : subjects
+  const semOptions = semesters.filter(s => !filterCourse || s.course_id === filterCourse)
+  const filteredSubjects = subjects.filter(s => {
+    if (filterCourse && s.course_id !== filterCourse) return false
+    if (filterSemester && s.semester_id !== filterSemester) return false
+    return true
+  })
 
   const handleAdd = useCallback(async (e: React.FormEvent) => {
     e.preventDefault()
@@ -229,9 +235,14 @@ export default function SubjectManager({ subjects: initialSubjects, courses, sem
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24, flexWrap: 'wrap' as any, gap: 12 }}>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
           <select style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', background: '#fff', cursor: 'pointer' }}
-            value={filterCourse} onChange={e => setFilterCourse(e.target.value)}>
+            value={filterCourse} onChange={e => { setFilterCourse(e.target.value); setFilterSemester('') }}>
             <option value="">All Courses</option>
             {courses.map(c => <option key={c.id} value={c.id}>{c.name}{c.code ? ` (${c.code})` : ''}</option>)}
+          </select>
+          <select style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', background: '#fff', cursor: 'pointer' }}
+            value={filterSemester} onChange={e => setFilterSemester(e.target.value)}>
+            <option value="">All Semesters</option>
+            {semOptions.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number}{s.name ? ` — ${s.name}` : ''}</option>)}
           </select>
           <span style={{ fontSize: 13, color: '#64748b' }}>{filteredSubjects.length} subjects</span>
         </div>
