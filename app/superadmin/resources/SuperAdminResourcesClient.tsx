@@ -3,11 +3,87 @@ import { useState } from 'react'
 import Link from 'next/link'
 
 interface Resource {
-  id: string; title: string; status: string; is_published: boolean
-  created_at: string; file_url: string
+  id: string; title: string; description?: string | null; year?: number | null
+  tags?: string[] | null; status: string; is_published: boolean
+  created_at: string; file_url: string; file_size?: number | null
   subjects: { name: string } | null
   resource_types: { name: string } | null
   profiles: { full_name: string; email: string } | null
+}
+
+const inp: React.CSSProperties = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff' }
+const lbl: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
+
+function EditResourceModal({ resource, onClose, onSaved }: { resource: Resource; onClose: () => void; onSaved: (r: Resource) => void }) {
+  const [form, setForm] = useState({
+    title: resource.title || '',
+    description: resource.description || '',
+    year: resource.year ? String(resource.year) : '',
+    tags: (resource.tags || []).join(', '),
+  })
+  const [file, setFile] = useState<File | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  async function save() {
+    setLoading(true); setError('')
+    try {
+      const fd = new FormData()
+      fd.append('title', form.title)
+      fd.append('description', form.description)
+      fd.append('year', form.year)
+      fd.append('tags', form.tags)
+      if (file) fd.append('file', file)
+      const res = await fetch(`/api/superadmin/resources/${resource.id}`, { method: 'PATCH', body: fd })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error || 'Save failed'); setLoading(false); return }
+      onSaved({ ...resource, title: form.title, description: form.description || null, year: form.year ? parseInt(form.year) : null, tags: form.tags ? form.tags.split(',').map(t => t.trim()).filter(Boolean) : null })
+      onClose()
+    } catch (e: any) {
+      setError(e.message); setLoading(false)
+    }
+  }
+
+  return (
+    <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: 20 }} onClick={e => e.target === e.currentTarget && onClose()}>
+      <div style={{ background: '#fff', borderRadius: 20, padding: 28, width: '100%', maxWidth: 520, maxHeight: '90vh', overflowY: 'auto', boxShadow: '0 20px 60px rgba(0,0,0,0.3)' }}>
+        <h2 style={{ fontSize: 19, fontWeight: 800, color: '#0f172a', margin: '0 0 4px' }}>✏️ Edit Resource</h2>
+        <p style={{ fontSize: 12, color: '#94a3b8', margin: '0 0 20px' }}>Changes apply immediately — status and publish state are preserved.</p>
+        {error && <div style={{ padding: '10px 14px', borderRadius: 10, marginBottom: 14, fontSize: 13, background: '#fef2f2', color: '#dc2626' }}>❌ {error}</div>}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div>
+            <label style={lbl}>Title</label>
+            <input style={inp} value={form.title} onChange={e => setForm({ ...form, title: e.target.value })} />
+          </div>
+          <div>
+            <label style={lbl}>Description</label>
+            <textarea style={{ ...inp, resize: 'vertical' }} rows={3} value={form.description} onChange={e => setForm({ ...form, description: e.target.value })} />
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div>
+              <label style={lbl}>Year</label>
+              <input style={inp} type="number" placeholder="e.g. 2024" value={form.year} onChange={e => setForm({ ...form, year: e.target.value })} />
+            </div>
+            <div>
+              <label style={lbl}>Tags (comma separated)</label>
+              <input style={inp} placeholder="syllabus, sem-1" value={form.tags} onChange={e => setForm({ ...form, tags: e.target.value })} />
+            </div>
+          </div>
+          <div>
+            <label style={lbl}>Replace PDF (optional)</label>
+            <input type="file" accept="application/pdf" onChange={e => setFile(e.target.files?.[0] || null)} style={{ fontSize: 13 }} />
+            {file && <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>{file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)</div>}
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
+          <button type="button" onClick={onClose} style={{ flex: 1, padding: 12, background: '#f1f5f9', color: '#374151', border: 'none', borderRadius: 10, fontWeight: 600, cursor: 'pointer' }}>Cancel</button>
+          <button type="button" onClick={save} disabled={loading || !form.title.trim()} style={{ flex: 1, padding: 12, background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', border: 'none', borderRadius: 10, fontWeight: 700, cursor: loading ? 'wait' : 'pointer', opacity: loading || !form.title.trim() ? 0.7 : 1 }}>
+            {loading ? 'Saving…' : 'Save Changes'}
+          </button>
+        </div>
+      </div>
+    </div>
+  )
 }
 
 const statusBadge = (s: string, pub: boolean) => ({
@@ -26,6 +102,7 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
   const [activeTab, setActiveTab] = useState(initialStatus)
   const [search, setSearch] = useState('')
   const [deleting, setDeleting] = useState<string | null>(null)
+  const [editing, setEditing] = useState<Resource | null>(null)
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
 
   const filtered = resources.filter(r => {
@@ -73,6 +150,16 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
 
   return (
     <div style={{ fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      {editing && (
+        <EditResourceModal
+          resource={editing}
+          onClose={() => setEditing(null)}
+          onSaved={(updated) => {
+            setResources(prev => prev.map(x => x.id === updated.id ? { ...x, ...updated } : x))
+            setMsg({ text: '✅ Resource updated', ok: true })
+          }}
+        />
+      )}
       {msg && (
         <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 10, fontSize: 14, background: msg.ok ? '#f0fdf4' : '#fef2f2', color: msg.ok ? '#16a34a' : '#dc2626', border: `1px solid ${msg.ok ? '#bbf7d0' : '#fecaca'}` }}>
           {msg.text}
@@ -144,6 +231,11 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
                       🌐 Live
                     </Link>
                   )}
+                  {/* Edit — available for every status, including published */}
+                  <button type="button" onClick={() => setEditing(r)}
+                    style={{ padding: '7px 12px', background: '#f5f3ff', color: '#7c3aed', fontWeight: 700, fontSize: 12, border: 'none', borderRadius: 8, cursor: 'pointer' }}>
+                    ✏️ Edit
+                  </button>
                   {/* Toggle publish */}
                   {r.status === 'approved' && (
                     <button type="button" onClick={() => handleTogglePublish(r)}

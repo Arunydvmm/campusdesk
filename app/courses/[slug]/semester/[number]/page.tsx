@@ -83,6 +83,35 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
             })
           }
         }
+
+        // Course-wide syllabus (uploaded without a specific semester) — show on every semester
+        try {
+          const { data: sylType } = await supabase
+            .from('resource_types').select('id').eq('slug', 'syllabus').maybeSingle() as any
+          if (sylType?.id) {
+            const { data: courseSyl } = await supabase
+              .from('resources')
+              .select('id,title,year,download_count,subjects(name)')
+              .eq('course_id', course.id)
+              .is('semester_id', null)
+              .eq('resource_type_id', sylType.id)
+              .eq('is_published', true)
+              .eq('status', 'approved') as any
+            const existing = new Set((resourcesByType['Syllabus'] || []).map((r: any) => r.id))
+            for (const r of courseSyl || []) {
+              if (existing.has(r.id)) continue
+              if (!resourcesByType['Syllabus']) resourcesByType['Syllabus'] = []
+              resourcesByType['Syllabus'].push({
+                id: r.id,
+                title: r.title,
+                year: r.year,
+                download_count: r.download_count,
+                subject_name: (r.subjects as any)?.name || 'Course Syllabus',
+                resource_type: 'Syllabus',
+              })
+            }
+          }
+        } catch {}
       }
     }
   } catch {
