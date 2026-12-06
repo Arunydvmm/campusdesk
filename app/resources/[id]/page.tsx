@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { createServiceClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/auth/session';
 import Link from 'next/link';
+import ReportIssueButton from '@/components/ReportIssueButton';
 import type { Metadata } from 'next';
 
 // Force dynamic rendering
