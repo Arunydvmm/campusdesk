@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
+import { logActivity } from '@/lib/permissions'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -17,6 +18,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       published_by: is_published ? profile.id : null,
     }).eq('id', id) as any
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    await logActivity({
+      adminId: profile.id, adminName: profile.full_name || profile.email,
+      action: `${is_published ? 'Published' : 'Unpublished'} resource: ${id}`,
+      category: 'resource', resourceId: id, resourceType: 'resource',
+      approvalStatus: is_published ? 'published' : 'unpublished',
+    })
+
     return NextResponse.json({ success: true })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })

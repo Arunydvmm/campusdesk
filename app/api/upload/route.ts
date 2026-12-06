@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { getAdminPermissions } from '@/lib/permissions'
 import { isDriveConfigured, uploadResourceFile, createAcademicFolderStructure } from '@/lib/services/google-drive'
+import { logActivity } from '@/lib/permissions'
 
 export async function POST(request: Request) {
   try {
@@ -160,6 +161,12 @@ export async function POST(request: Request) {
       status:       'pending',
       requested_at: new Date().toISOString(),
     }) as any
+
+    await logActivity({
+      adminId: profile.id, adminName: profile.full_name || profile.email,
+      action: `Uploaded resource: ${title} (${usedDrive ? 'Google Drive' : 'Supabase'})`,
+      category: 'resource', resourceId: resource.id, resourceType: 'resource',
+    })
 
     return NextResponse.json({
       success:    true,

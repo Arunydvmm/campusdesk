@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
+import { logActivity } from '@/lib/permissions'
 
 // POST /api/admin/queries/[id] — respond to a query and/or update its status
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -36,6 +37,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     if (!response && !status) {
       return NextResponse.json({ error: 'Nothing to update' }, { status: 400 })
     }
+
+    await logActivity({
+      adminId: profile.id, adminName: profile.full_name || profile.email,
+      action: response ? `Responded to query${status ? ` (status → ${status})` : ''}` : `Updated query status → ${status}`,
+      category: 'content', resourceId: id, resourceType: 'query',
+    })
 
     return NextResponse.json({ success: true })
   } catch (e: any) {

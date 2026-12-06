@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { isDriveConfigured, uploadResourceFile, extractDriveFileId, deleteFile } from '@/lib/services/google-drive'
+import { logActivity } from '@/lib/permissions'
 
 // PATCH /api/superadmin/resources/[id] — super_admin only.
 // Edits metadata WITHOUT resetting approval/publish status, and optionally replaces the PDF.
@@ -133,6 +134,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (oldDriveFileId && oldDriveFileId !== newDriveFileId) {
       try { await deleteFile(oldDriveFileId) } catch {}
     }
+
+    await logActivity({
+      adminId: profile.id, adminName: profile.full_name || profile.email,
+      action: `Edited resource${newDriveFileId || newFilePath ? ' (file replaced)' : ''}: ${updated?.title || id}`,
+      category: 'resource', resourceId: id, resourceType: 'resource',
+    })
 
     return NextResponse.json({ success: true, resource: updated })
   } catch (e: any) {

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
+import { logActivity } from '@/lib/permissions'
 
 // PATCH — update own pending/rejected resource
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -66,6 +67,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       requested_at: new Date().toISOString(),
     }) as any
 
+    await logActivity({
+      adminId: profile.id, adminName: profile.full_name || profile.email,
+      action: `Edited resource: ${updated?.title || id}`,
+      category: 'resource', resourceId: id, resourceType: 'resource',
+    })
+
     return NextResponse.json({ success: true, resource: updated })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
@@ -86,7 +93,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // Verify ownership
     const { data: resource } = await service
       .from('resources')
-      .select('id, status, uploaded_by, file_url')
+      .select('id, title, status, uploaded_by, file_url')
       .eq('id', id)
       .single() as any
 
@@ -122,6 +129,12 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
     // Delete the resource
     const { error } = await service.from('resources').delete().eq('id', id) as any
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    await logActivity({
+      adminId: profile.id, adminName: profile.full_name || profile.email,
+      action: `Deleted resource: ${resource.title || id}`,
+      category: 'resource', resourceId: id, resourceType: 'resource',
+    })
 
     return NextResponse.json({ success: true })
   } catch (e: any) {

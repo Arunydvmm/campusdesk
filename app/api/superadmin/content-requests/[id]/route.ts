@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
+import { logActivity } from '@/lib/permissions'
 
 const VALID_STATUSES = ['new', 'in_progress', 'done']
 
@@ -28,6 +29,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     if (!data) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
+
+    await logActivity({
+      adminId: profile.id, adminName: profile.full_name || profile.email,
+      action: `Updated content request status → ${status}`,
+      category: 'content', resourceId: id, resourceType: 'content_request',
+    })
 
     return NextResponse.json({ success: true, status: data.status })
   } catch (e: any) {
