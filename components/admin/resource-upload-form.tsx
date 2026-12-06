@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
-interface Props { universities: any[]; resourceTypes: any[]; academicYears?: any[] }
+interface Props { universities: any[]; resourceTypes: any[]; academicYears?: any[]; driveEnabled?: boolean }
 
 type UploadStage = null | 'uploading' | 'saving' | 'approval' | 'done'
 
@@ -14,7 +14,7 @@ const stageLabels: Record<Exclude<UploadStage, null>, string> = {
   done:      'Done!',
 }
 
-export function ResourceUploadForm({ universities, resourceTypes }: Props) {
+export function ResourceUploadForm({ universities, resourceTypes, driveEnabled = false }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
@@ -24,6 +24,7 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
   const [uploadStage, setUploadStage]       = useState<UploadStage>(null)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
+  const [storage, setStorage] = useState<'drive' | 'supabase'>(driveEnabled ? 'drive' : 'supabase')
 
   useEffect(() => {
     function handleResize() { setIsMobile(window.innerWidth < 768) }
@@ -80,6 +81,7 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
       fd.set('courseId', courseId || '')
       fd.set('semesterId', semesterId || '')
       fd.set('subjectId', subjectId || '')
+      fd.set('storage', storage)
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
 
       setUploadStage('saving'); setUploadProgress(60)
@@ -113,7 +115,7 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
       {uploadStage !== null && (
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
-            {stageLabels[uploadStage]}
+            {uploadStage === 'uploading' && storage === 'drive' ? 'Uploading to Google Drive...' : stageLabels[uploadStage]}
           </div>
           <div style={{ width: '100%', background: '#f1f5f9', borderRadius: 8, overflow: 'hidden', height: 8 }}>
             <div
@@ -140,6 +142,26 @@ export function ResourceUploadForm({ universities, resourceTypes }: Props) {
           <option value="">Select type…</option>
           {resourceTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
+      </div>
+
+      <div>
+        <label style={lbl}>Storage Location</label>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
+          {driveEnabled && (
+            <button type="button" onClick={() => setStorage('drive')} disabled={loading}
+              style={{ padding: '14px 16px', borderRadius: 12, cursor: 'pointer', textAlign: 'left', border: storage === 'drive' ? '2px solid #2563eb' : '1.5px solid #e2e8f0', background: storage === 'drive' ? '#eff6ff' : '#fff' }}>
+              <div style={{ fontSize: 22, marginBottom: 4 }}>☁️</div>
+              <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>Google Drive</div>
+              <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Recommended — keeps Supabase storage free</div>
+            </button>
+          )}
+          <button type="button" onClick={() => setStorage('supabase')} disabled={loading}
+            style={{ padding: '14px 16px', borderRadius: 12, cursor: 'pointer', textAlign: 'left', border: storage === 'supabase' ? '2px solid #2563eb' : '1.5px solid #e2e8f0', background: storage === 'supabase' ? '#eff6ff' : '#fff' }}>
+            <div style={{ fontSize: 22, marginBottom: 4 }}>🗄️</div>
+            <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>Supabase Storage</div>
+            <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Stores file in Supabase bucket</div>
+          </button>
+        </div>
       </div>
 
       <div>

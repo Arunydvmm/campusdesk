@@ -17,29 +17,41 @@ import { google } from 'googleapis'
 
 const drive = google.drive('v3')
 
-// Get OAuth2 client based on environment configuration
+/**
+ * Read a Google env var, accepting both naming conventions:
+ * GOOGLE_<NAME> (canonical, see .env.example) or GOOGLE_DRIVE_<NAME>.
+ */
+function genv(name: string): string | undefined {
+  return process.env[`GOOGLE_${name}`] ?? process.env[`GOOGLE_DRIVE_${name}`]
+}
+
+/** True when Drive credentials are configured (service account OR OAuth refresh token). */
+export function isDriveConfigured(): boolean {
+  const hasSA = !!(genv('SERVICE_ACCOUNT_EMAIL') && genv('PRIVATE_KEY'))
+  const hasOAuth = !!(genv('CLIENT_ID') && genv('CLIENT_SECRET') && genv('REFRESH_TOKEN'))
+  return (hasSA || hasOAuth) && !!genv('FOLDER_ID')
+}
+
+// Get auth client based on environment configuration
 function getAuthClient() {
-  if (process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL && process.env.GOOGLE_PRIVATE_KEY) {
+  if (genv('SERVICE_ACCOUNT_EMAIL') && genv('PRIVATE_KEY')) {
     // Service Account authentication (recommended for production)
     return new google.auth.JWT({
-      email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-      key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+      email: genv('SERVICE_ACCOUNT_EMAIL')!,
+      key: genv('PRIVATE_KEY')!.replace(/\\n/g, '\n'),
       scopes: ['https://www.googleapis.com/auth/drive.file'],
     })
-  } else {
-    // OAuth2 authentication (for development)
-    const oauth2Client = new google.auth.OAuth2(
-      process.env.GOOGLE_DRIVE_CLIENT_ID,
-      process.env.GOOGLE_DRIVE_CLIENT_SECRET,
-      process.env.NEXT_PUBLIC_APP_URL + '/api/auth/callback/google'
-    )
-
-    oauth2Client.setCredentials({
-      refresh_token: process.env.GOOGLE_DRIVE_REFRESH_TOKEN,
-    })
-
-    return oauth2Client
   }
+
+  // OAuth2 refresh-token authentication
+  const oauth2Client = new google.auth.OAuth2(
+    genv('CLIENT_ID'),
+    genv('CLIENT_SECRET'),
+  )
+  oauth2Client.setCredentials({
+    refresh_token: genv('REFRESH_TOKEN'),
+  })
+  return oauth2Client
 }
 
 /**
@@ -133,7 +145,7 @@ export async function createAcademicFolderStructure(params: {
   subjectName?: string
   resourceTypeName?: string
 }): Promise<string> {
-  const rootFolderId = process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID
+  const rootFolderId = genv('ROOT_FOLDER_ID')
 
   if (!rootFolderId) {
     throw new Error('GOOGLE_DRIVE_ROOT_FOLDER_ID is not set')
@@ -441,6 +453,57 @@ export async function withRetry<T>(
 }
 
 /**
+ * Upload a resource PDF to the configured Drive folder.
+ * Returns a direct-download URL suitable for storing in resources.file_url.
+ */
+export async function uploadResourceFile(params: {
+  fileName: string
+  fileBuffer: Buffer
+}): Promise<{ fileId: string; fileUrl: string }> {
+  const folderId = genv('FOLDER_ID')
+  if (!folderId) throw new Error('GOOGLE_DRIVE_FOLDER_ID is not set')
+
+  const auth = getAuthClient()
+  const safeName = params.fileName.replace(/[^a-zA-Z0-9._-]/g, '_')
+
+  const response = await drive.files.create({
+    auth,
+    requestBody: { name: safeName, parents: [folderId] },
+    media: {
+      mimeType: 'application/pdf',
+      body: require('stream').Readable.from(params.fileBuffer),
+    },
+    fields: 'id',
+  })
+
+  const fileId = response.data.id!
+
+  // Anyone with the link can read (students download without login)
+  try {
+    await drive.permissions.create({
+      auth,
+      fileId,
+      requestBody: { role: 'reader', type: 'anyone' },
+    })
+  } catch (e) {
+    console.error('Drive permission grant failed (file still uploaded):', e)
+  }
+
+  return {
+    fileId,
+    fileUrl: `https://drive.google.com/uc?export=download&id=${fileId}`,
+  }
+}
+
+/** Extract a Drive file ID from a stored file_url, or null if not a Drive URL. */
+export function extractDriveFileId(fileUrl: string | null | undefined): string | null {
+  if (!fileUrl) return null
+  const m = fileUrl.match(/drive\.google\.com\/uc\?[^ ]*id=([a-zA-Z0-9_-]+)/) ||
+            fileUrl.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/)
+  return m ? m[1] : null
+}
+
+/**
  * Example usage for resource upload workflow
  */
 export async function uploadResourceToDrive(params: {
@@ -455,7 +518,7 @@ export async function uploadResourceToDrive(params: {
   try {
     // Create folder structure
     const basePath = params.isPublished ? 'Published' : 'Staging'
-    const baseFolderId = await getOrCreateFolder(basePath, process.env.GOOGLE_DRIVE_ROOT_FOLDER_ID)
+    const baseFolderId = await getOrCreateFolder(basePath, genv('ROOT_FOLDER_ID'))
 
     // Create academic folder structure under base path
     const targetFolderId = await withRetry(() =>

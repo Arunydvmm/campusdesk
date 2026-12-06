@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { getAdminPermissions } from '@/lib/permissions'
+import { isDriveConfigured, uploadResourceFile } from '@/lib/services/google-drive'
 
 export async function POST(request: Request) {
   try {
@@ -29,6 +30,12 @@ export async function POST(request: Request) {
     const year           = formData.get('year') as string || null
     const tagsRaw        = formData.get('tags') as string || ''
     const tags = tagsRaw.split(',').map((t: string) => t.trim()).filter(Boolean)
+    const storageChoice  = (formData.get('storage') as string || '').toLowerCase()
+    const useDrive = storageChoice === 'drive' || (storageChoice !== 'supabase' && isDriveConfigured())
+
+    if (useDrive && !isDriveConfigured()) {
+      return NextResponse.json({ error: 'Google Drive is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN and GOOGLE_DRIVE_FOLDER_ID (or service account vars).' }, { status: 400 })
+    }
 
     if (!file)           return NextResponse.json({ error: 'No file provided' }, { status: 400 })
     if (!title)          return NextResponse.json({ error: 'Title is required' }, { status: 400 })
@@ -37,26 +44,39 @@ export async function POST(request: Request) {
     if (file.size > 50 * 1024 * 1024)   return NextResponse.json({ error: 'File must be under 50MB' }, { status: 400 })
 
     const service = createServiceClient()
-
-    // Upload to Supabase Storage
-    const safeName = title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
-    const filePath = `${profile.id}/${Date.now()}_${safeName}.pdf`
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
 
-    const { error: storageError } = await service.storage
-      .from('resources')
-      .upload(filePath, buffer, { contentType: 'application/pdf', upsert: false })
+    let fileUrl: string
+    let driveFileId: string | null = null
+    let supabaseFilePath: string | null = null
 
-    if (storageError) {
-      if (storageError.message.includes('Bucket not found') || storageError.message.includes('bucket')) {
-        return NextResponse.json({ error: 'Storage bucket not set up. Go to Supabase → Storage → Create bucket "resources" with Public ON' }, { status: 500 })
+    if (useDrive) {
+      // Upload to Google Drive — no Supabase Storage usage
+      const safeName = `${Date.now()}_${title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
+      const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
+      fileUrl = result.fileUrl
+      driveFileId = result.fileId
+    } else {
+      // Upload to Supabase Storage
+      const safeName = title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
+      const filePath = `${profile.id}/${Date.now()}_${safeName}.pdf`
+      supabaseFilePath = filePath
+
+      const { error: storageError } = await service.storage
+        .from('resources')
+        .upload(filePath, buffer, { contentType: 'application/pdf', upsert: false })
+
+      if (storageError) {
+        if (storageError.message.includes('Bucket not found') || storageError.message.includes('bucket')) {
+          return NextResponse.json({ error: 'Storage bucket not set up. Go to Supabase → Storage → Create bucket "resources" with Public ON' }, { status: 500 })
+        }
+        return NextResponse.json({ error: 'File upload failed: ' + storageError.message }, { status: 500 })
       }
-      return NextResponse.json({ error: 'File upload failed: ' + storageError.message }, { status: 500 })
-    }
 
-    const { data: urlData } = service.storage.from('resources').getPublicUrl(filePath)
-    const fileUrl = urlData.publicUrl
+      const { data: urlData } = service.storage.from('resources').getPublicUrl(filePath)
+      fileUrl = urlData.publicUrl
+    }
 
     // Save resource — all location fields are optional
     const { data: resource, error: dbErr } = await service
@@ -83,7 +103,12 @@ export async function POST(request: Request) {
       .single() as any
 
     if (dbErr) {
-      await service.storage.from('resources').remove([filePath])
+      if (supabaseFilePath) {
+        await service.storage.from('resources').remove([supabaseFilePath]).catch(() => {})
+      } else if (driveFileId) {
+        const { deleteFile } = await import('@/lib/services/google-drive')
+        await deleteFile(driveFileId).catch(() => {})
+      }
       return NextResponse.json({ error: dbErr.message }, { status: 500 })
     }
 

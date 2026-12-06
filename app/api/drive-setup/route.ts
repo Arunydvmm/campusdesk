@@ -1,13 +1,17 @@
 import { NextResponse } from 'next/server'
 
 export async function GET() {
+  const hasOAuth = !!((process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_DRIVE_CLIENT_ID) &&
+    (process.env.GOOGLE_CLIENT_SECRET || process.env.GOOGLE_DRIVE_CLIENT_SECRET) &&
+    (process.env.GOOGLE_REFRESH_TOKEN || process.env.GOOGLE_DRIVE_REFRESH_TOKEN))
+  const hasSA = !!((process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || process.env.GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL) &&
+    (process.env.GOOGLE_PRIVATE_KEY || process.env.GOOGLE_DRIVE_PRIVATE_KEY))
+  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID || process.env.GOOGLE_FOLDER_ID
   const vars = {
-    GOOGLE_CLIENT_ID:      !!process.env.GOOGLE_CLIENT_ID,
-    GOOGLE_CLIENT_SECRET:  !!process.env.GOOGLE_CLIENT_SECRET,
-    GOOGLE_REFRESH_TOKEN:  !!process.env.GOOGLE_REFRESH_TOKEN,
-    GOOGLE_DRIVE_FOLDER_ID: !!process.env.GOOGLE_DRIVE_FOLDER_ID,
+    auth: hasOAuth ? 'oauth' : hasSA ? 'service_account' : 'none',
+    GOOGLE_DRIVE_FOLDER_ID: !!folderId,
   }
-  const allSet = Object.values(vars).slice(0, 3).every(Boolean)
+  const allSet = (hasOAuth || hasSA) && !!folderId
   return NextResponse.json({
     configured: allSet,
     vars,

@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { ResourceUploadForm } from '@/components/admin/resource-upload-form'
 import { getAdminPermissions } from '@/lib/permissions'
+import { isDriveConfigured } from '@/lib/services/google-drive'
 import Link from 'next/link'
 
 export default async function UploadResourcePage() {
@@ -62,6 +63,7 @@ export default async function UploadResourcePage() {
         <ResourceUploadForm
           universities={universities}
           resourceTypes={resourceTypes}
+          driveEnabled={isDriveConfigured()}
           academicYears={[]}
         />
       </div>

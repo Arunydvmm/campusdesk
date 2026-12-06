@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
+import { isDriveConfigured, uploadResourceFile, extractDriveFileId, deleteFile } from '@/lib/services/google-drive'
 
 // PATCH /api/superadmin/resources/[id] — super_admin only.
 // Edits metadata WITHOUT resetting approval/publish status, and optionally replaces the PDF.
@@ -26,6 +27,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     let update: Record<string, any> = { updated_at: new Date().toISOString() }
     let newFilePath: string | null = null
     let oldFilePath: string | null = null
+    let newDriveFileId: string | null = null
+    let oldDriveFileId: string | null = extractDriveFileId(resource.file_url)
+    // Replacement goes to the same backend as the existing file (Drive if it was Drive-hosted)
+    const useDriveForReplace = !!oldDriveFileId ? isDriveConfigured() : false
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData()
@@ -58,19 +63,28 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         if (file.size > 50 * 1024 * 1024) {
           return NextResponse.json({ error: 'File must be under 50MB' }, { status: 400 })
         }
-        const safeName = (title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
-        newFilePath = `cms-edits/${Date.now()}_${safeName}.pdf`
         const buffer = Buffer.from(await file.arrayBuffer())
-        const { error: upErr } = await service.storage
-          .from('resources')
-          .upload(newFilePath, buffer, { contentType: 'application/pdf', upsert: false })
-        if (upErr) return NextResponse.json({ error: 'File upload failed: ' + upErr.message }, { status: 500 })
-        const { data: urlData } = service.storage.from('resources').getPublicUrl(newFilePath)
-        update.file_url = urlData.publicUrl
-        update.file_size = file.size
-        update.file_name = file.name
-        if (resource.file_url?.includes('/storage/v1/object/public/resources/')) {
-          oldFilePath = decodeURIComponent(resource.file_url.split('/storage/v1/object/public/resources/')[1])
+        if (useDriveForReplace) {
+          const safeName = `${Date.now()}_${(title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
+          const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
+          update.file_url = result.fileUrl
+          update.file_size = file.size
+          update.file_name = file.name
+          newDriveFileId = result.fileId
+        } else {
+          const safeName = (title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
+          newFilePath = `cms-edits/${Date.now()}_${safeName}.pdf`
+          const { error: upErr } = await service.storage
+            .from('resources')
+            .upload(newFilePath, buffer, { contentType: 'application/pdf', upsert: false })
+          if (upErr) return NextResponse.json({ error: 'File upload failed: ' + upErr.message }, { status: 500 })
+          const { data: urlData } = service.storage.from('resources').getPublicUrl(newFilePath)
+          update.file_url = urlData.publicUrl
+          update.file_size = file.size
+          update.file_name = file.name
+          if (resource.file_url?.includes('/storage/v1/object/public/resources/')) {
+            oldFilePath = decodeURIComponent(resource.file_url.split('/storage/v1/object/public/resources/')[1])
+          }
         }
       }
     } else {
@@ -96,12 +110,16 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (error) {
       if (newFilePath) await service.storage.from('resources').remove([newFilePath]).catch(() => {})
+      if (newDriveFileId) await deleteFile(newDriveFileId).catch(() => {})
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
     // Best-effort cleanup of the replaced file
     if (oldFilePath) {
       try { await service.storage.from('resources').remove([oldFilePath]) } catch {}
+    }
+    if (oldDriveFileId && oldDriveFileId !== newDriveFileId) {
+      try { await deleteFile(oldDriveFileId) } catch {}
     }
 
     return NextResponse.json({ success: true, resource: updated })
