@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { codeToSlug, slugToCode } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
+import { getManifest, manifestSemesterDetail } from '@/lib/manifest'
 import SemesterContent from './SemesterContent'
 import type { Metadata } from 'next'
 
@@ -116,6 +117,25 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
     }
   } catch {
     // fall through
+  }
+
+  // DB outage → resolve course, semester, subjects and resources from the manifest
+  if (!course) {
+    try {
+      const m = await getManifest()
+      const all = m?.taxonomy?.courses || []
+      const c = all.find((x: any) => x.is_active !== false && codeToSlug(x.code) === slug) || null
+      if (c) {
+        course = {
+          id: c.id, name: c.name, code: c.code, duration_years: c.duration_years,
+          universities: (Array.isArray(c.universities) ? c.universities[0] : c.universities) || c.university || null,
+        }
+        const detail = manifestSemesterDetail(m, c.id, semNumber)
+        semester = detail.semester
+        subjects = detail.subjects
+        resourcesByType = detail.resourcesByType
+      }
+    } catch {}
   }
 
   if (!course) {

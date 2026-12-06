@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server';
 import { getSession } from '@/lib/auth/session';
 import Link from 'next/link';
 import ReportIssueButton from '@/components/ReportIssueButton';
+import { getManifest, manifestResourceById, manifestResources } from '@/lib/manifest';
 import type { Metadata } from 'next';
 
 // Force dynamic rendering
@@ -19,6 +20,14 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         description: data.description || `Download ${data.title} — study material for AKTU students.`,
       }
     }
+    // DB fallback: catalog manifest
+    const fb = manifestResourceById(await getManifest(), id)
+    if (fb) {
+      return {
+        title: fb.title,
+        description: fb.description || `Download ${fb.title} — study material for AKTU students.`,
+      }
+    }
   } catch {}
   return {
     title: 'Resource — CampusDesk',
@@ -26,7 +35,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
   }
 }
 
-async function getResource(id: string) {
+async function getResource(id: string): Promise<any> {
   try {
     const supabase = createServiceClient();
     const { data, error } = await supabase
@@ -42,10 +51,17 @@ async function getResource(id: string) {
       `)
       .eq('id', id)
       .single();
-    if (error || !data) return null;
+    if (error || !data) {
+      // DB unavailable → fall back to the public catalog manifest
+      return manifestResourceById(await getManifest(), id);
+    }
     return data;
   } catch {
-    return null;
+    try {
+      return manifestResourceById(await getManifest(), id);
+    } catch {
+      return null;
+    }
   }
 }
 
@@ -82,7 +98,7 @@ function getPreviewUrl(fileUrl?: string | null): string | null {
   return fileUrl // last resort: try embedding the raw URL
 }
 
-async function getRelatedResources(resource: any) {
+async function getRelatedResources(resource: any): Promise<any[]> {
   try {
     const supabase = createServiceClient();
     const { data } = await supabase
@@ -94,9 +110,21 @@ async function getRelatedResources(resource: any) {
       .neq('id', resource.id)
       .order('view_count', { ascending: false })
       .limit(3);
-    return data || [];
+    if (data && data.length > 0) return data;
+    // DB unavailable/empty → related items from the catalog manifest
+    const m = await getManifest();
+    return manifestResources(m)
+      .filter((r: any) => r.subject_id === resource.subject_id && r.id !== resource.id)
+      .slice(0, 3) as any;
   } catch {
-    return [];
+    try {
+      const m = await getManifest();
+      return manifestResources(m)
+        .filter((r: any) => r.subject_id === resource.subject_id && r.id !== resource.id)
+        .slice(0, 3) as any;
+    } catch {
+      return [];
+    }
   }
 }
 

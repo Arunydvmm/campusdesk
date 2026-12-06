@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server'
+import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 
 interface Props {
@@ -33,6 +34,14 @@ export default async function ResourceTypePage({ slug, title, subtitle, color }:
       resources = data || []
     }
   } catch {}
+
+  // DB unavailable or empty → fall back to the public catalog manifest (GitHub mirror)
+  if (resources.length === 0) {
+    try {
+      const m = await getManifest()
+      resources = manifestByTypeSlug(m, slug).map(manifestToRow)
+    } catch {}
+  }
 
   const G = [
     'linear-gradient(135deg,#2563eb,#4f46e5)',

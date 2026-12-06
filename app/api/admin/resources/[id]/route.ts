@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
+import { scheduleManifestSync } from '@/lib/manifest-sync'
 
 // PATCH — update own pending/rejected resource
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -73,6 +74,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       category: 'resource', resourceId: id, resourceType: 'resource',
     })
 
+    scheduleManifestSync()
     return NextResponse.json({ success: true, resource: updated })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
@@ -136,6 +138,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       category: 'resource', resourceId: id, resourceType: 'resource',
     })
 
+    scheduleManifestSync()
     return NextResponse.json({ success: true })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })

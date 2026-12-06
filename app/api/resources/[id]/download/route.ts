@@ -1,20 +1,29 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
+import { getManifest, manifestResourceById } from '@/lib/manifest'
 
-// GET — direct redirect to file (no auth required for public resources)
+// GET — direct redirect to file (no auth required for public resources).
+// If Supabase is unreachable, falls back to the public catalog manifest
+// (mirrored to GitHub) so downloads keep working during a DB outage.
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params
     const service = createServiceClient()
 
-    const { data: resource } = await service
+    const { data: resource, error } = await service
       .from('resources')
       .select('id, file_url, title, is_published, status, download_count')
       .eq('id', id)
       .single() as any
 
-    if (!resource) {
+    // DB error or missing row → try the manifest fallback
+    if (error || !resource) {
+      const manifest = await getManifest()
+      const fb = manifestResourceById(manifest, id)
+      if (fb?.file_url && !fb.file_url.startsWith('pending-')) {
+        return NextResponse.redirect(fb.file_url)
+      }
       return new NextResponse('Resource not found', { status: 404 })
     }
 
@@ -41,7 +50,16 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     // Redirect directly to the file URL
     return NextResponse.redirect(resource.file_url)
   } catch (e: any) {
-    return new NextResponse('Download failed: ' + e.message, { status: 500 })
+    // Last resort: manifest lookup even when the whole query threw
+    try {
+      const { id } = await params
+      const manifest = await getManifest()
+      const fb = manifestResourceById(manifest, id)
+      if (fb?.file_url && !fb.file_url.startsWith('pending-')) {
+        return NextResponse.redirect(fb.file_url)
+      }
+    } catch {}
+    return new NextResponse('Download failed: ' + (e?.message || 'unknown'), { status: 500 })
   }
 }
 

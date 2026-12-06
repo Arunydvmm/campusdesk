@@ -2,6 +2,7 @@
 
 import { createClient } from '@/lib/supabase/server'
 import { revalidatePath } from 'next/cache'
+import { scheduleManifestSync } from '@/lib/manifest-sync'
 
 export async function approveResource(approvalRequestId: string, notes?: string) {
   const supabase = await createClient()
@@ -70,6 +71,7 @@ export async function approveResource(approvalRequestId: string, notes?: string)
     revalidatePath('/super-admin/approvals')
     revalidatePath('/admin')
 
+    scheduleManifestSync()
     return { success: true }
   } catch (error: any) {
     console.error('Approval error:', error)
@@ -142,6 +144,7 @@ export async function rejectResource(approvalRequestId: string, notes: string) {
     revalidatePath('/super-admin/approvals')
     revalidatePath('/admin')
 
+    scheduleManifestSync()
     return { success: true }
   } catch (error: any) {
     console.error('Rejection error:', error)
@@ -213,6 +216,7 @@ export async function requestModification(approvalRequestId: string, notes: stri
     revalidatePath('/super-admin/approvals')
     revalidatePath('/admin')
 
+    scheduleManifestSync()
     return { success: true }
   } catch (error: any) {
     console.error('Request modification error:', error)

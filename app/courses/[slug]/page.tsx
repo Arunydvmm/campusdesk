@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { codeToSlug, slugToCode } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
+import { getManifest, manifestCourseSemesters } from '@/lib/manifest'
 import type { Metadata } from 'next'
 
 export const dynamic = 'force-dynamic'
@@ -85,6 +86,23 @@ export default async function CourseSlugPage({
     }
   } catch {
     // fall through to show not found or empty
+  }
+
+  // DB outage → resolve course + semesters from the catalog manifest
+  if (!course) {
+    try {
+      const m = await getManifest()
+      const all = m?.taxonomy?.courses || []
+      course = all.find((c: any) => c.is_active !== false && codeToSlug(c.code) === slug) || null
+      if (course) {
+        course = {
+          id: course.id, name: course.name, code: course.code,
+          duration_years: course.duration_years,
+          universities: (Array.isArray(course.universities) ? course.universities[0] : course.universities) || course.university || null,
+        }
+        semesters = manifestCourseSemesters(m, course.id)
+      }
+    } catch {}
   }
 
   if (!course) {

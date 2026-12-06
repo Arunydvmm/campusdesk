@@ -7,6 +7,7 @@ export const metadata = {
 }
 
 import { createServiceClient } from '@/lib/supabase/server'
+import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 
 export default async function NotesPage() {
@@ -31,6 +32,13 @@ export default async function NotesPage() {
     notes = n.data || []
     courses = c.data || []
   } catch {}
+
+  // DB unavailable or empty → fall back to the public catalog manifest
+  if (notes.length === 0) {
+    try {
+      notes = manifestByTypeSlug(await getManifest(), 'notes').map(manifestToRow)
+    } catch {}
+  }
 
   const G = ['linear-gradient(135deg,#2563eb,#4f46e5)','linear-gradient(135deg,#059669,#0d9488)','linear-gradient(135deg,#7c3aed,#6d28d9)','linear-gradient(135deg,#f97316,#ef4444)']
 

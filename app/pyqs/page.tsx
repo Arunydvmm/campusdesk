@@ -7,6 +7,7 @@ export const metadata = {
 }
 
 import { createServiceClient } from '@/lib/supabase/server'
+import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 
 export default async function PYQsPage() {
@@ -27,6 +28,15 @@ export default async function PYQsPage() {
       .limit(60) as any
     pyqs = data || []
   } catch {}
+
+  // DB unavailable or empty → fall back to the public catalog manifest
+  if (pyqs.length === 0) {
+    try {
+      pyqs = manifestByTypeSlug(await getManifest(), 'pyqs')
+        .sort((a: any, b: any) => (b.year || 0) - (a.year || 0))
+        .map(manifestToRow)
+    } catch {}
+  }
 
   const G = ['linear-gradient(135deg,#f97316,#ef4444)','linear-gradient(135deg,#2563eb,#4f46e5)','linear-gradient(135deg,#059669,#0d9488)','linear-gradient(135deg,#ec4899,#f43f5e)']
 

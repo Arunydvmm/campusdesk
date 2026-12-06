@@ -4,6 +4,7 @@ import { getUserProfile } from '@/lib/auth/session'
 import { getAdminPermissions } from '@/lib/permissions'
 import { isDriveConfigured, uploadResourceFile, createAcademicFolderStructure } from '@/lib/services/google-drive'
 import { logActivity } from '@/lib/permissions'
+import { scheduleManifestSync } from '@/lib/manifest-sync'
 
 export async function POST(request: Request) {
   try {
@@ -168,6 +169,7 @@ export async function POST(request: Request) {
       category: 'resource', resourceId: resource.id, resourceType: 'resource',
     })
 
+    scheduleManifestSync()
     return NextResponse.json({
       success:    true,
       resourceId: resource.id,

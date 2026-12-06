@@ -3,6 +3,7 @@ import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
 import LazySection from '@/components/LazySection'
 import ContentRequestForm from '@/components/ContentRequestForm'
+import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
 
 export const dynamic = 'force-dynamic'
 
@@ -35,12 +36,48 @@ async function getData() {
         }
       })
     )
-    return {
+    const result: { resourceTypes: any[]; courses: any[]; recent: any[]; cms: any[] } = {
       resourceTypes: rt.status === 'fulfilled' ? (rt.value.data || []) : [],
       courses:       coursesWithCounts,
       recent:        rr.status === 'fulfilled' ? (rr.value.data || []) : [],
       cms:           cmsRes.status === 'fulfilled' ? (cmsRes.value.data || []) : [],
     }
+
+    // DB outage → rebuild the homepage data from the GitHub-hosted catalog manifest
+    if (result.resourceTypes.length === 0 && result.courses.length === 0 && result.recent.length === 0) {
+      try {
+        const m = await getManifest()
+        if (m) {
+          const res = manifestResources(m)
+          const courseCounts = new Map<string, { rc: number; sc: number }>()
+          const subjectSeen = new Map<string, Set<string>>()
+          for (const r of res) {
+            if (r.course_id) {
+              const e = courseCounts.get(r.course_id) || { rc: 0, sc: 0 }
+              e.rc++
+              courseCounts.set(r.course_id, e)
+              if (r.subject_id) {
+                const s = subjectSeen.get(r.course_id) || new Set<string>()
+                if (!s.has(r.subject_id)) { s.add(r.subject_id); e.sc++ }
+                subjectSeen.set(r.course_id, s)
+              }
+            }
+          }
+          result.resourceTypes = (m.taxonomy?.resource_types || []).filter((t: any) => t.is_active !== false)
+          result.courses = (m.taxonomy?.courses || [])
+            .filter((c: any) => c.is_active !== false)
+            .slice(0, 4)
+            .map((c: any) => ({
+              id: c.id, name: c.name, code: c.code, duration_years: c.duration_years,
+              universities: c.universities || c.university || null,
+              resource_count: courseCounts.get(c.id)?.rc || 0,
+              subject_count: courseCounts.get(c.id)?.sc || 0,
+            }))
+          result.recent = res.slice(0, 6).map(manifestToRow)
+        }
+      } catch {}
+    }
+    return result
   } catch {
     return { resourceTypes: [], courses: [], recent: [], cms: [] }
   }

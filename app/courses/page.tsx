@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { codeToSlug } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
+import { getManifest, manifestCoursesWithCounts } from '@/lib/manifest'
 
 export const dynamic = 'force-dynamic'
 
@@ -31,7 +32,12 @@ async function getCourses() {
       .from('courses')
       .select('id,name,code,duration_years,universities(name)')
       .eq('is_active', true)
-    if (error || !courses) return staticCourses
+    if (error || !courses || courses.length === 0) {
+      // DB unavailable → fall back to the catalog manifest
+      const m = await getManifest()
+      const fb = manifestCoursesWithCounts(m)
+      return fb.length > 0 ? fb : staticCourses
+    }
 
     const coursesWithCounts = await Promise.all(
       courses.map(async (c: any) => {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
+import { scheduleManifestSync } from '@/lib/manifest-sync'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -26,6 +27,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       approvalStatus: is_published ? 'published' : 'unpublished',
     })
 
+    scheduleManifestSync()
     return NextResponse.json({ success: true })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })

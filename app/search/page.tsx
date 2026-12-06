@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
+import { getManifest, manifestSearch, manifestToRow } from '@/lib/manifest'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
@@ -19,9 +20,21 @@ async function searchResources(q: string) {
       .or(`title.ilike.%${q}%,description.ilike.%${q}%`)
       .order('download_count', { ascending: false })
       .limit(60) as any
-    return data || []
+    if (data && data.length > 0) return data
+    // DB unavailable/empty → search the catalog manifest instead
+    return manifestSearch(await getManifest(), q)
+      .sort((a: any, b: any) => (b.download_count || 0) - (a.download_count || 0))
+      .slice(0, 60)
+      .map(manifestToRow)
   } catch {
-    return []
+    try {
+      return manifestSearch(await getManifest(), q)
+        .sort((a: any, b: any) => (b.download_count || 0) - (a.download_count || 0))
+        .slice(0, 60)
+        .map(manifestToRow)
+    } catch {
+      return []
+    }
   }
 }
 

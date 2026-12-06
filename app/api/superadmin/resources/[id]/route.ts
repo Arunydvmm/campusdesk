@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { isDriveConfigured, uploadResourceFile, extractDriveFileId, deleteFile } from '@/lib/services/google-drive'
 import { logActivity } from '@/lib/permissions'
+import { scheduleManifestSync } from '@/lib/manifest-sync'
 
 // PATCH /api/superadmin/resources/[id] — super_admin only.
 // Edits metadata WITHOUT resetting approval/publish status, and optionally replaces the PDF.
@@ -141,6 +142,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       category: 'resource', resourceId: id, resourceType: 'resource',
     })
 
+    scheduleManifestSync()
     return NextResponse.json({ success: true, resource: updated })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
