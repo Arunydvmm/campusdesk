@@ -47,21 +47,9 @@ export async function POST(request: Request) {
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
 
-    let fileUrl: string
-    let driveFileId: string | null = null
-    let supabaseFilePath: string | null = null
-
-    if (useDrive) {
-      // Upload to Google Drive — no Supabase Storage usage
-      const safeName = `${Date.now()}_${title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
-      const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
-      fileUrl = result.fileUrl
-      driveFileId = result.fileId
-    } else {
-      // Upload to Supabase Storage
+    const uploadToSupabase = async (): Promise<{ fileUrl: string; supabaseFilePath: string }> => {
       const safeName = title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
       const filePath = `${profile.id}/${Date.now()}_${safeName}.pdf`
-      supabaseFilePath = filePath
 
       const { error: storageError } = await service.storage
         .from('resources')
@@ -69,13 +57,40 @@ export async function POST(request: Request) {
 
       if (storageError) {
         if (storageError.message.includes('Bucket not found') || storageError.message.includes('bucket')) {
-          return NextResponse.json({ error: 'Storage bucket not set up. Go to Supabase → Storage → Create bucket "resources" with Public ON' }, { status: 500 })
+          throw new Error('Storage bucket not set up. Go to Supabase → Storage → Create bucket "resources" with Public ON')
         }
-        return NextResponse.json({ error: 'File upload failed: ' + storageError.message }, { status: 500 })
+        throw new Error('File upload failed: ' + storageError.message)
       }
 
       const { data: urlData } = service.storage.from('resources').getPublicUrl(filePath)
-      fileUrl = urlData.publicUrl
+      return { fileUrl: urlData.publicUrl, supabaseFilePath: filePath }
+    }
+
+    let fileUrl: string
+    let driveFileId: string | null = null
+    let supabaseFilePath: string | null = null
+    let usedDrive = false
+
+    if (useDrive) {
+      try {
+        // Upload to Google Drive — no Supabase Storage usage
+        const safeName = `${Date.now()}_${title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
+        const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
+        fileUrl = result.fileUrl
+        driveFileId = result.fileId
+        usedDrive = true
+      } catch (driveErr: any) {
+        // Drive unavailable/failed — fall back to Supabase Storage
+        console.error('Google Drive upload failed, falling back to Supabase Storage:', driveErr?.message || driveErr)
+        const up = await uploadToSupabase()
+        fileUrl = up.fileUrl
+        supabaseFilePath = up.supabaseFilePath
+      }
+    } else {
+      // Upload to Supabase Storage
+      const up = await uploadToSupabase()
+      fileUrl = up.fileUrl
+      supabaseFilePath = up.supabaseFilePath
     }
 
     // Save resource — all location fields are optional
@@ -125,7 +140,8 @@ export async function POST(request: Request) {
       success:    true,
       resourceId: resource.id,
       fileUrl,
-      message:    '✅ File uploaded and submitted for approval',
+      storage:    usedDrive ? 'drive' : 'supabase',
+      message:    `✅ File uploaded to ${usedDrive ? 'Google Drive' : 'Supabase Storage'} and submitted for approval`,
     })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Upload failed' }, { status: 500 })

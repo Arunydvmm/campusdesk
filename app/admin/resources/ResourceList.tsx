@@ -4,9 +4,17 @@ import Link from 'next/link'
 
 interface Resource {
   id: string; title: string; status: string; created_at: string
+  file_url?: string | null
   subjects: { name: string } | null
   resource_types: { name: string } | null
   reviewer_notes?: string | null
+}
+
+function storageBadge(fileUrl?: string | null) {
+  const isDrive = !!fileUrl && fileUrl.includes('drive.google.com')
+  return isDrive
+    ? { label: '☁️ Google Drive', bg: '#eff6ff', color: '#2563eb' }
+    : { label: '🗄️ Supabase',    bg: '#f1f5f9', color: '#475569' }
 }
 
 const statusBadge = (s: string) => ({
@@ -76,6 +84,11 @@ export default function ResourceList({ resources: initialResources, statusFilter
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' as any, marginBottom: 6 }}>
                 <span style={badge.style}>{badge.label}</span>
+                {(() => { const sb = storageBadge(r.file_url); return (
+                  <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6, background: sb.bg, color: sb.color }}>
+                    {sb.label}
+                  </span>
+                ) })()}
                 {r.resource_types?.name && (
                   <span style={{ fontSize: 11, color: '#6366f1', fontWeight: 600, background: '#eef2ff', padding: '3px 8px', borderRadius: 6 }}>
                     {r.resource_types.name}

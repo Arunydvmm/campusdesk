@@ -64,14 +64,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           return NextResponse.json({ error: 'File must be under 50MB' }, { status: 400 })
         }
         const buffer = Buffer.from(await file.arrayBuffer())
+        let replacedViaDrive = false
         if (useDriveForReplace) {
-          const safeName = `${Date.now()}_${(title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
-          const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
-          update.file_url = result.fileUrl
-          update.file_size = file.size
-          update.file_name = file.name
-          newDriveFileId = result.fileId
-        } else {
+          try {
+            const safeName = `${Date.now()}_${(title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
+            const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
+            update.file_url = result.fileUrl
+            update.file_size = file.size
+            update.file_name = file.name
+            newDriveFileId = result.fileId
+            replacedViaDrive = true
+          } catch (driveErr: any) {
+            console.error('Drive replace failed, falling back to Supabase Storage:', driveErr?.message || driveErr)
+          }
+        }
+        if (!replacedViaDrive) {
           const safeName = (title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
           newFilePath = `cms-edits/${Date.now()}_${safeName}.pdf`
           const { error: upErr } = await service.storage

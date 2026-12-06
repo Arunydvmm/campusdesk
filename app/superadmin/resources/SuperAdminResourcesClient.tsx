@@ -231,6 +231,13 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                     <span style={badge.style}>{badge.label}</span>
+                    <span style={{
+                      fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
+                      background: r.file_url?.includes('drive.google.com') ? '#eff6ff' : '#f1f5f9',
+                      color: r.file_url?.includes('drive.google.com') ? '#2563eb' : '#475569',
+                    }}>
+                      {r.file_url?.includes('drive.google.com') ? '☁️ Drive' : '🗄️ Supabase'}
+                    </span>
                     {r.resource_types?.name && (
                       <span style={{ fontSize: 11, color: '#6366f1', background: '#eef2ff', padding: '3px 8px', borderRadius: 6, fontWeight: 600 }}>
                         {r.resource_types.name}
