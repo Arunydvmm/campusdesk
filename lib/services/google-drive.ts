@@ -398,6 +398,69 @@ export async function moveFile(fileId: string, newParentFolderId: string, oldPar
 }
 
 /**
+ * Get a file's current parent folders (id + name).
+ */
+export async function getFileParents(fileId: string): Promise<{ id: string; name: string }[]> {
+  const auth = getAuthClient()
+  const res = await drive.files.get({
+    auth,
+    fileId,
+    fields: 'parents, name, trashed',
+  })
+  const data = res.data as any
+  if (data.trashed) throw new Error('File is in Drive trash')
+  const parentIds: string[] = data.parents || []
+  const parents = await Promise.all(
+    parentIds.map(async (id) => {
+      try {
+        const p = await drive.files.get({ auth, fileId: id, fields: 'id, name' })
+        return { id, name: (p.data as any).name || id }
+      } catch {
+        return { id, name: id }
+      }
+    })
+  )
+  return parents
+}
+
+/**
+ * Move a file to a new parent, removing it from all listed old parents.
+ */
+export async function moveFileToParents(
+  fileId: string,
+  newParentFolderId: string,
+  removeParentIds: string[]
+): Promise<void> {
+  const auth = getAuthClient()
+  await drive.files.update({
+    auth,
+    fileId,
+    addParents: newParentFolderId,
+    removeParents: removeParentIds.join(','),
+    fields: 'id, parents',
+  })
+}
+
+/**
+ * Ensure a file is readable by anyone with the link (idempotent — ignores 409s).
+ */
+export async function ensureAnyoneCanRead(fileId: string): Promise<void> {
+  const auth = getAuthClient()
+  try {
+    await drive.permissions.create({
+      auth,
+      fileId,
+      requestBody: { role: 'reader', type: 'anyone' },
+    })
+  } catch (e: any) {
+    // 409 = permission already exists; anything else is non-fatal for migration
+    if (e?.code !== 409 && !/already exists/i.test(e?.message || '')) {
+      console.error('ensureAnyoneCanRead failed:', e?.message || e)
+    }
+  }
+}
+
+/**
  * Copy file
  */
 export async function copyFile(fileId: string, newName: string, parentFolderId?: string): Promise<string> {
