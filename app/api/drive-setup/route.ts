@@ -17,8 +17,8 @@ export async function GET() {
   return NextResponse.json({
     configured: allSet,
     vars,
-    // Diagnostic: names of Google-related env vars visible to this deployment (values never exposed)
-    googleEnvKeys: Object.keys(process.env).filter(k => k.toUpperCase().includes('GOOGLE')).sort(),
+    // Diagnostic: names of env vars visible to this deployment (values never exposed)
+    envKeys: Object.keys(process.env).filter(k => !k.startsWith('npm_')).sort(),
     deployment: {
       env: process.env.VERCEL_ENV || 'unknown',
       commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'unknown',
