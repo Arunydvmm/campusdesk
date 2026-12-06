@@ -24,7 +24,7 @@ export default async function SuperAdminResourcesPage({
     const service = createServiceClient()
     const { data } = await service
       .from('resources')
-      .select('id, title, description, year, tags, status, is_published, created_at, file_url, file_size, uploaded_by, subject_id, semester_id, course_id, university_id, resource_type_id, course:courses(name,code), semester:semesters(name,semester_number), subject:subjects(name,code), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
+      .select('id, title, description, year, tags, status, is_published, created_at, file_url, storage_backend, file_size, uploaded_by, subject_id, semester_id, course_id, university_id, resource_type_id, course:courses(name,code), semester:semesters(name,semester_number), subject:subjects(name,code), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
       .order('created_at', { ascending: false }) as any
 
     const all = data || []

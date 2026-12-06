@@ -27,8 +27,18 @@ type TestResult = {
   folderId?: string | null
   folderName?: string
   account?: string
+  quota?: { usage?: string; limit?: string }
   missingVars?: string[]
   error?: string
+}
+
+function formatBytes(n?: string) {
+  const num = Number(n)
+  if (!n || isNaN(num)) return n || 'unknown'
+  const units = ['B', 'KB', 'MB', 'GB', 'TB']
+  let i = 0, v = num
+  while (v >= 1024 && i < units.length - 1) { v /= 1024; i++ }
+  return `${v.toFixed(1)} ${units[i]}`
 }
 
 const STATUS_STYLE: Record<VarDiag['status'], { icon: string; color: string; bg: string }> = {
@@ -145,6 +155,11 @@ export default function DriveTestPanel() {
               <div style={{ fontWeight: 800, color: '#065f46', marginBottom: 6 }}>✅ Connected to Google Drive</div>
               {result.account && <div style={{ color: '#047857' }}>Account: {result.account}</div>}
               {result.folderName && <div style={{ color: '#047857' }}>Folder: {result.folderName} <span style={{ color: '#94a3b8' }}>({result.folderId})</span></div>}
+              {result.quota && (
+                <div style={{ color: '#047857' }}>
+                  Drive storage used: {formatBytes(result.quota.usage)} / {formatBytes(result.quota.limit)}
+                </div>
+              )}
               <div style={{ color: '#047857', marginTop: 6 }}>New resource uploads will go to this Drive folder.</div>
             </>
           ) : (

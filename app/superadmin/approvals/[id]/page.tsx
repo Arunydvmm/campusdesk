@@ -5,6 +5,7 @@ import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
 import ApprovalForm from './ApprovalForm'
+import { storageBackend } from '@/lib/utils'
 
 export default async function ApprovalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await getUserProfile() as any
@@ -32,7 +33,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
       if (resourceId) {
         const { data: r } = await service
           .from('resources')
-          .select('id, title, description, file_url, file_size, year, tags, status, uploaded_by, subjects(name, code), resource_types(name), universities(name), courses(name, code), semesters(name, semester_number)')
+          .select('id, title, description, file_url, storage_backend, file_size, year, tags, status, uploaded_by, subjects(name, code), resource_types(name), universities(name), courses(name, code), semesters(name, semester_number)')
           .eq('id', resourceId)
           .maybeSingle() as any
         resource = r
@@ -47,7 +48,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
       // Maybe the ID passed is actually a resource ID - look it up that way
       const { data: r } = await service
         .from('resources')
-        .select('id, title, description, file_url, file_size, year, tags, status, uploaded_by, subjects(name, code), resource_types(name), universities(name), courses(name, code), semesters(name, semester_number)')
+        .select('id, title, description, file_url, storage_backend, file_size, year, tags, status, uploaded_by, subjects(name, code), resource_types(name), universities(name), courses(name, code), semesters(name, semester_number)')
         .eq('id', id)
         .maybeSingle() as any
 
@@ -118,7 +119,7 @@ export default async function ApprovalDetailPage({ params }: { params: Promise<{
             ['University', resource.universities?.name],
             ['Year',       resource.year],
             ['File Size',  resource.file_size ? (resource.file_size / 1024 / 1024).toFixed(1) + ' MB' : null],
-            ['Storage',    resource.file_url ? (resource.file_url.includes('drive.google.com') ? '☁️ Google Drive' : '🗄️ Supabase Storage') : null],
+            ['Storage',    resource.file_url ? ({ drive: '☁️ Google Drive', supabase: '🗄️ Supabase Storage' } as any)[storageBackend(resource.storage_backend, resource.file_url)] || '—' : null],
           ].filter(([, v]) => v).map(([label, value]) => (
             <div key={label as string}>
               <div style={{ fontSize: 11, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase' as any, letterSpacing: '0.05em', marginBottom: 3 }}>{label}</div>

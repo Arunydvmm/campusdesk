@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic'
 
 import { getUserProfile } from '@/lib/auth/session'
 import DriveTestPanel from './DriveTestPanel'
+import StorageMigration from './StorageMigration'
 
 export default async function StoragePage() {
   const profile = await getUserProfile() as any
@@ -23,6 +24,7 @@ export default async function StoragePage() {
         Resource files upload to Google Drive when configured; Supabase stores the metadata and file links.
       </p>
       <DriveTestPanel />
+      <StorageMigration />
     </div>
   )
 }

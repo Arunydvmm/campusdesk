@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { getAdminPermissions } from '@/lib/permissions'
-import { isDriveConfigured, uploadResourceFile } from '@/lib/services/google-drive'
+import { isDriveConfigured, uploadResourceFile, createAcademicFolderStructure } from '@/lib/services/google-drive'
 
 export async function POST(request: Request) {
   try {
@@ -46,6 +46,10 @@ export async function POST(request: Request) {
     const service = createServiceClient()
     const arrayBuffer = await file.arrayBuffer()
     const buffer = Buffer.from(arrayBuffer)
+    // Verify actual PDF content, not just the claimed MIME type
+    if (buffer.slice(0, 5).toString('latin1') !== '%PDF-') {
+      return NextResponse.json({ error: 'File content is not a valid PDF' }, { status: 400 })
+    }
 
     const uploadToSupabase = async (): Promise<{ fileUrl: string; supabaseFilePath: string }> => {
       const safeName = title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
@@ -73,9 +77,29 @@ export async function POST(request: Request) {
 
     if (useDrive) {
       try {
-        // Upload to Google Drive — no Supabase Storage usage
+        // Upload to Google Drive — organized into academic folder structure when possible
         const safeName = `${Date.now()}_${title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
-        const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
+
+        // Resolve academic names for folder organization (best-effort)
+        let driveFolderId: string | undefined
+        try {
+          const [course, semester, subject, rtype] = await Promise.all([
+            courseId   ? service.from('courses').select('name').eq('id', courseId).single()         : Promise.resolve({ data: null } as any),
+            semesterId ? service.from('semesters').select('name').eq('id', semesterId).single()      : Promise.resolve({ data: null } as any),
+            subjectId  ? service.from('subjects').select('name').eq('id', subjectId).single()        : Promise.resolve({ data: null } as any),
+            service.from('resource_types').select('name').eq('id', resourceTypeId).single(),
+          ]) as any[]
+          driveFolderId = await createAcademicFolderStructure({
+            courseName:       course?.data?.name || 'General',
+            semesterName:     semester?.data?.name || undefined,
+            subjectName:      subject?.data?.name || undefined,
+            resourceTypeName: rtype?.data?.name || undefined,
+          })
+        } catch (folderErr: any) {
+          console.error('Drive folder structure failed, uploading to root folder:', folderErr?.message || folderErr)
+        }
+
+        const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer, folderId: driveFolderId })
         fileUrl = result.fileUrl
         driveFileId = result.fileId
         usedDrive = true
@@ -107,6 +131,7 @@ export async function POST(request: Request) {
         year:             year || null,
         tags:             tags.length > 0 ? tags : null,
         file_url:         fileUrl,
+        storage_backend:  usedDrive ? 'drive' : 'supabase',
         file_size:        file.size,
         status:           'pending',
         uploaded_by:      profile.id,

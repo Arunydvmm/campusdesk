@@ -5,6 +5,13 @@ import { testDriveConnection, diagnoseDriveEnv } from '@/lib/services/google-dri
 export async function GET() {
   const diag = diagnoseDriveEnv()
 
+  // env var names are only exposed to super admins
+  let isSuperAdmin = false
+  try {
+    const profile = await getUserProfile() as any
+    isSuperAdmin = profile?.role === 'super_admin'
+  } catch {}
+
   // Human-readable summary of exactly what's wrong
   let summary: string
   if (diag.configured) {
@@ -25,8 +32,10 @@ export async function GET() {
     summary,
     vars: diag.vars,
     problems: diag.problems,
-    // Diagnostic: names of env vars visible to this deployment (values never exposed)
-    envKeys: Object.keys(process.env).filter(k => !k.startsWith('npm_')).sort(),
+    // Diagnostic: names of env vars visible to this deployment (super admin only, values never exposed)
+    ...(isSuperAdmin ? {
+      envKeys: Object.keys(process.env).filter(k => !k.startsWith('npm_')).sort(),
+    } : {}),
     deployment: {
       env: process.env.VERCEL_ENV || 'unknown',
       commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'unknown',

@@ -72,6 +72,16 @@ async function incrementViewCount(resourceId: string) {
   } catch { /* non-critical */ }
 }
 
+// Build an inline-previewable URL: Drive files use Google's embedded viewer,
+// Supabase public URLs serve PDFs inline already.
+function getPreviewUrl(fileUrl?: string | null): string | null {
+  if (!fileUrl || fileUrl.startsWith('pending-')) return null
+  const drive = fileUrl.match(/drive\.google\.com\/(?:uc\?[^ ]*id=|file\/d\/)([a-zA-Z0-9_-]+)/)
+  if (drive) return `https://drive.google.com/file/d/${drive[1]}/preview`
+  if (fileUrl.includes('/storage/v1/object/public/resources/')) return fileUrl
+  return fileUrl // last resort: try embedding the raw URL
+}
+
 async function getRelatedResources(resource: any) {
   try {
     const supabase = createServiceClient();
@@ -201,14 +211,24 @@ export default async function ResourceDetailPage({
             </div>
           </div>
 
-          {/* PDF Preview placeholder */}
-          {resource.file_url && (
+          {/* PDF Preview */}
+          {resource.file_url && !resource.file_url.startsWith('pending-') && getPreviewUrl(resource.file_url) && (
             <div style={{ background: '#fff', borderRadius: 20, padding: 32, border: '1.5px solid #f1f5f9', marginTop: 24 }}>
-              <h2 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', marginBottom: 16 }}>Preview</h2>
-              <div style={{ background: '#f8fafc', borderRadius: 12, padding: '48px 24px', textAlign: 'center', border: '1.5px dashed #e2e8f0' }}>
-                <div style={{ fontSize: 48, marginBottom: 12 }}>📄</div>
-                <p style={{ color: '#64748b', fontSize: 14 }}>Click Preview above to open the full document</p>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
+                <h2 style={{ fontSize: 18, fontWeight: 700, color: '#0f172a', margin: 0 }}>Preview</h2>
+                <a href={getPreviewUrl(resource.file_url)!} target="_blank" rel="noopener noreferrer"
+                  style={{ fontSize: 13, fontWeight: 700, color: '#3b82f6', textDecoration: 'none' }}>
+                  Open in new tab ↗
+                </a>
               </div>
+              <iframe
+                src={getPreviewUrl(resource.file_url)!}
+                title={`Preview: ${resource.title}`}
+                style={{ width: '100%', height: '75vh', minHeight: 480, border: '1.5px solid #e2e8f0', borderRadius: 12, background: '#f8fafc' }}
+              />
+              <p style={{ fontSize: 12, color: '#94a3b8', marginTop: 10, textAlign: 'center' }}>
+                Scroll inside the viewer to read · use Download PDF below to save the file
+              </p>
             </div>
           )}
         </div>

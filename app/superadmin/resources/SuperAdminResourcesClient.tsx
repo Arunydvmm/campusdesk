@@ -1,11 +1,12 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import { storageBackend } from '@/lib/utils'
 
 interface Resource {
   id: string; title: string; description?: string | null; year?: number | null
   tags?: string[] | null; status: string; is_published: boolean
-  created_at: string; file_url: string; file_size?: number | null
+  created_at: string; file_url: string; storage_backend?: string | null; file_size?: number | null
   subject_id?: string | null; semester_id?: string | null; course_id?: string | null
   course?: { name: string; code: string } | null
   semester?: { name: string; semester_number: number } | null
@@ -231,13 +232,15 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 4 }}>
                     <span style={badge.style}>{badge.label}</span>
-                    <span style={{
-                      fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
-                      background: r.file_url?.includes('drive.google.com') ? '#eff6ff' : '#f1f5f9',
-                      color: r.file_url?.includes('drive.google.com') ? '#2563eb' : '#475569',
-                    }}>
-                      {r.file_url?.includes('drive.google.com') ? '☁️ Drive' : '🗄️ Supabase'}
-                    </span>
+                    {(() => { const be = storageBackend(r.storage_backend, r.file_url); return be !== 'unknown' && (
+                      <span style={{
+                        fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
+                        background: be === 'drive' ? '#eff6ff' : '#f1f5f9',
+                        color: be === 'drive' ? '#2563eb' : '#475569',
+                      }}>
+                        {be === 'drive' ? '☁️ Drive' : '🗄️ Supabase'}
+                      </span>
+                    ) })()}
                     {r.resource_types?.name && (
                       <span style={{ fontSize: 11, color: '#6366f1', background: '#eef2ff', padding: '3px 8px', borderRadius: 6, fontWeight: 600 }}>
                         {r.resource_types.name}

@@ -64,6 +64,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           return NextResponse.json({ error: 'File must be under 50MB' }, { status: 400 })
         }
         const buffer = Buffer.from(await file.arrayBuffer())
+        if (buffer.slice(0, 5).toString('latin1') !== '%PDF-') {
+          return NextResponse.json({ error: 'File content is not a valid PDF' }, { status: 400 })
+        }
         let replacedViaDrive = false
         if (useDriveForReplace) {
           try {
@@ -72,6 +75,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             update.file_url = result.fileUrl
             update.file_size = file.size
             update.file_name = file.name
+            update.storage_backend = 'drive'
             newDriveFileId = result.fileId
             replacedViaDrive = true
           } catch (driveErr: any) {
@@ -89,6 +93,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           update.file_url = urlData.publicUrl
           update.file_size = file.size
           update.file_name = file.name
+          update.storage_backend = 'supabase'
           if (resource.file_url?.includes('/storage/v1/object/public/resources/')) {
             oldFilePath = decodeURIComponent(resource.file_url.split('/storage/v1/object/public/resources/')[1])
           }

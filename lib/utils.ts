@@ -57,6 +57,14 @@ export function getInitials(name: string): string {
     .slice(0, 2)
 }
 
+/** Where a resource file is stored. Prefers the explicit column, falls back to URL sniffing. */
+export function storageBackend(storageBackend?: string | null, fileUrl?: string | null): 'drive' | 'supabase' | 'unknown' {
+  if (storageBackend === 'drive' || storageBackend === 'supabase') return storageBackend
+  if (fileUrl?.includes('drive.google.com')) return 'drive'
+  if (fileUrl?.includes('/storage/v1/object/public/resources/')) return 'supabase'
+  return 'unknown'
+}
+
 export function calculateCTR(impressions: number, clicks: number): number {
   if (impressions === 0) return 0
   return (clicks / impressions) * 100

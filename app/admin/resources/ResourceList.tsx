@@ -1,20 +1,24 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import { storageBackend } from '@/lib/utils'
 
 interface Resource {
   id: string; title: string; status: string; created_at: string
   file_url?: string | null
+  storage_backend?: string | null
   subjects: { name: string } | null
   resource_types: { name: string } | null
   reviewer_notes?: string | null
 }
 
-function storageBadge(fileUrl?: string | null) {
-  const isDrive = !!fileUrl && fileUrl.includes('drive.google.com')
-  return isDrive
+function storageBadge(r: Resource) {
+  const backend = storageBackend(r.storage_backend, r.file_url)
+  return backend === 'drive'
     ? { label: '☁️ Google Drive', bg: '#eff6ff', color: '#2563eb' }
-    : { label: '🗄️ Supabase',    bg: '#f1f5f9', color: '#475569' }
+    : backend === 'supabase'
+      ? { label: '🗄️ Supabase', bg: '#f1f5f9', color: '#475569' }
+      : { label: '📄 File', bg: '#f8fafc', color: '#94a3b8' }
 }
 
 const statusBadge = (s: string) => ({
@@ -84,7 +88,7 @@ export default function ResourceList({ resources: initialResources, statusFilter
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' as any, marginBottom: 6 }}>
                 <span style={badge.style}>{badge.label}</span>
-                {(() => { const sb = storageBadge(r.file_url); return (
+                {(() => { const sb = storageBadge(r); return (
                   <span style={{ fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6, background: sb.bg, color: sb.color }}>
                     {sb.label}
                   </span>

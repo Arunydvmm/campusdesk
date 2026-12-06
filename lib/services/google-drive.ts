@@ -145,15 +145,17 @@ export async function createAcademicFolderStructure(params: {
   subjectName?: string
   resourceTypeName?: string
 }): Promise<string> {
-  const rootFolderId = genv('ROOT_FOLDER_ID')
+  // Dedicated root folder if set; otherwise organize directly inside GOOGLE_DRIVE_FOLDER_ID
+  const dedicatedRoot = genv('ROOT_FOLDER_ID')
+  const baseId = dedicatedRoot || genv('FOLDER_ID')
 
-  if (!rootFolderId) {
-    throw new Error('GOOGLE_DRIVE_ROOT_FOLDER_ID is not set')
+  if (!baseId) {
+    throw new Error('GOOGLE_DRIVE_ROOT_FOLDER_ID or GOOGLE_DRIVE_FOLDER_ID is not set')
   }
 
   try {
-    // Create Resources folder if needed
-    const resourcesFolderId = await getOrCreateFolder('Resources', rootFolderId)
+    // Create Resources grouping folder only under a dedicated root
+    const resourcesFolderId = dedicatedRoot ? await getOrCreateFolder('Resources', baseId) : baseId
 
     // Create course folder
     const courseFolderId = await getOrCreateFolder(params.courseName, resourcesFolderId)
@@ -459,8 +461,9 @@ export async function withRetry<T>(
 export async function uploadResourceFile(params: {
   fileName: string
   fileBuffer: Buffer
+  folderId?: string
 }): Promise<{ fileId: string; fileUrl: string }> {
-  const folderId = genv('FOLDER_ID')
+  const folderId = params.folderId || genv('FOLDER_ID')
   if (!folderId) throw new Error('GOOGLE_DRIVE_FOLDER_ID is not set')
 
   const auth = getAuthClient()
@@ -574,6 +577,7 @@ export async function testDriveConnection(): Promise<{
   folderId: string | null
   folderName?: string
   account?: string
+  quota?: { usage?: string; limit?: string }
   missingVars: string[]
   error?: string
 }> {
@@ -600,8 +604,12 @@ export async function testDriveConnection(): Promise<{
     const auth = getAuthClient()
 
     // 1) Verify credentials authenticate against the Drive API
-    const about = await drive.about.get({ auth, fields: 'user' } as any)
-    const account = (about.data as any).user?.emailAddress || (about.data as any).user?.displayName
+    const about = await drive.about.get({ auth, fields: 'user, storageQuota' } as any)
+    const aboutData = about.data as any
+    const account = aboutData.user?.emailAddress || aboutData.user?.displayName
+    const quota = aboutData.storageQuota
+      ? { usage: aboutData.storageQuota.usage, limit: aboutData.storageQuota.limit }
+      : undefined
 
     // 2) Verify the target folder exists and is accessible
     try {
@@ -610,7 +618,7 @@ export async function testDriveConnection(): Promise<{
       if (data.mimeType !== 'application/vnd.google-apps.folder') {
         return { ok: false, authType, folderId, account, missingVars: [], error: 'GOOGLE_DRIVE_FOLDER_ID points to a file, not a folder' }
       }
-      return { ok: true, authType, folderId, folderName: data.name, account, missingVars: [] }
+      return { ok: true, authType, folderId, folderName: data.name, account, quota, missingVars: [] }
     } catch (e: any) {
       return { ok: false, authType, folderId, account, missingVars: [], error: `Cannot access folder "${folderId}": ${e.message}` }
     }
@@ -642,7 +650,7 @@ export async function uploadResourceToDrive(params: {
   try {
     // Create folder structure
     const basePath = params.isPublished ? 'Published' : 'Staging'
-    const baseFolderId = await getOrCreateFolder(basePath, genv('ROOT_FOLDER_ID'))
+    const baseFolderId = await getOrCreateFolder(basePath, genv('ROOT_FOLDER_ID') || genv('FOLDER_ID'))
 
     // Create academic folder structure under base path
     const targetFolderId = await withRetry(() =>
