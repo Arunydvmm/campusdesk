@@ -235,10 +235,10 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
                     {(() => { const be = storageBackend(r.storage_backend, r.file_url); return be !== 'unknown' && (
                       <span style={{
                         fontSize: 11, fontWeight: 700, padding: '3px 8px', borderRadius: 6,
-                        background: be === 'drive' ? '#eff6ff' : '#f1f5f9',
-                        color: be === 'drive' ? '#2563eb' : '#475569',
+                        background: be === 'drive' ? '#eff6ff' : be === 'r2' ? '#f0f9ff' : '#f1f5f9',
+                        color: be === 'drive' ? '#2563eb' : be === 'r2' ? '#0284c7' : '#475569',
                       }}>
-                        {be === 'drive' ? '☁️ Drive' : '🗄️ Supabase'}
+                        {be === 'drive' ? '☁️ Drive' : be === 'r2' ? '🪣 R2' : '🗄️ Supabase'}
                       </span>
                     ) })()}
                     {r.resource_types?.name && (

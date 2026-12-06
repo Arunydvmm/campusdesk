@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { isDriveConfigured, uploadResourceFile, extractDriveFileId, deleteFile } from '@/lib/services/google-drive'
+import { isR2Configured, uploadResourceToR2, extractR2Key, deleteFromR2 } from '@/lib/services/r2'
 import { logActivity } from '@/lib/permissions'
 import { scheduleManifestSync } from '@/lib/manifest-sync'
 
@@ -20,7 +21,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const { data: resource } = await service
       .from('resources')
-      .select('id, file_url')
+      .select('id, file_url, storage_backend')
       .eq('id', id)
       .single() as any
     if (!resource) return NextResponse.json({ error: 'Resource not found' }, { status: 404 })
@@ -31,8 +32,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     let oldFilePath: string | null = null
     let newDriveFileId: string | null = null
     let oldDriveFileId: string | null = extractDriveFileId(resource.file_url)
-    // Replacement goes to the same backend as the existing file (Drive if it was Drive-hosted)
+    let newR2Key: string | null = null
+    const oldR2Key: string | null = extractR2Key(resource.file_url)
+    // Replacement goes to the same backend as the existing file
     const useDriveForReplace = !!oldDriveFileId ? isDriveConfigured() : false
+    const useR2ForReplace = !oldDriveFileId && !!oldR2Key ? isR2Configured() : false
 
     if (contentType.includes('multipart/form-data')) {
       const formData = await request.formData()
@@ -69,8 +73,22 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         if (buffer.slice(0, 5).toString('latin1') !== '%PDF-') {
           return NextResponse.json({ error: 'File content is not a valid PDF' }, { status: 400 })
         }
-        let replacedViaDrive = false
-        if (useDriveForReplace) {
+        let replacedViaCloud = false
+        if (useR2ForReplace) {
+          try {
+            const safeName = `${Date.now()}_${(title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
+            const result = await uploadResourceToR2({ fileName: safeName, fileBuffer: buffer })
+            update.file_url = result.fileUrl
+            update.file_size = file.size
+            update.file_name = file.name
+            update.storage_backend = 'r2'
+            newR2Key = result.fileId
+            replacedViaCloud = true
+          } catch (r2Err: any) {
+            console.error('R2 replace failed, falling back to Supabase Storage:', r2Err?.message || r2Err)
+          }
+        }
+        if (!replacedViaCloud && useDriveForReplace) {
           try {
             const safeName = `${Date.now()}_${(title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
             const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer })
@@ -79,12 +97,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
             update.file_name = file.name
             update.storage_backend = 'drive'
             newDriveFileId = result.fileId
-            replacedViaDrive = true
+            replacedViaCloud = true
           } catch (driveErr: any) {
             console.error('Drive replace failed, falling back to Supabase Storage:', driveErr?.message || driveErr)
           }
         }
-        if (!replacedViaDrive) {
+        if (!replacedViaCloud) {
           const safeName = (title || 'resource').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)
           newFilePath = `cms-edits/${Date.now()}_${safeName}.pdf`
           const { error: upErr } = await service.storage
@@ -125,6 +143,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (error) {
       if (newFilePath) await service.storage.from('resources').remove([newFilePath]).catch(() => {})
       if (newDriveFileId) await deleteFile(newDriveFileId).catch(() => {})
+      if (newR2Key) await deleteFromR2(newR2Key).catch(() => {})
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 
@@ -134,6 +153,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     if (oldDriveFileId && oldDriveFileId !== newDriveFileId) {
       try { await deleteFile(oldDriveFileId) } catch {}
+    }
+    if (oldR2Key && oldR2Key !== newR2Key) {
+      try { await deleteFromR2(oldR2Key) } catch {}
     }
 
     await logActivity({

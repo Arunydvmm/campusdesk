@@ -58,9 +58,10 @@ export function getInitials(name: string): string {
 }
 
 /** Where a resource file is stored. Prefers the explicit column, falls back to URL sniffing. */
-export function storageBackend(storageBackend?: string | null, fileUrl?: string | null): 'drive' | 'supabase' | 'unknown' {
-  if (storageBackend === 'drive' || storageBackend === 'supabase') return storageBackend
+export function storageBackend(storageBackend?: string | null, fileUrl?: string | null): 'drive' | 'supabase' | 'r2' | 'unknown' {
+  if (storageBackend === 'drive' || storageBackend === 'supabase' || storageBackend === 'r2') return storageBackend
   if (fileUrl?.includes('drive.google.com')) return 'drive'
+  if (fileUrl?.includes('.r2.dev/') || fileUrl?.includes('.r2.cloudflarestorage.com/')) return 'r2'
   if (fileUrl?.includes('/storage/v1/object/public/resources/')) return 'supabase'
   return 'unknown'
 }

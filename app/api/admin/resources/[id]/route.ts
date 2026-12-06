@@ -109,7 +109,7 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       return NextResponse.json({ error: 'Approved resources cannot be deleted. Contact Super Admin.' }, { status: 403 })
     }
 
-    // Delete from storage — Supabase bucket or Google Drive
+    // Delete from storage — Supabase bucket, Google Drive, or Cloudflare R2
     if (resource.file_url && resource.file_url.includes('/storage/v1/object/public/resources/')) {
       try {
         const path = resource.file_url.split('/storage/v1/object/public/resources/')[1]
@@ -117,9 +117,15 @@ export async function DELETE(request: Request, { params }: { params: Promise<{ i
       } catch {}
     } else {
       try {
-        const { extractDriveFileId, deleteFile } = await import('@/lib/services/google-drive')
-        const driveId = extractDriveFileId(resource.file_url)
-        if (driveId) await deleteFile(driveId)
+        const { extractR2Key, deleteFromR2 } = await import('@/lib/services/r2')
+        const r2Key = extractR2Key(resource.file_url)
+        if (r2Key) {
+          await deleteFromR2(r2Key)
+        } else {
+          const { extractDriveFileId, deleteFile } = await import('@/lib/services/google-drive')
+          const driveId = extractDriveFileId(resource.file_url)
+          if (driveId) await deleteFile(driveId)
+        }
       } catch {}
     }
 

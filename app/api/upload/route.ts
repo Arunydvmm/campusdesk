@@ -3,6 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { getAdminPermissions } from '@/lib/permissions'
 import { isDriveConfigured, uploadResourceFile, createAcademicFolderStructure } from '@/lib/services/google-drive'
+import { isR2Configured, uploadResourceToR2 } from '@/lib/services/r2'
 import { logActivity } from '@/lib/permissions'
 import { scheduleManifestSync } from '@/lib/manifest-sync'
 
@@ -33,10 +34,14 @@ export async function POST(request: Request) {
     const tagsRaw        = formData.get('tags') as string || ''
     const tags = tagsRaw.split(',').map((t: string) => t.trim()).filter(Boolean)
     const storageChoice  = (formData.get('storage') as string || '').toLowerCase()
-    const useDrive = storageChoice === 'drive' || (storageChoice !== 'supabase' && isDriveConfigured())
+    const useR2    = storageChoice === 'r2' || (!storageChoice && isR2Configured())
+    const useDrive = !useR2 && (storageChoice === 'drive' || (storageChoice !== 'supabase' && isDriveConfigured()))
 
     if (useDrive && !isDriveConfigured()) {
       return NextResponse.json({ error: 'Google Drive is not configured. Set GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, GOOGLE_REFRESH_TOKEN and GOOGLE_DRIVE_FOLDER_ID (or service account vars).' }, { status: 400 })
+    }
+    if (useR2 && !isR2Configured()) {
+      return NextResponse.json({ error: 'Cloudflare R2 is not configured. Set R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET_NAME and R2_PUBLIC_BASE_URL.' }, { status: 400 })
     }
 
     if (!file)           return NextResponse.json({ error: 'No file provided' }, { status: 400 })
@@ -74,43 +79,65 @@ export async function POST(request: Request) {
 
     let fileUrl: string
     let driveFileId: string | null = null
+    let r2Key: string | null = null
     let supabaseFilePath: string | null = null
-    let usedDrive = false
+    let usedBackend: 'drive' | 'r2' | 'supabase' = 'supabase'
 
-    if (useDrive) {
+    if (useR2 || useDrive) {
+      // Resolve academic names once — used for Drive folders and R2 key prefixes
+      let academic: { courseName: string; semesterName?: string; subjectName?: string; resourceTypeName?: string } = {
+        courseName: 'General',
+      }
       try {
-        // Upload to Google Drive — organized into academic folder structure when possible
-        const safeName = `${Date.now()}_${title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
-
-        // Resolve academic names for folder organization (best-effort)
-        let driveFolderId: string | undefined
-        try {
-          const [course, semester, subject, rtype] = await Promise.all([
-            courseId   ? service.from('courses').select('name').eq('id', courseId).single()         : Promise.resolve({ data: null } as any),
-            semesterId ? service.from('semesters').select('name').eq('id', semesterId).single()      : Promise.resolve({ data: null } as any),
-            subjectId  ? service.from('subjects').select('name').eq('id', subjectId).single()        : Promise.resolve({ data: null } as any),
-            service.from('resource_types').select('name').eq('id', resourceTypeId).single(),
-          ]) as any[]
-          driveFolderId = await createAcademicFolderStructure({
-            courseName:       course?.data?.name || 'General',
-            semesterName:     semester?.data?.name || undefined,
-            subjectName:      subject?.data?.name || undefined,
-            resourceTypeName: rtype?.data?.name || undefined,
-          })
-        } catch (folderErr: any) {
-          console.error('Drive folder structure failed, uploading to root folder:', folderErr?.message || folderErr)
+        const [course, semester, subject, rtype] = await Promise.all([
+          courseId   ? service.from('courses').select('name').eq('id', courseId).single()         : Promise.resolve({ data: null } as any),
+          semesterId ? service.from('semesters').select('name').eq('id', semesterId).single()      : Promise.resolve({ data: null } as any),
+          subjectId  ? service.from('subjects').select('name').eq('id', subjectId).single()        : Promise.resolve({ data: null } as any),
+          service.from('resource_types').select('name').eq('id', resourceTypeId).single(),
+        ]) as any[]
+        academic = {
+          courseName:       course?.data?.name || 'General',
+          semesterName:     semester?.data?.name || undefined,
+          subjectName:      subject?.data?.name || undefined,
+          resourceTypeName: rtype?.data?.name || undefined,
         }
+      } catch {}
 
-        const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer, folderId: driveFolderId })
-        fileUrl = result.fileUrl
-        driveFileId = result.fileId
-        usedDrive = true
-      } catch (driveErr: any) {
-        // Drive unavailable/failed — fall back to Supabase Storage
-        console.error('Google Drive upload failed, falling back to Supabase Storage:', driveErr?.message || driveErr)
-        const up = await uploadToSupabase()
-        fileUrl = up.fileUrl
-        supabaseFilePath = up.supabaseFilePath
+      const safeName = `${Date.now()}_${title.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 60)}.pdf`
+
+      if (useR2) {
+        try {
+          const result = await uploadResourceToR2({ fileName: safeName, fileBuffer: buffer, ...academic })
+          fileUrl = result.fileUrl
+          r2Key = result.fileId
+          usedBackend = 'r2'
+        } catch (r2Err: any) {
+          console.error('R2 upload failed, falling back to Supabase Storage:', r2Err?.message || r2Err)
+          const up = await uploadToSupabase()
+          fileUrl = up.fileUrl
+          supabaseFilePath = up.supabaseFilePath
+        }
+      } else {
+        try {
+          // Upload to Google Drive — organized into academic folder structure when possible
+          let driveFolderId: string | undefined
+          try {
+            driveFolderId = await createAcademicFolderStructure(academic)
+          } catch (folderErr: any) {
+            console.error('Drive folder structure failed, uploading to root folder:', folderErr?.message || folderErr)
+          }
+
+          const result = await uploadResourceFile({ fileName: safeName, fileBuffer: buffer, folderId: driveFolderId })
+          fileUrl = result.fileUrl
+          driveFileId = result.fileId
+          usedBackend = 'drive'
+        } catch (driveErr: any) {
+          // Drive unavailable/failed — fall back to Supabase Storage
+          console.error('Google Drive upload failed, falling back to Supabase Storage:', driveErr?.message || driveErr)
+          const up = await uploadToSupabase()
+          fileUrl = up.fileUrl
+          supabaseFilePath = up.supabaseFilePath
+        }
       }
     } else {
       // Upload to Supabase Storage
@@ -133,7 +160,7 @@ export async function POST(request: Request) {
         year:             year || null,
         tags:             tags.length > 0 ? tags : null,
         file_url:         fileUrl,
-        storage_backend:  usedDrive ? 'drive' : 'supabase',
+        storage_backend:  usedBackend,
         file_size:        file.size,
         status:           'pending',
         uploaded_by:      profile.id,
@@ -150,6 +177,9 @@ export async function POST(request: Request) {
       } else if (driveFileId) {
         const { deleteFile } = await import('@/lib/services/google-drive')
         await deleteFile(driveFileId).catch(() => {})
+      } else if (r2Key) {
+        const { deleteFromR2 } = await import('@/lib/services/r2')
+        await deleteFromR2(r2Key).catch(() => {})
       }
       return NextResponse.json({ error: dbErr.message }, { status: 500 })
     }
@@ -165,7 +195,7 @@ export async function POST(request: Request) {
 
     await logActivity({
       adminId: profile.id, adminName: profile.full_name || profile.email,
-      action: `Uploaded resource: ${title} (${usedDrive ? 'Google Drive' : 'Supabase'})`,
+      action: `Uploaded resource: ${title} (${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : 'Supabase'})`,
       category: 'resource', resourceId: resource.id, resourceType: 'resource',
     })
 
@@ -174,8 +204,8 @@ export async function POST(request: Request) {
       success:    true,
       resourceId: resource.id,
       fileUrl,
-      storage:    usedDrive ? 'drive' : 'supabase',
-      message:    `✅ File uploaded to ${usedDrive ? 'Google Drive' : 'Supabase Storage'} and submitted for approval`,
+      storage:    usedBackend,
+      message:    `✅ File uploaded to ${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : 'Supabase Storage'} and submitted for approval`,
     })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Upload failed' }, { status: 500 })

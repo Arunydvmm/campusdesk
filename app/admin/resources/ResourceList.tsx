@@ -16,9 +16,11 @@ function storageBadge(r: Resource) {
   const backend = storageBackend(r.storage_backend, r.file_url)
   return backend === 'drive'
     ? { label: '☁️ Google Drive', bg: '#eff6ff', color: '#2563eb' }
-    : backend === 'supabase'
-      ? { label: '🗄️ Supabase', bg: '#f1f5f9', color: '#475569' }
-      : { label: '📄 File', bg: '#f8fafc', color: '#94a3b8' }
+    : backend === 'r2'
+      ? { label: '🪣 Cloudflare R2', bg: '#f0f9ff', color: '#0284c7' }
+      : backend === 'supabase'
+        ? { label: '🗄️ Supabase', bg: '#f1f5f9', color: '#475569' }
+        : { label: '📄 File', bg: '#f8fafc', color: '#94a3b8' }
 }
 
 const statusBadge = (s: string) => ({

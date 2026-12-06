@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import { createClient } from '@/lib/supabase/client'
 
-interface Props { universities: any[]; resourceTypes: any[]; academicYears?: any[]; driveEnabled?: boolean }
+interface Props { universities: any[]; resourceTypes: any[]; academicYears?: any[]; driveEnabled?: boolean; r2Enabled?: boolean }
 
 type UploadStage = null | 'uploading' | 'saving' | 'approval' | 'done'
 
@@ -14,7 +14,7 @@ const stageLabels: Record<Exclude<UploadStage, null>, string> = {
   done:      'Done!',
 }
 
-export function ResourceUploadForm({ universities, resourceTypes, driveEnabled = false }: Props) {
+export function ResourceUploadForm({ universities, resourceTypes, driveEnabled = false, r2Enabled = false }: Props) {
   const router = useRouter()
   const supabase = createClient()
   const [loading, setLoading] = useState(false)
@@ -24,7 +24,7 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
   const [uploadStage, setUploadStage]       = useState<UploadStage>(null)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [isMobile, setIsMobile] = useState(false)
-  const [storage, setStorage] = useState<'drive' | 'supabase'>(driveEnabled ? 'drive' : 'supabase')
+  const [storage, setStorage] = useState<'drive' | 'supabase' | 'r2'>(r2Enabled ? 'r2' : driveEnabled ? 'drive' : 'supabase')
 
   useEffect(() => {
     function handleResize() { setIsMobile(window.innerWidth < 768) }
@@ -115,7 +115,7 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       {uploadStage !== null && (
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
-            {uploadStage === 'uploading' && storage === 'drive' ? 'Uploading to Google Drive...' : stageLabels[uploadStage]}
+            {uploadStage === 'uploading' && storage === 'drive' ? 'Uploading to Google Drive...' : uploadStage === 'uploading' && storage === 'r2' ? 'Uploading to Cloudflare R2...' : stageLabels[uploadStage]}
           </div>
           <div style={{ width: '100%', background: '#f1f5f9', borderRadius: 8, overflow: 'hidden', height: 8 }}>
             <div
@@ -146,7 +146,15 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
 
       <div>
         <label style={lbl}>Storage Location</label>
-        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 12 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr 1fr', gap: 12 }}>
+          {r2Enabled && (
+            <button type="button" onClick={() => setStorage('r2')} disabled={loading}
+              style={{ padding: '14px 16px', borderRadius: 12, cursor: 'pointer', textAlign: 'left', border: storage === 'r2' ? '2px solid #2563eb' : '1.5px solid #e2e8f0', background: storage === 'r2' ? '#eff6ff' : '#fff' }}>
+              <div style={{ fontSize: 22, marginBottom: 4 }}>🪣</div>
+              <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>Cloudflare R2</div>
+              <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Recommended — 10GB free, never expires</div>
+            </button>
+          )}
           {driveEnabled && (
             <button type="button" onClick={() => setStorage('drive')} disabled={loading}
               style={{ padding: '14px 16px', borderRadius: 12, cursor: 'pointer', textAlign: 'left', border: storage === 'drive' ? '2px solid #2563eb' : '1.5px solid #e2e8f0', background: storage === 'drive' ? '#eff6ff' : '#fff' }}>
