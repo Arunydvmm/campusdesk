@@ -25,7 +25,7 @@ export default async function SuperAdminDashboard() {
 
   const service = createServiceClient()
 
-  let stats = { resources: 0, pending: 0, students: 0, admins: 0, queries: 0, downloads: 0 }
+  let stats = { resources: 0, pending: 0, students: 0, admins: 0, queries: 0, downloads: 0, requests: 0 }
 
   try {
     const [r, p, s, a, q] = await Promise.all([
@@ -40,6 +40,12 @@ export default async function SuperAdminDashboard() {
     stats.students  = s.count || 0
     stats.admins    = a.count || 0
     stats.queries   = q.count || 0
+  } catch {}
+
+  // Separate try — content_requests may not exist/be granted yet
+  try {
+    const { count } = await service.from('content_requests').select('*', { count: 'exact', head: true }).eq('status', 'new') as any
+    stats.requests = count || 0
   } catch {}
 
   try {
@@ -64,6 +70,7 @@ export default async function SuperAdminDashboard() {
     { label: 'Total Students',     value: stats.students,  emoji: '👩‍🎓', color: '#10b981', bg: '#ecfdf5', href: '/superadmin/analytics' },
     { label: 'Active Admins',      value: stats.admins,    emoji: '👮', color: '#8b5cf6', bg: '#f5f3ff', href: '/superadmin/admins' },
     { label: 'Open Queries',       value: stats.queries,   emoji: '💬', color: '#f97316', bg: '#fff7ed', href: '/superadmin/queries' },
+    { label: 'New Requests',       value: stats.requests,  emoji: '📨', color: '#ec4899', bg: '#fdf2f8', href: '/superadmin/content-requests' },
     { label: 'Total Downloads',    value: stats.downloads, emoji: '⬇️', color: '#6366f1', bg: '#eef2ff', href: '/superadmin/analytics' },
   ]
 
@@ -71,6 +78,7 @@ export default async function SuperAdminDashboard() {
     { label: '👥 Manage Admins',      href: '/superadmin/admins',        desc: 'Create, edit, activate admins' },
     { label: '✅ Approvals Queue',     href: '/superadmin/approvals',     desc: 'Review pending submissions' },
     { label: '💬 Student Queries',     href: '/superadmin/queries',       desc: 'View and respond to queries' },
+    { label: '📨 Requests & Reports',   href: '/superadmin/content-requests', desc: 'Content requests and issue reports' },
     { label: '📊 Analytics',           href: '/superadmin/analytics',     desc: 'Platform statistics' },
     { label: '📋 Activity Logs',       href: '/superadmin/activity',      desc: 'Full audit trail' },
     { label: '🔐 Login History',       href: '/superadmin/login-history', desc: 'Admin login events' },

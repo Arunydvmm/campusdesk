@@ -8,6 +8,7 @@ const navItems = [
   { href: '/superadmin',                    label: '🏠 Dashboard' },
   { href: '/superadmin/admins',             label: '👥 Admins' },
   { href: '/superadmin/approvals',          label: '✅ Approvals' },
+  { href: '/superadmin/content-requests',   label: '📨 Requests' },
   { href: '/superadmin/resources',          label: '📚 Resources' },
   { href: '/superadmin/academic-structure', label: '📥 Import Structure' },
   { href: '/superadmin/analytics',          label: '📊 Analytics' },
