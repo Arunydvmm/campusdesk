@@ -31,6 +31,9 @@ export async function POST(request: Request) {
       if (error.code === '42P01' || error.message?.includes('does not exist')) {
         return NextResponse.json({ error: 'Submissions are not set up yet. Please run the latest database migration.' }, { status: 503 })
       }
+      if (error.code === '42501' || error.message?.includes('permission denied')) {
+        return NextResponse.json({ error: 'Database permission error — run migration 013_fix_content_requests_grants.sql in Supabase.' }, { status: 500 })
+      }
       return NextResponse.json({ error: error.message }, { status: 500 })
     }
 

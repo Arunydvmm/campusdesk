@@ -18,6 +18,7 @@ CREATE INDEX IF NOT EXISTS idx_content_requests_created ON content_requests(crea
 ALTER TABLE content_requests ENABLE ROW LEVEL SECURITY;
 
 -- Only service role (API routes) can read/write
+GRANT ALL PRIVILEGES ON public.content_requests TO service_role;
 CREATE POLICY "service_bypass" ON content_requests
   FOR ALL TO service_role USING (true) WITH CHECK (true);
 
