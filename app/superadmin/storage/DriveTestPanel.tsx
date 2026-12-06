@@ -2,9 +2,23 @@
 
 import { useEffect, useState } from 'react'
 
+type VarDiag = {
+  variable: string
+  acceptedNames: string[]
+  foundAs: string[]
+  hasValue: boolean
+  valueLength: number
+  looksLikePlaceholder: boolean
+  status: 'ok' | 'missing' | 'empty' | 'placeholder'
+}
+
 type SetupStatus = {
   configured: boolean
-  vars: { auth: string; GOOGLE_DRIVE_FOLDER_ID: boolean }
+  authOk: boolean
+  folderOk: boolean
+  summary?: string
+  vars?: VarDiag[]
+  problems?: string[]
 }
 
 type TestResult = {
@@ -16,6 +30,15 @@ type TestResult = {
   missingVars?: string[]
   error?: string
 }
+
+const STATUS_STYLE: Record<VarDiag['status'], { icon: string; color: string; bg: string }> = {
+  ok:          { icon: '✅', color: '#065f46', bg: '#ecfdf5' },
+  missing:     { icon: '⚪', color: '#64748b', bg: '#f8fafc' },
+  empty:       { icon: '🟠', color: '#9a3412', bg: '#fff7ed' },
+  placeholder: { icon: '🟠', color: '#9a3412', bg: '#fff7ed' },
+}
+
+const REQUIRED = ['CLIENT_ID', 'CLIENT_SECRET', 'REFRESH_TOKEN', 'FOLDER_ID']
 
 export default function DriveTestPanel() {
   const [status, setStatus] = useState<SetupStatus | null>(null)
@@ -43,11 +66,12 @@ export default function DriveTestPanel() {
   }
 
   const configured = status?.configured ?? false
+  const varRows = (status?.vars || []).filter(v => REQUIRED.includes(v.variable) || v.status === 'ok')
 
   return (
     <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
       {/* Config status */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
         <div style={{
           width: 44, height: 44, borderRadius: 12, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22,
           background: configured ? '#ecfdf5' : '#fef2f2',
@@ -59,26 +83,55 @@ export default function DriveTestPanel() {
             {status === null ? 'Checking configuration…' : configured ? 'Google Drive is configured' : 'Google Drive is not configured'}
           </div>
           <div style={{ fontSize: 13, color: '#64748b', marginTop: 2 }}>
-            {status?.vars.auth && status.vars.auth !== 'none'
-              ? `Auth: ${status.vars.auth === 'oauth' ? 'OAuth (refresh token)' : 'Service account'}`
-              : 'No Drive credentials found in environment variables'}
-            {status && ` · Folder ID: ${status.vars.GOOGLE_DRIVE_FOLDER_ID ? 'set' : 'missing'}`}
+            Auth credentials: {status ? (status.authOk ? 'present' : 'missing/incomplete') : '…'} · Drive folder ID: {status ? (status.folderOk ? 'present' : 'missing/invalid') : '…'}
           </div>
         </div>
       </div>
 
+      {/* Plain-language diagnosis */}
+      {status?.summary && !configured && (
+        <div style={{ margin: '12px 0 4px', padding: '12px 16px', borderRadius: 10, background: '#fffbeb', border: '1px solid #fde68a', fontSize: 13, color: '#92400e' }}>
+          {status.summary}
+        </div>
+      )}
+
+      {/* Per-variable status */}
+      {varRows.length > 0 && (
+        <div style={{ margin: '16px 0', border: '1px solid #f1f5f9', borderRadius: 12, overflow: 'hidden' }}>
+          {varRows.map((v, i) => {
+            const s = STATUS_STYLE[v.status]
+            return (
+              <div key={v.variable} style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px', borderBottom: i < varRows.length - 1 ? '1px solid #f8fafc' : 'none', background: s.bg }}>
+                <span style={{ fontSize: 15 }}>{s.icon}</span>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a' }}>{v.variable}</div>
+                  <div style={{ fontSize: 11, color: '#64748b', fontFamily: 'ui-monospace,monospace' }}>
+                    {v.foundAs.length > 0 ? `found as ${v.foundAs.join(' / ')}` : `expects ${v.acceptedNames.join(' or ')}`}
+                    {v.hasValue && ` · ${v.valueLength} chars`}
+                  </div>
+                </div>
+                <div style={{ fontSize: 12, fontWeight: 700, color: s.color }}>
+                  {v.status === 'ok' ? 'OK' : v.status === 'missing' ? 'MISSING' : v.status === 'empty' ? 'EMPTY' : 'PLACEHOLDER'}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
       {/* Test button */}
       <button
         onClick={testConnection}
-        disabled={testing}
+        disabled={testing || !configured}
         style={{
-          padding: '12px 24px', borderRadius: 10, border: 'none', cursor: testing ? 'wait' : 'pointer',
-          background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', fontWeight: 700, fontSize: 14,
+          padding: '12px 24px', borderRadius: 10, border: 'none', cursor: testing || !configured ? 'not-allowed' : 'pointer',
+          background: configured ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : '#cbd5e1', color: '#fff', fontWeight: 700, fontSize: 14,
           opacity: testing ? 0.7 : 1,
         }}
       >
         {testing ? '⏳ Testing connection…' : '🔌 Test Connection'}
       </button>
+      {!configured && <span style={{ fontSize: 12, color: '#94a3b8', marginLeft: 10 }}>Fix env vars first</span>}
 
       {/* Result */}
       {result && (
@@ -108,13 +161,11 @@ export default function DriveTestPanel() {
         </div>
       )}
 
-      {/* Setup hint */}
-      {!configured && (
-        <div style={{ marginTop: 20, padding: 16, borderRadius: 12, background: '#fffbeb', border: '1px solid #fde68a', fontSize: 13, color: '#92400e' }}>
-          <strong>Setup needed:</strong> set <code>GOOGLE_DRIVE_CLIENT_ID</code>, <code>GOOGLE_DRIVE_CLIENT_SECRET</code>,{' '}
-          <code>GOOGLE_DRIVE_REFRESH_TOKEN</code> and <code>GOOGLE_DRIVE_FOLDER_ID</code> in your environment, then restart the server.
-        </div>
-      )}
+      {/* Raw endpoint for debugging */}
+      <div style={{ marginTop: 20, fontSize: 12, color: '#94a3b8' }}>
+        Raw diagnostic:{' '}
+        <a href="/api/drive-setup" target="_blank" rel="noreferrer" style={{ color: '#3b82f6' }}>/api/drive-setup</a>
+      </div>
     </div>
   )
 }

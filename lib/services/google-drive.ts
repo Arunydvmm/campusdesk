@@ -496,6 +496,75 @@ export async function uploadResourceFile(params: {
 }
 
 /**
+ * Diagnose which Drive env vars are present/missing/invalid.
+ * Reports names only for values — never exposes secrets.
+ */
+export function diagnoseDriveEnv() {
+  const candidates: Record<string, string[]> = {
+    CLIENT_ID:             ['GOOGLE_CLIENT_ID', 'GOOGLE_DRIVE_CLIENT_ID'],
+    CLIENT_SECRET:         ['GOOGLE_CLIENT_SECRET', 'GOOGLE_DRIVE_CLIENT_SECRET'],
+    REFRESH_TOKEN:         ['GOOGLE_REFRESH_TOKEN', 'GOOGLE_DRIVE_REFRESH_TOKEN'],
+    SERVICE_ACCOUNT_EMAIL: ['GOOGLE_SERVICE_ACCOUNT_EMAIL', 'GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL'],
+    PRIVATE_KEY:           ['GOOGLE_PRIVATE_KEY', 'GOOGLE_DRIVE_PRIVATE_KEY'],
+    FOLDER_ID:             ['GOOGLE_DRIVE_FOLDER_ID', 'GOOGLE_FOLDER_ID'],
+    ROOT_FOLDER_ID:        ['GOOGLE_DRIVE_ROOT_FOLDER_ID', 'GOOGLE_ROOT_FOLDER_ID'],
+  }
+
+  const looksPlaceholder = (v: string) =>
+    /your_|xxx|placeholder|<.*>|^\s*$|^\.+$|change_?me|test[-_]?secret/i.test(v)
+
+  const vars = Object.entries(candidates).map(([logical, names]) => {
+    const found = names
+      .map(n => ({ name: n, value: process.env[n] }))
+      .filter(f => f.value !== undefined)
+
+    const withValue = found.filter(f => f.value!.length > 0)
+    const placeholder = withValue.find(f => looksPlaceholder(f.value!))
+
+    let status: 'ok' | 'missing' | 'empty' | 'placeholder'
+    if (withValue.length === 0) status = found.length > 0 ? 'empty' : 'missing'
+    else if (placeholder) status = 'placeholder'
+    else status = 'ok'
+
+    return {
+      variable: logical,
+      acceptedNames: names,
+      foundAs: found.map(f => f.name),
+      hasValue: withValue.length > 0,
+      valueLength: withValue[0]?.value?.length ?? 0,
+      looksLikePlaceholder: !!placeholder,
+      status,
+    }
+  })
+
+  const authOk =
+    (vars.find(v => v.variable === 'CLIENT_ID')!.status === 'ok' &&
+     vars.find(v => v.variable === 'CLIENT_SECRET')!.status === 'ok' &&
+     vars.find(v => v.variable === 'REFRESH_TOKEN')!.status === 'ok') ||
+    (vars.find(v => v.variable === 'SERVICE_ACCOUNT_EMAIL')!.status === 'ok' &&
+     vars.find(v => v.variable === 'PRIVATE_KEY')!.status === 'ok')
+
+  const folderOk = vars.find(v => v.variable === 'FOLDER_ID')!.status === 'ok'
+
+  const problems: string[] = []
+  if (!authOk) problems.push('No complete auth credential set (need CLIENT_ID+CLIENT_SECRET+REFRESH_TOKEN, or SERVICE_ACCOUNT_EMAIL+PRIVATE_KEY)')
+  if (!folderOk) problems.push('GOOGLE_DRIVE_FOLDER_ID is missing or invalid')
+  const badOnes = vars.filter(v => v.status !== 'ok' && v.status !== 'missing' && (v.variable === 'FOLDER_ID' || authOk || v.variable.includes('CLIENT') || v.variable.includes('REFRESH') || v.variable.includes('SERVICE') || v.variable.includes('PRIVATE')))
+  for (const b of badOnes) {
+    if (b.status === 'empty') problems.push(`${b.acceptedNames.join(' or ')} exists but is EMPTY`)
+    if (b.status === 'placeholder') problems.push(`${b.foundAs[0]} looks like a placeholder value, not a real credential`)
+  }
+
+  return {
+    configured: authOk && folderOk,
+    authOk,
+    folderOk,
+    vars,
+    problems,
+  }
+}
+
+/**
  * Test the configured Drive connection end-to-end.
  * Verifies credentials authenticate and the target folder is accessible.
  */

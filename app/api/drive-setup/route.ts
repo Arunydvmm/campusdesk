@@ -1,27 +1,37 @@
 import { NextResponse } from 'next/server'
 import { getUserProfile } from '@/lib/auth/session'
-import { testDriveConnection } from '@/lib/services/google-drive'
+import { testDriveConnection, diagnoseDriveEnv } from '@/lib/services/google-drive'
 
 export async function GET() {
-  const hasOAuth = !!((process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_DRIVE_CLIENT_ID) &&
-    (process.env.GOOGLE_CLIENT_SECRET || process.env.GOOGLE_DRIVE_CLIENT_SECRET) &&
-    (process.env.GOOGLE_REFRESH_TOKEN || process.env.GOOGLE_DRIVE_REFRESH_TOKEN))
-  const hasSA = !!((process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL || process.env.GOOGLE_DRIVE_SERVICE_ACCOUNT_EMAIL) &&
-    (process.env.GOOGLE_PRIVATE_KEY || process.env.GOOGLE_DRIVE_PRIVATE_KEY))
-  const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID || process.env.GOOGLE_FOLDER_ID
-  const vars = {
-    auth: hasOAuth ? 'oauth' : hasSA ? 'service_account' : 'none',
-    GOOGLE_DRIVE_FOLDER_ID: !!folderId,
+  const diag = diagnoseDriveEnv()
+
+  // Human-readable summary of exactly what's wrong
+  let summary: string
+  if (diag.configured) {
+    summary = 'All required env vars are present. Use POST (super admin) or the Storage page to run a live connection test.'
+  } else {
+    const googleKeys = Object.keys(process.env).filter(k => k.toUpperCase().includes('GOOGLE'))
+    if (googleKeys.length === 0) {
+      summary = 'No GOOGLE* env vars are reaching this deployment. They were likely added to a different Vercel project, or the deployment predates them — redeploy after adding.'
+    } else {
+      summary = diag.problems.join(' · ') || 'Configuration incomplete'
+    }
   }
-  const allSet = (hasOAuth || hasSA) && !!folderId
+
   return NextResponse.json({
-    configured: allSet,
-    vars,
+    configured: diag.configured,
+    authOk: diag.authOk,
+    folderOk: diag.folderOk,
+    summary,
+    vars: diag.vars,
+    problems: diag.problems,
     // Diagnostic: names of env vars visible to this deployment (values never exposed)
     envKeys: Object.keys(process.env).filter(k => !k.startsWith('npm_')).sort(),
     deployment: {
       env: process.env.VERCEL_ENV || 'unknown',
       commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'unknown',
+      project: process.env.VERCEL_PROJECT_NAME || 'unknown',
+      projectId: process.env.VERCEL_PROJECT_ID || 'unknown',
     },
     instructions: {
       step1: 'Go to https://console.cloud.google.com and create a project',
