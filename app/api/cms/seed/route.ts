@@ -105,6 +105,7 @@ const DEFAULT_CONTENT = [
     is_published: true,
   },
   // ── Privacy Policy page ──
+  { page_type: 'privacy', section_key: 'header', title: 'Page Header', content: 'Last updated: December 2026', is_published: true },
   { page_type: 'privacy', section_key: 'info-we-collect', title: '1. Information We Collect', content: 'When you create an account, we collect your email address and name. When you browse, we may collect usage data such as pages visited and resources downloaded. We do not collect sensitive personal information.', is_published: true },
   { page_type: 'privacy', section_key: 'how-we-use', title: '2. How We Use Your Information', content: 'We use your information to: provide access to study resources, track your downloads and bookmarks, send notifications about your queries and submissions, and improve our platform.', is_published: true },
   { page_type: 'privacy', section_key: 'data-storage', title: '3. Data Storage', content: 'Your data is stored securely using Supabase (PostgreSQL). We do not sell your personal information to third parties.', is_published: true },
@@ -115,6 +116,7 @@ const DEFAULT_CONTENT = [
   { page_type: 'privacy', section_key: 'changes', title: '8. Changes to This Policy', content: 'We may update this policy periodically. Continued use of CampusDesk after changes constitutes acceptance of the updated policy.', is_published: true },
   { page_type: 'privacy', section_key: 'contact', title: '9. Contact Us', content: 'For privacy-related questions, contact us through the Contact page.', is_published: true },
   // ── Terms of Service page ──
+  { page_type: 'terms', section_key: 'header', title: 'Page Header', content: 'Last updated: December 2026', is_published: true },
   { page_type: 'terms', section_key: 'acceptance', title: '1. Acceptance of Terms', content: 'By accessing or using CampusDesk, you agree to be bound by these Terms of Service. If you do not agree, please do not use the platform.', is_published: true },
   { page_type: 'terms', section_key: 'about', title: '2. About CampusDesk', content: 'CampusDesk is a free academic resource platform for students. It provides study materials including notes, previous year questions, syllabus documents and solved papers for various courses.', is_published: true },
   { page_type: 'terms', section_key: 'free-access', title: '3. Free Access', content: 'All resources on CampusDesk are provided free of charge. We may change, suspend or discontinue any part of the service at any time without notice.', is_published: true },

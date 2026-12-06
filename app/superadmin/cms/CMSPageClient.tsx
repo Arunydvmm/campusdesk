@@ -9,8 +9,8 @@ const SECTION_KEYS = {
   about: ['intro', 'team', 'mission'],
   faq: ['general', 'technical', 'account'],
   announcement: ['latest', 'important'],
-  privacy: ['info-we-collect', 'how-we-use', 'data-storage', 'cookies', 'third-party', 'file-storage', 'your-rights', 'changes', 'contact'],
-  terms: ['acceptance', 'about', 'free-access', 'accounts', 'acceptable-use', 'content', 'disclaimer', 'liability', 'changes', 'contact'],
+  privacy: ['header', 'info-we-collect', 'how-we-use', 'data-storage', 'cookies', 'third-party', 'file-storage', 'your-rights', 'changes', 'contact'],
+  terms: ['header', 'acceptance', 'about', 'free-access', 'accounts', 'acceptable-use', 'content', 'disclaimer', 'liability', 'changes', 'contact'],
   contact: ['header', 'channels', 'faq'],
 }
 

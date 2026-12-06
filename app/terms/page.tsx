@@ -26,18 +26,35 @@ async function getSections() {
     const supabase = createServiceClient()
     const { data } = await supabase
       .from('cms_content')
-      .select('title,content')
+      .select('title,content,section_key')
       .eq('page_type', 'terms')
       .eq('is_published', true)
       .order('created_at', { ascending: true }) as any
     return (data || [])
+      .filter((r: any) => r.section_key !== 'header')
       .map((r: any) => ({ t: r.title, paras: parseParas(r.content) }))
       .filter((s: any) => s.paras.length > 0)
   } catch { return [] }
 }
 
+async function getHeaderText(): Promise<string | null> {
+  try {
+    const supabase = createServiceClient()
+    const { data } = await supabase
+      .from('cms_content')
+      .select('content')
+      .eq('page_type', 'terms')
+      .eq('section_key', 'header')
+      .eq('is_published', true)
+      .maybeSingle() as any
+    const c = data?.content
+    const text = typeof c === 'string' ? c : (c && typeof c === 'object' ? (c.text || c.content || c.subtitle || '') : '')
+    return text ? String(text) : null
+  } catch { return null }
+}
+
 export default async function TermsPage() {
-  const cmsSections = await getSections()
+  const [cmsSections, headerText] = await Promise.all([getSections(), getHeaderText()])
   const sections = cmsSections.length > 0
     ? cmsSections
     : fallbackSections.map(s => ({ t: s.t, paras: [s.c] }))
@@ -48,7 +65,7 @@ export default async function TermsPage() {
           <Link href="/" style={{ color: 'rgba(255,255,255,0.5)', textDecoration: 'none' }}>Home</Link> › Terms of Service
         </div>
         <h1 style={{ fontSize: 36, fontWeight: 900, margin: '0 0 12px' }}>Terms of Service</h1>
-        <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 15 }}>Last updated: December 2026</p>
+        <p style={{ color: 'rgba(255,255,255,0.6)', fontSize: 15 }}>{headerText || 'Last updated: December 2026'}</p>
       </div>
       <div style={{ maxWidth: 800, margin: '0 auto', padding: '48px 24px' }}>
         {sections.map(s => (
