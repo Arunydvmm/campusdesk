@@ -17,6 +17,12 @@ export async function GET() {
   return NextResponse.json({
     configured: allSet,
     vars,
+    // Diagnostic: names of Google-related env vars visible to this deployment (values never exposed)
+    googleEnvKeys: Object.keys(process.env).filter(k => k.toUpperCase().includes('GOOGLE')).sort(),
+    deployment: {
+      env: process.env.VERCEL_ENV || 'unknown',
+      commit: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) || 'unknown',
+    },
     instructions: {
       step1: 'Go to https://console.cloud.google.com and create a project',
       step2: 'Enable the Google Drive API',
