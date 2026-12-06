@@ -77,6 +77,7 @@ export default async function SuperAdminDashboard() {
     { label: '🏫 Universities',        href: '/superadmin/universities',  desc: 'Manage universities' },
     { label: '📖 Subjects',            href: '/superadmin/subjects',      desc: 'Manage subjects' },
     { label: '📝 CMS',                 href: '/superadmin/cms',           desc: 'Manage website content' },
+    { label: '☁️ Storage',             href: '/superadmin/storage',       desc: 'Test Google Drive connection' },
   ]
 
   return (

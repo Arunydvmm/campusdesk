@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server'
+import { getUserProfile } from '@/lib/auth/session'
+import { testDriveConnection } from '@/lib/services/google-drive'
 
 export async function GET() {
   const hasOAuth = !!((process.env.GOOGLE_CLIENT_ID || process.env.GOOGLE_DRIVE_CLIENT_ID) &&
@@ -24,4 +26,18 @@ export async function GET() {
       step6: '(Optional) Create a Drive folder and set GOOGLE_DRIVE_FOLDER_ID',
     },
   })
+}
+
+// POST — super admin only: run a real Drive connectivity test
+export async function POST() {
+  try {
+    const profile = await getUserProfile() as any
+    if (!profile || profile.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Super admin access required' }, { status: 403 })
+    }
+    const result = await testDriveConnection()
+    return NextResponse.json(result)
+  } catch (e: any) {
+    return NextResponse.json({ ok: false, error: e.message || 'Connection test failed' }, { status: 500 })
+  }
 }

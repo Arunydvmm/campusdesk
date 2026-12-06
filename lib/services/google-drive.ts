@@ -495,6 +495,61 @@ export async function uploadResourceFile(params: {
   }
 }
 
+/**
+ * Test the configured Drive connection end-to-end.
+ * Verifies credentials authenticate and the target folder is accessible.
+ */
+export async function testDriveConnection(): Promise<{
+  ok: boolean
+  authType: 'oauth' | 'service_account' | 'none'
+  folderId: string | null
+  folderName?: string
+  account?: string
+  missingVars: string[]
+  error?: string
+}> {
+  const clientId = genv('CLIENT_ID')
+  const clientSecret = genv('CLIENT_SECRET')
+  const refreshToken = genv('REFRESH_TOKEN')
+  const saEmail = genv('SERVICE_ACCOUNT_EMAIL')
+  const saKey = genv('PRIVATE_KEY')
+  const folderId = genv('FOLDER_ID') || null
+
+  const authType = (saEmail && saKey) ? 'service_account' : (clientId && clientSecret && refreshToken) ? 'oauth' : 'none'
+
+  const missingVars: string[] = []
+  if (authType === 'none') {
+    missingVars.push('GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET', 'GOOGLE_REFRESH_TOKEN')
+  }
+  if (!folderId) missingVars.push('GOOGLE_DRIVE_FOLDER_ID')
+
+  if (authType === 'none' || missingVars.length > 0) {
+    return { ok: false, authType, folderId, missingVars, error: 'Google Drive is not fully configured' }
+  }
+
+  try {
+    const auth = getAuthClient()
+
+    // 1) Verify credentials authenticate against the Drive API
+    const about = await drive.about.get({ auth, fields: 'user' } as any)
+    const account = (about.data as any).user?.emailAddress || (about.data as any).user?.displayName
+
+    // 2) Verify the target folder exists and is accessible
+    try {
+      const folder = await drive.files.get({ auth, fileId: folderId!, fields: 'id, name, mimeType' } as any)
+      const data = folder.data as any
+      if (data.mimeType !== 'application/vnd.google-apps.folder') {
+        return { ok: false, authType, folderId, account, missingVars: [], error: 'GOOGLE_DRIVE_FOLDER_ID points to a file, not a folder' }
+      }
+      return { ok: true, authType, folderId, folderName: data.name, account, missingVars: [] }
+    } catch (e: any) {
+      return { ok: false, authType, folderId, account, missingVars: [], error: `Cannot access folder "${folderId}": ${e.message}` }
+    }
+  } catch (e: any) {
+    return { ok: false, authType, folderId, missingVars: [], error: `Authentication failed: ${e.message}` }
+  }
+}
+
 /** Extract a Drive file ID from a stored file_url, or null if not a Drive URL. */
 export function extractDriveFileId(fileUrl: string | null | undefined): string | null {
   if (!fileUrl) return null
