@@ -31,6 +31,10 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
   let resources: any[] = []
   let requests: any[] = []
   let openQueries = 0
+  let subjects: any[] = []
+  let semesters: any[] = []
+  let courses: any[] = []
+  let rtypes: any[] = []
 
   try {
     let query = service
@@ -58,6 +62,19 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
     openQueries = count || 0
   } catch {}
 
+  try {
+    const [sub, sem, crs, rt] = await Promise.all([
+      service.from('subjects').select('id,name,code,semester_id,is_active').eq('is_active', true).order('name') as any,
+      service.from('semesters').select('id,name,semester_number,course_id') as any,
+      service.from('courses').select('id,name,code').eq('is_active', true) as any,
+      service.from('resource_types').select('id,name,slug,display_order').eq('is_active', true).order('display_order') as any,
+    ])
+    subjects = sub.data || []
+    semesters = sem.data || []
+    courses = crs.data || []
+    rtypes = rt.data || []
+  } catch {}
+
   // ---- counts ----
   const total    = resources.length
   const pending  = resources.filter(r => r.status === 'pending').length
@@ -77,6 +94,41 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
     typeMap.set(tname, t)
   }
   const typeBreakdown = [...typeMap.values()].sort((a, b) => b.total - a.total)
+
+  // ---- subject × type coverage matrix ----
+  const semById = new Map(semesters.map((s: any) => [s.id, s]))
+  const courseById = new Map(courses.map((c: any) => [c.id, c]))
+  const rtNameById = new Map(rtypes.map((t: any) => [t.id, t.name]))
+  const isLive = (r: any) => (r.status === 'approved' || r.status === 'published') && r.is_published !== false
+
+  // cells[subjectId][typeName] = { live, pending }
+  const cells = new Map<string, Map<string, { live: number; pending: number }>>()
+  for (const r of resources) {
+    const tname = rtNameById.get(r.resource_type_id) || (r.resource_types as any)?.name
+    if (!r.subject_id || !tname) continue
+    if (!cells.has(r.subject_id)) cells.set(r.subject_id, new Map())
+    const m = cells.get(r.subject_id)!
+    const c = m.get(tname) || { live: 0, pending: 0 }
+    if (isLive(r)) c.live++
+    else if (r.status === 'pending') c.pending++
+    m.set(tname, c)
+  }
+
+  const subjectRows = subjects.map((s: any) => {
+    const sem = semById.get(s.semester_id)
+    const course = sem ? courseById.get(sem.course_id) : null
+    const m = cells.get(s.id) || new Map<string, { live: number; pending: number }>()
+    let liveTypes = 0, pendingTypes = 0, totalItems = 0
+    const missing: string[] = []
+    for (const t of rtypes) {
+      const c = m.get(t.name) || { live: 0, pending: 0 }
+      totalItems += c.live + c.pending
+      if (c.live > 0) liveTypes++
+      if (c.pending > 0 && c.live === 0) pendingTypes++
+      if (c.live === 0) missing.push(t.name)
+    }
+    return { s, sem, course, m, liveTypes, pendingTypes, totalItems, missing }
+  }).sort((a, b) => a.liveTypes - b.liveTypes || b.totalItems - a.totalItems || a.s.name.localeCompare(b.s.name))
 
   // ---- filters ----
   const statusFilter = status || 'all'
@@ -195,6 +247,88 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
           </table>
         </div>
       </div>
+
+      {/* Subject × Type coverage matrix */}
+      {rtypes.length > 0 && subjects.length > 0 && (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
+            <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>🧩 Subject Coverage Matrix</h2>
+            <p style={{ color: '#64748b', fontSize: 12, marginTop: 2 }}>
+              ✅ = live content count · ⏳ = pending review · — = not uploaded. Sorted worst-first so gaps appear on top.
+            </p>
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={{ ...th, position: 'sticky' as any, left: 0, background: '#fff', zIndex: 1 }}>Subject</th>
+                  <th style={th}>Course / Sem</th>
+                  {rtypes.map((t: any) => (
+                    <th key={t.id} style={{ ...th, fontSize: 10, textAlign: 'center', minWidth: 74 }}>{t.name}</th>
+                  ))}
+                  <th style={{ ...th, textAlign: 'center' }}>Coverage</th>
+                  <th style={{ ...th, minWidth: 200 }}>Missing / In Review</th>
+                </tr>
+              </thead>
+              <tbody>
+                {subjectRows.map(({ s, sem, course, m, liveTypes, pendingTypes, totalItems, missing }) => {
+                  const covPct = rtypes.length ? Math.round((liveTypes / rtypes.length) * 100) : 0
+                  const covColor = covPct === 0 ? '#dc2626' : covPct < 50 ? '#d97706' : '#059669'
+                  return (
+                    <tr key={s.id} style={{ background: totalItems === 0 ? '#fef2f2' : covPct < 50 ? '#fffbeb' : 'transparent' }}>
+                      <td style={{ ...td, position: 'sticky' as any, left: 0, background: totalItems === 0 ? '#fef2f2' : covPct < 50 ? '#fffbeb' : '#fff', fontWeight: 700, whiteSpace: 'nowrap' as any }}>
+                        {s.name}
+                        {s.code && <div style={{ fontSize: 10, color: '#94a3b8', fontWeight: 500 }}>{s.code}</div>}
+                      </td>
+                      <td style={{ ...td, whiteSpace: 'nowrap' as any, fontSize: 12 }}>
+                        {course?.name || '—'}{sem ? ` · Sem ${sem.semester_number}` : ''}
+                      </td>
+                      {rtypes.map((t: any) => {
+                        const c = m.get(t.name) || { live: 0, pending: 0 }
+                        return (
+                          <td key={t.id} style={{ ...td, textAlign: 'center', fontSize: 12, whiteSpace: 'nowrap' as any }}>
+                            {c.live > 0 && <span style={{ color: '#059669', fontWeight: 800 }}>✅{c.live > 1 ? c.live : ''}</span>}
+                            {c.live > 0 && c.pending > 0 && ' '}
+                            {c.pending > 0 && <span style={{ color: '#d97706', fontWeight: 800 }}>⏳{c.pending > 1 ? c.pending : ''}</span>}
+                            {c.live === 0 && c.pending === 0 && <span style={{ color: '#cbd5e1' }}>—</span>}
+                          </td>
+                        )
+                      })}
+                      <td style={{ ...td, textAlign: 'center' }}>
+                        <span style={{ fontSize: 12, fontWeight: 900, color: covColor }}>{covPct}%</span>
+                        <div style={{ fontSize: 10, color: '#94a3b8' }}>{liveTypes}/{rtypes.length} types</div>
+                      </td>
+                      <td style={{ ...td, fontSize: 11, color: '#64748b' }}>
+                        {missing.length === 0
+                          ? <span style={{ color: '#059669', fontWeight: 700 }}>Complete ✓</span>
+                          : (
+                            <span>
+                              {missing.slice(0, 4).map(name => {
+                                const c = m.get(name) || { live: 0, pending: 0 }
+                                const short = name.replace(/s$/, '').replace('Previous Year Question', 'PYQ').replace('Reference Material', 'Ref')
+                                return (
+                                  <span key={name} style={{ display: 'inline-block', margin: '1px 3px 1px 0', padding: '1px 6px', borderRadius: 5,
+                                    background: c.pending > 0 ? '#fef9c3' : '#fee2e2', color: c.pending > 0 ? '#a16207' : '#b91c1c', fontWeight: 700 }}>
+                                    {short}{c.pending > 0 ? ' ⏳' : ''}
+                                  </span>
+                                )
+                              })}
+                              {missing.length > 4 && <span style={{ color: '#94a3b8' }}>+{missing.length - 4}</span>}
+                            </span>
+                          )}
+                        {pendingTypes > 0 && liveTypes > 0 && <div style={{ marginTop: 3, color: '#d97706', fontWeight: 700 }}>⏳ {pendingTypes} type{pendingTypes > 1 ? 's' : ''} awaiting review</div>}
+                      </td>
+                    </tr>
+                  )
+                })}
+                {subjectRows.length === 0 && (
+                  <tr><td style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 32 }} colSpan={rtypes.length + 3}>No subjects found</td></tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
       {/* Full content list with filters */}
       <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
