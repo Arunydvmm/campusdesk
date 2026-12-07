@@ -77,6 +77,7 @@ export default async function SuperAdminDashboard() {
   const navLinks = [
     { label: '👥 Manage Admins',      href: '/superadmin/admins',        desc: 'Create, edit, activate admins' },
     { label: '✅ Approvals Queue',     href: '/superadmin/approvals',     desc: 'Review pending submissions' },
+    { label: '📊 Content Status',      href: '/superadmin/content-status', desc: 'What\'s live, pending & missing' },
     { label: '💬 Student Queries',     href: '/superadmin/queries',       desc: 'View and respond to queries' },
     { label: '📨 Requests & Reports',   href: '/superadmin/content-requests', desc: 'Content requests and issue reports' },
     { label: '📊 Analytics',           href: '/superadmin/analytics',     desc: 'Platform statistics' },

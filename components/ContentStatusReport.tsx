@@ -1,0 +1,307 @@
+export const dynamic = 'force-dynamic'
+
+import { createServiceClient } from '@/lib/supabase/server'
+import Link from 'next/link'
+import { storageBackend } from '@/lib/utils'
+
+type Props = {
+  scope: 'all' | 'mine'
+  userId?: string
+  status?: string
+  q?: string
+  type?: string
+}
+
+const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
+  pending:  { label: '⏳ Pending',  bg: '#fef9c3', fg: '#a16207' },
+  approved: { label: '✅ Approved', bg: '#dcfce7', fg: '#15803d' },
+  rejected: { label: '❌ Rejected', bg: '#fee2e2', fg: '#b91c1c' },
+}
+
+const BACKEND_META: Record<string, { label: string; bg: string; fg: string }> = {
+  b2:       { label: '📦 B2',       bg: '#eff6ff', fg: '#1d4ed8' },
+  r2:       { label: '🪣 R2',       bg: '#f5f3ff', fg: '#6d28d9' },
+  drive:    { label: '☁️ Drive',    bg: '#ecfdf5', fg: '#047857' },
+  supabase: { label: '🗄️ Supabase', bg: '#f1f5f9', fg: '#475569' },
+}
+
+export default async function ContentStatusReport({ scope, userId, status, q, type }: Props) {
+  const service = createServiceClient()
+
+  let resources: any[] = []
+  let requests: any[] = []
+  let openQueries = 0
+
+  try {
+    let query = service
+      .from('resources')
+      .select('id, title, status, is_published, created_at, file_url, storage_backend, file_size, uploaded_by, subject_id, resource_type_id, course:courses(name), semester:semesters(name,semester_number), subject:subjects(name), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
+      .order('created_at', { ascending: false }) as any
+
+    if (scope === 'mine' && userId) query = query.eq('uploaded_by', userId)
+
+    const { data } = await query
+    resources = data || []
+  } catch {}
+
+  try {
+    const { data } = await service
+      .from('content_requests')
+      .select('id, type, name, details, status, created_at')
+      .in('status', ['new', 'in_progress'])
+      .order('created_at', { ascending: false }) as any
+    requests = data || []
+  } catch {}
+
+  try {
+    const { count } = await service.from('queries').select('*', { count: 'exact', head: true }).eq('status', 'pending') as any
+    openQueries = count || 0
+  } catch {}
+
+  // ---- counts ----
+  const total    = resources.length
+  const pending  = resources.filter(r => r.status === 'pending').length
+  const approved = resources.filter(r => (r.status === 'approved' || r.status === 'published') && r.is_published !== false).length
+  const rejected = resources.filter(r => r.status === 'rejected').length
+  const live     = resources.filter(r => r.is_published).length
+
+  // ---- breakdown by resource type ----
+  const typeMap = new Map<string, { name: string; total: number; pending: number; approved: number; rejected: number }>()
+  for (const r of resources) {
+    const tname = (r.resource_types as any)?.name || 'Other'
+    const t = typeMap.get(tname) || { name: tname, total: 0, pending: 0, approved: 0, rejected: 0 }
+    t.total++
+    if (r.status === 'pending') t.pending++
+    else if (r.status === 'rejected') t.rejected++
+    else t.approved++
+    typeMap.set(tname, t)
+  }
+  const typeBreakdown = [...typeMap.values()].sort((a, b) => b.total - a.total)
+
+  // ---- filters ----
+  const statusFilter = status || 'all'
+  const typeFilter = type || 'all'
+  const search = (q || '').trim().toLowerCase()
+
+  const filtered = resources.filter(r => {
+    if (statusFilter !== 'all' && r.status !== statusFilter) return false
+    if (typeFilter !== 'all' && ((r.resource_types as any)?.name || 'Other') !== typeFilter) return false
+    if (search) {
+      const hay = `${r.title} ${(r.subject as any)?.name || ''} ${(r.profiles as any)?.full_name || ''} ${(r.profiles as any)?.email || ''}`.toLowerCase()
+      if (!hay.includes(search)) return false
+    }
+    return true
+  })
+
+  const basePath = scope === 'all' ? '/superadmin/content-status' : '/admin/content-status'
+  const filterHref = (over: Record<string, string | undefined>) => {
+    const p = new URLSearchParams()
+    const merged = { status: statusFilter === 'all' ? undefined : statusFilter, type: typeFilter === 'all' ? undefined : typeFilter, q: q || undefined, ...over }
+    for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v)
+    const s = p.toString()
+    return s ? `${basePath}?${s}` : basePath
+  }
+
+  const card = (label: string, value: number, color: string, bg: string, emoji: string) => (
+    <div key={label} style={{ background: '#fff', borderRadius: 14, padding: '18px 20px', border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+      <div style={{ fontSize: 22, marginBottom: 8 }}>{emoji}</div>
+      <div style={{ fontSize: 26, fontWeight: 900, color }}>{value}</div>
+      <div style={{ fontSize: 12, color: '#64748b', marginTop: 4, fontWeight: 600 }}>{label}</div>
+    </div>
+  )
+
+  const th: React.CSSProperties = { textAlign: 'left', padding: '10px 14px', fontSize: 11, fontWeight: 800, color: '#64748b', textTransform: 'uppercase', letterSpacing: 0.5, borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }
+  const td: React.CSSProperties = { padding: '12px 14px', fontSize: 13, color: '#334155', borderBottom: '1px solid #f1f5f9', verticalAlign: 'top' }
+
+  return (
+    <div>
+      {/* Summary cards */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(150px,1fr))', gap: 14, marginBottom: 28 }}>
+        {card('Total Content', total, '#3b82f6', '#eff6ff', '📚')}
+        {card('🟢 Live / Published', live, '#059669', '#ecfdf5', '🌐')}
+        {card('⏳ Pending Review', pending, '#d97706', '#fffbeb', '⏳')}
+        {card('❌ Rejected', rejected, '#dc2626', '#fef2f2', '❌')}
+        {card('📨 Open Requests', requests.length, '#db2777', '#fdf2f8', '📨')}
+        {card('💬 Open Queries', openQueries, '#ea580c', '#fff7ed', '💬')}
+      </div>
+
+      {/* Pending content requests — content students want but isn't uploaded */}
+      {requests.length > 0 && (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #fbcfe8', overflow: 'hidden', marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #fce7f3', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div>
+              <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>📨 Pending Content Requests</h2>
+              <p style={{ color: '#64748b', fontSize: 12, marginTop: 2 }}>Content students asked for that isn't uploaded yet</p>
+            </div>
+            {scope === 'all' && <Link href="/superadmin/content-requests" style={{ fontSize: 13, color: '#db2777', fontWeight: 700, textDecoration: 'none' }}>Manage →</Link>}
+          </div>
+          {requests.slice(0, 10).map((r, i) => (
+            <div key={r.id} style={{ padding: '12px 20px', borderBottom: i < Math.min(requests.length, 10) - 1 ? '1px solid #fdf2f8' : 'none', display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+              <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: r.type === 'report' ? '#fee2e2' : '#fef9c3', color: r.type === 'report' ? '#b91c1c' : '#a16207', whiteSpace: 'nowrap' as any, marginTop: 2 }}>
+                {r.type === 'report' ? '🐛 Report' : '📥 Request'}
+              </span>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{r.name}</div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as any }}>{r.details}</div>
+              </div>
+              <div style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' as any }}>{new Date(r.created_at).toLocaleDateString()}</div>
+            </div>
+          ))}
+          {requests.length > 10 && <div style={{ padding: '10px 20px', fontSize: 12, color: '#db2777', fontWeight: 700 }}>+{requests.length - 10} more — view all in Requests</div>}
+        </div>
+      )}
+
+      {/* Breakdown by content type */}
+      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
+          <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>🗂️ Content by Type</h2>
+          <p style={{ color: '#64748b', fontSize: 12, marginTop: 2 }}>Coverage gaps — types with many pending or zero approved</p>
+        </div>
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th style={th}>Content Type</th>
+                <th style={{ ...th, textAlign: 'right' }}>Total</th>
+                <th style={{ ...th, textAlign: 'right' }}>✅ Live</th>
+                <th style={{ ...th, textAlign: 'right' }}>⏳ Pending</th>
+                <th style={{ ...th, textAlign: 'right' }}>❌ Rejected</th>
+                <th style={th}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {typeBreakdown.map(t => {
+                const liveCount = t.total - t.pending - t.rejected
+                const health = t.total === 0 ? 'none' : liveCount === 0 ? 'empty' : t.pending > liveCount ? 'backlog' : 'ok'
+                return (
+                  <tr key={t.name}>
+                    <td style={{ ...td, fontWeight: 700 }}>{t.name}</td>
+                    <td style={{ ...td, textAlign: 'right' }}>{t.total}</td>
+                    <td style={{ ...td, textAlign: 'right', color: '#059669', fontWeight: 700 }}>{liveCount}</td>
+                    <td style={{ ...td, textAlign: 'right', color: t.pending > 0 ? '#d97706' : '#94a3b8', fontWeight: 700 }}>{t.pending}</td>
+                    <td style={{ ...td, textAlign: 'right', color: t.rejected > 0 ? '#dc2626' : '#94a3b8' }}>{t.rejected}</td>
+                    <td style={td}>
+                      {health === 'empty' && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: '#f1f5f9', color: '#64748b' }}>NO LIVE CONTENT</span>}
+                      {health === 'backlog' && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: '#fef9c3', color: '#a16207' }}>REVIEW BACKLOG</span>}
+                      {health === 'ok' && <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: '#dcfce7', color: '#15803d' }}>OK</span>}
+                    </td>
+                  </tr>
+                )
+              })}
+              {typeBreakdown.length === 0 && (
+                <tr><td style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 32 }} colSpan={6}>No content yet</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Full content list with filters */}
+      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+        <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
+          <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>📄 All Content ({filtered.length})</h2>
+        </div>
+
+        {/* Filter bar */}
+        <div style={{ padding: '14px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', gap: 10, flexWrap: 'wrap' as any, alignItems: 'center' }}>
+          <form action={basePath} method="get" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' as any }}>
+            <input type="text" name="q" defaultValue={q || ''} placeholder="Search title, subject, uploader…" style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, minWidth: 220 }} />
+            {statusFilter !== 'all' && <input type="hidden" name="status" value={statusFilter} />}
+            {typeFilter !== 'all' && <input type="hidden" name="type" value={typeFilter} />}
+            <button type="submit" style={{ padding: '8px 16px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Search</button>
+          </form>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' as any }}>
+            {['all', 'pending', 'approved', 'rejected'].map(s => (
+              <Link key={s} href={filterHref({ status: s === 'all' ? undefined : s })}
+                style={{ padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none',
+                  background: statusFilter === s ? '#0f172a' : '#f1f5f9', color: statusFilter === s ? '#fff' : '#475569' }}>
+                {s === 'all' ? 'All' : STATUS_META[s].label}
+              </Link>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' as any }}>
+            <Link href={filterHref({ type: undefined })}
+              style={{ padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none',
+                background: typeFilter === 'all' ? '#7c3aed' : '#f5f3ff', color: typeFilter === 'all' ? '#fff' : '#7c3aed' }}>
+              All types
+            </Link>
+            {typeBreakdown.map(t => (
+              <Link key={t.name} href={filterHref({ type: t.name })}
+                style={{ padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none',
+                  background: typeFilter === t.name ? '#7c3aed' : '#f5f3ff', color: typeFilter === t.name ? '#fff' : '#7c3aed' }}>
+                {t.name}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        {/* Table */}
+        <div style={{ overflowX: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <thead>
+              <tr>
+                <th style={th}>Content</th>
+                <th style={th}>Type</th>
+                <th style={th}>Subject / Semester</th>
+                {scope === 'all' && <th style={th}>Uploaded By</th>}
+                <th style={th}>Storage</th>
+                <th style={th}>Uploaded</th>
+                <th style={th}>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.slice(0, 200).map(r => {
+                const sm = STATUS_META[r.status] || { label: r.status, bg: '#f1f5f9', fg: '#64748b' }
+                const bm = BACKEND_META[storageBackend(r.storage_backend, r.file_url)] || BACKEND_META.supabase
+                const reviewHref = scope === 'all' ? `/superadmin/approvals/${r.id}` : `/admin/resources/${r.id}/edit`
+                return (
+                  <tr key={r.id}>
+                    <td style={td}>
+                      <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 13 }}>{r.title}</div>
+                      {r.file_url && !r.file_url.startsWith('pending-') && (
+                        <a href={r.file_url} target="_blank" rel="noopener noreferrer" style={{ fontSize: 11, color: '#3b82f6', textDecoration: 'none' }}>Open file ↗</a>
+                      )}
+                    </td>
+                    <td style={td}>{(r.resource_types as any)?.name || '—'}</td>
+                    <td style={td}>
+                      <div>{(r.subject as any)?.name || '—'}</div>
+                      <div style={{ fontSize: 11, color: '#94a3b8' }}>
+                        {(r.course as any)?.name}{(r.semester as any) ? ` · Sem ${(r.semester as any).semester_number}` : ''}
+                      </div>
+                    </td>
+                    {scope === 'all' && (
+                      <td style={td}>
+                        <div>{(r.profiles as any)?.full_name || '—'}</div>
+                        <div style={{ fontSize: 11, color: '#94a3b8' }}>{(r.profiles as any)?.email}</div>
+                      </td>
+                    )}
+                    <td style={td}>
+                      <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: bm.bg, color: bm.fg }}>{bm.label}</span>
+                    </td>
+                    <td style={{ ...td, whiteSpace: 'nowrap' as any }}>{new Date(r.created_at).toLocaleDateString()}</td>
+                    <td style={td}>
+                      <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: sm.bg, color: sm.fg, whiteSpace: 'nowrap' as any }}>{sm.label}</span>
+                      <div style={{ marginTop: 4 }}>
+                        <Link href={reviewHref} style={{ fontSize: 11, color: '#6366f1', fontWeight: 700, textDecoration: 'none' }}>
+                          {r.status === 'pending' || r.status === 'rejected' ? 'Review →' : 'Edit →'}
+                        </Link>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })}
+              {filtered.length === 0 && (
+                <tr><td style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 40 }} colSpan={scope === 'all' ? 7 : 6}>No content matches these filters</td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        {filtered.length > 200 && (
+          <div style={{ padding: '12px 20px', fontSize: 12, color: '#64748b', borderTop: '1px solid #f1f5f9' }}>
+            Showing first 200 of {filtered.length} — use filters to narrow down.
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

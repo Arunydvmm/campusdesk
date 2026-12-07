@@ -129,6 +129,9 @@ export default async function AdminDashboard() {
         <Link href="/admin/resources" style={{ padding: '10px 20px', background: '#fff', color: '#374151', borderRadius: 10, fontWeight: 600, fontSize: 14, textDecoration: 'none', border: '1.5px solid #e2e8f0' }}>
           📚 My Resources
         </Link>
+        <Link href="/admin/content-status" style={{ padding: '10px 20px', background: '#fff', color: '#374151', borderRadius: 10, fontWeight: 600, fontSize: 14, textDecoration: 'none', border: '1.5px solid #e2e8f0' }}>
+          📊 Content Status
+        </Link>
       </div>
 
       {/* Permissions list */}
