@@ -46,7 +46,7 @@ export default function ContentRequestForm() {
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14 }}>
         <div>
           <label style={lbl}>Your Name *</label>
           <input name="name" required placeholder="Full name" style={inp} disabled={loading} />
@@ -60,12 +60,17 @@ export default function ContentRequestForm() {
           <input name="mobile" type="tel" placeholder="+91 …" style={inp} disabled={loading} />
         </div>
       </div>
-      <div>
+      <div style={{ marginTop: 8 }}>
         <label style={lbl}>What content are you looking for? *</label>
         <textarea name="details" required rows={4} placeholder="e.g. BCA Sem 3 Database Management System notes, or last year's PYQs with solutions…" style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
       </div>
       <button type="submit" disabled={loading} style={{ padding: '14px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 12, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
-        {loading ? 'Submitting…' : '📩 Submit Request'}
+        {loading ? 'Submitting…' : (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+            Submit Request
+          </span>
+        )}
       </button>
       <p style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', margin: 0 }}>
         No sign-up required. We only use your details to follow up on this request.

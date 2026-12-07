@@ -1,4 +1,5 @@
 import Link from 'next/link'
+import type { ReactNode } from 'react'
 import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
 import LazySection from '@/components/LazySection'
@@ -131,7 +132,44 @@ export default async function HomePage() {
 
   const displayResources = resourceTypes.length > 0 ? resourceTypes : staticResources
   const displayCourses   = courses.length > 0 ? courses : staticCourses
-  const emojis = ['📝','❓','📋','✅','🧪','📖']
+
+  // Color + icon are keyed by content-type slug so the same type always
+  // looks the same — users can scan by color as a mnemonic.
+  const TYPE_STYLES: Record<string, { g: string; icon: string }> = {
+    'notes':              { g: 'linear-gradient(135deg,#667eea,#764ba2)', icon: 'doc' },
+    'pyqs':               { g: 'linear-gradient(135deg,#f97316,#ef4444)',   icon: 'question' },
+    'syllabus':           { g: 'linear-gradient(135deg,#059669,#0d9488)', icon: 'list' },
+    'solved-papers':      { g: 'linear-gradient(135deg,#ec4899,#f43f5e)', icon: 'check' },
+    'model-papers':       { g: 'linear-gradient(135deg,#2563eb,#4f46e5)', icon: 'file' },
+    'assignments':        { g: 'linear-gradient(135deg,#f59e0b,#d97706)', icon: 'pencil' },
+    'practical-files':    { g: 'linear-gradient(135deg,#06b6d4,#0891b2)', icon: 'flask' },
+    'lab-manuals':        { g: 'linear-gradient(135deg,#8b5cf6,#7c3aed)', icon: 'flask' },
+    'reference-materials':{ g: 'linear-gradient(135deg,#0ea5e9,#0284c7)', icon: 'book' },
+    'study-material':     { g: 'linear-gradient(135deg,#0ea5e9,#0284c7)', icon: 'book' },
+  }
+  const FALLBACK_STYLES = [
+    { g: 'linear-gradient(135deg,#667eea,#764ba2)', icon: 'doc' },
+    { g: 'linear-gradient(135deg,#2563eb,#4f46e5)', icon: 'question' },
+    { g: 'linear-gradient(135deg,#059669,#0d9488)', icon: 'list' },
+    { g: 'linear-gradient(135deg,#f97316,#ef4444)', icon: 'check' },
+    { g: 'linear-gradient(135deg,#ec4899,#f43f5e)', icon: 'file' },
+    { g: 'linear-gradient(135deg,#7c3aed,#6d28d9)', icon: 'book' },
+  ]
+  const typeStyle = (slug: string | undefined, i: number) =>
+    TYPE_STYLES[slug || ''] || FALLBACK_STYLES[i % FALLBACK_STYLES.length]
+
+  // Inline SVG icons (stroke style) — crisp at any size, unlike emoji.
+  const TYPE_ICONS: Record<string, ReactNode> = {
+    doc:      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>,
+    question: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>,
+    list:     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>,
+    check:    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>,
+    file:     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M13 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><polyline points="13 2 13 9 20 9"/></svg>,
+    pencil:   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>,
+    flask:    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20a2 2 0 0 0 1.8 3h11a2 2 0 0 0 1.8-3l-5.1-9.6a2 2 0 0 1-.2-.9V2"/><line x1="8.5" y1="2" x2="15.5" y2="2"/><line x1="7" y1="16" x2="17" y2="16"/></svg>,
+    book:     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
+  }
+  const FOLDER_ICON = <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 4 }}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
 
   const features = [
     { e:'✅', t:'Verified Content',  d:'Every resource reviewed by educators before publishing. No spam, only quality.',  g: G[0] },
@@ -218,7 +256,7 @@ export default async function HomePage() {
             <button className="cd-search-btn" type="submit">Search</button>
           </form>
           <div className="cd-ctas">
-            <Link href="/courses"  className="cd-cta-main">📚 Browse by Course →</Link>
+            <Link href="/courses"  className="cd-cta-sec">📚 Browse by Course →</Link>
           </div>
           </div>
         </div>
@@ -253,14 +291,17 @@ export default async function HomePage() {
           </div>
           <LazySection animation="fadeInUp" className="animate-stagger">
           <div className="cd-grid-3">
-            {displayResources.map((r: any, i: number) => (
-              <Link href={'/courses?type=' + (r.slug || 'notes')} key={r.id} className="cd-rcard">
-                <div className="cd-rcard-icon" style={{ background: G[i % G.length] }}>{emojis[i % emojis.length]}</div>
-                <div className="cd-rcard-title">{r.name}</div>
-                <div className="cd-rcard-desc">{r.description || 'Access study materials for all subjects'}</div>
-                <div className="cd-rcard-link">Select Course →</div>
-              </Link>
-            ))}
+            {displayResources.map((r: any, i: number) => {
+              const ts = typeStyle(r.slug, i)
+              return (
+                <Link href={'/courses?type=' + (r.slug || 'notes')} key={r.id} className="cd-rcard">
+                  <div className="cd-rcard-icon" style={{ background: ts.g }}>{TYPE_ICONS[ts.icon]}</div>
+                  <div className="cd-rcard-title">{r.name}</div>
+                  <div className="cd-rcard-desc">{r.description || 'Access study materials for all subjects'}</div>
+                  <div className="cd-rcard-link">Select Course →</div>
+                </Link>
+              )
+            })}
           </div>
           </LazySection>
         </div>
@@ -302,7 +343,7 @@ export default async function HomePage() {
       {/* FEATURES */}
       <section className="cd-section">
         <div className="cd-section-inner">
-          <div className="cd-section-head">
+          <div className="cd-section-head" style={{ marginBottom: 36 }}>
             <h2 className="cd-section-h2">Why Students Love CampusDesk</h2>
           </div>
           <LazySection animation="fadeInUp" className="animate-stagger">
@@ -324,16 +365,19 @@ export default async function HomePage() {
         <section className="cd-section-bg">
           <div className="cd-section-inner">
             <div className="cd-recent-row">
-              <div>
-                <h2 className="cd-recent-h2">📂 Recently Added</h2>
-                <p className="cd-recent-sub">Freshly uploaded study materials</p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                {FOLDER_ICON}
+                <div>
+                  <h2 className="cd-recent-h2">Recently Added</h2>
+                  <p className="cd-recent-sub">Freshly uploaded study materials</p>
+                </div>
               </div>
-              <Link href="/notes" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>View All →</Link>
+              <Link href="/notes" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none', fontSize: 14, marginTop: 6 }}>View All →</Link>
             </div>
             <div className="cd-grid-3">
               {recent.map((r: any, i: number) => (
                 <Link href={'/resources/' + r.id} key={r.id} className="cd-ritem">
-                  <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
+                  <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flex: 1 }}>
                     <div style={{ width: 42, height: 42, borderRadius: 10, background: G[i % G.length], display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>📄</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
