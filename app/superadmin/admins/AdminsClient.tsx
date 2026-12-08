@@ -87,6 +87,21 @@ export default function AdminsClient({ admins: initialAdmins }: { admins: Admin[
     if (res.ok) setAdmins(admins.map(a => a.id === id ? { ...a, is_active: !current } : a))
   }
 
+  async function deleteAdmin(admin: Admin) {
+    const ok = window.confirm(`Delete admin "${admin.full_name || admin.email}"?\n\nThis permanently removes their login and profile. This cannot be undone.`)
+    if (!ok) return
+    setLoading(true); setMsg(null)
+    const res = await fetch('/api/admin/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminId: admin.id }) })
+    const json = await res.json().catch(() => ({}))
+    setLoading(false)
+    if (res.ok) {
+      setMsg({ text: `Admin ${admin.email} deleted.`, ok: true })
+      setAdmins(admins.filter(a => a.id !== admin.id))
+    } else {
+      setMsg({ text: json.error || 'Failed to delete admin', ok: false })
+    }
+  }
+
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', padding: '32px 24px', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
       {showCreate && (
@@ -155,6 +170,10 @@ export default function AdminsClient({ admins: initialAdmins }: { admins: Admin[
                     style={{ padding: '8px 14px', background: admin.is_active ? '#fef2f2' : '#f0fdf4', color: admin.is_active ? '#dc2626' : '#16a34a', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 1 }}>
                     {admin.is_active ? 'Deactivate' : 'Activate'}
                   </button>
+                  <button onClick={() => deleteAdmin(admin)} disabled={loading}
+                    style={{ padding: '8px 14px', background: '#fff', color: '#dc2626', border: '1.5px solid #fecaca', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', flex: 1 }}>
+                    Delete
+                  </button>
                 </div>
               </div>
             ) : (
@@ -183,6 +202,10 @@ export default function AdminsClient({ admins: initialAdmins }: { admins: Admin[
                   <button onClick={() => toggleActive(admin.id, admin.is_active)}
                     style={{ padding: '6px 12px', background: admin.is_active ? '#fef2f2' : '#f0fdf4', color: admin.is_active ? '#dc2626' : '#16a34a', border: 'none', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
                     {admin.is_active ? 'Deactivate' : 'Activate'}
+                  </button>
+                  <button onClick={() => deleteAdmin(admin)} disabled={loading} title="Permanently delete this admin"
+                    style={{ padding: '6px 12px', background: '#fff', color: '#dc2626', border: '1.5px solid #fecaca', borderRadius: 8, fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+                    Delete
                   </button>
                 </div>
               </div>
