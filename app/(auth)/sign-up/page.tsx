@@ -1,6 +1,6 @@
 'use client'
 import { useState } from 'react'
-import { createClient } from '@/lib/supabase/client'
+import { signUp } from '@/app/actions/auth'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 
@@ -17,20 +17,14 @@ export default function SignUpPage() {
     e.preventDefault()
     setLoading(true); setError(''); setSuccess('')
     try {
-      const supabase = createClient()
-      const { data, error: authError } = await supabase.auth.signUp({
+      const result = await signUp({
         email, password,
-        options: { data: { full_name: name } }
+        confirmPassword: password,
+        fullName: name,
       })
-      if (authError) { setError(authError.message); setLoading(false); return }
-      if (data.user) {
-        // Create profile
-        await supabase.from('profiles').upsert({
-          id: data.user.id, email, full_name: name, role: 'student', is_active: true
-        }) as any
-        setSuccess('Account created! Please check your email to verify, then sign in.')
-        setTimeout(() => router.push('/sign-in'), 3000)
-      }
+      if (result?.error) { setError(result.error); setLoading(false); return }
+      setSuccess(result?.message || 'Account created! Please check your email to verify, then sign in.')
+      setTimeout(() => router.push('/sign-in'), 3000)
     } catch (err: any) {
       setError(err.message || 'Sign up failed')
     } finally { setLoading(false) }

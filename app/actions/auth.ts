@@ -83,14 +83,18 @@ export async function signUp(data: SignUpInput) {
     return { error: error.message }
   }
 
-  // Create profile
+  // Create profile with the service client — the anon/session client is
+  // unauthenticated at this point (email confirmation pending) and RLS
+  // has no INSERT policy for profiles, so a session-client insert fails.
   if (authData.user) {
-    const { error: profileError } = (await supabase.from('profiles').insert({
+    const service = createServiceClient()
+    const { error: profileError } = await service.from('profiles').upsert({
       id: authData.user.id,
       email: data.email,
       full_name: data.fullName,
       role: 'student', // Default role
-    })) as any
+      is_active: true,
+    }, { onConflict: 'id' }) as any
 
     if (profileError) {
       return { error: 'Failed to create profile' }
