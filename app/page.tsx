@@ -4,6 +4,7 @@ import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
 import LazySection from '@/components/LazySection'
 import ContentRequestForm from '@/components/ContentRequestForm'
+import { AdSlot } from '@/components/AdSlot'
 import JsonLd from '@/components/JsonLd'
 import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
 
@@ -263,6 +264,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* AD — homepage_top placement */}
+      <AdSlot placement="homepage_top" style={{ maxWidth: 900, margin: '24px auto', padding: '0 24px' }} />
+
       {/* STATS — infinite marquee */}
       <section className="cd-stats">
         <div className="cd-marquee">
@@ -457,6 +461,9 @@ export default async function HomePage() {
           </LazySection>
         </section>
       )}
+
+      {/* AD — homepage_bottom placement */}
+      <AdSlot placement="homepage_bottom" style={{ maxWidth: 900, margin: '0 auto 48px', padding: '0 24px' }} />
 
       {/* CONTENT REQUEST — public, no login required */}
       <section id="content-request" style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px', scrollMarginTop: 80 }}>

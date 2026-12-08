@@ -6,6 +6,7 @@ import ReportIssueButton from '@/components/ReportIssueButton';
 import { getManifest, manifestResourceById, manifestResources } from '@/lib/manifest';
 import { getPreviewUrl } from '@/lib/utils';
 import JsonLd from '@/components/JsonLd';
+import { AdSlot } from '@/components/AdSlot';
 import type { Metadata } from 'next';
 
 const BASE = 'https://campusdesk-uak2.vercel.app';
@@ -317,6 +318,9 @@ export default async function ResourceDetailPage({
             </div>
           </div>
 
+          {/* Ad — resource_sidebar placement */}
+          <AdSlot placement="resource_sidebar" maxWidth={340} />
+
           {/* Related Resources */}
           {relatedResources.length > 0 && (
             <div style={{ background: '#fff', borderRadius: 20, padding: 24, border: '1.5px solid #f1f5f9', boxShadow: '0 2px 12px rgba(0,0,0,0.04)' }}>
@@ -343,6 +347,11 @@ export default async function ResourceDetailPage({
             <ReportIssueButton resourceId={resource.id} resourceTitle={resource.title} />
           </div>
         </div>
+      </div>
+
+      {/* Ad — resource_bottom placement */}
+      <div style={{ maxWidth: 900, margin: '32px auto 0', padding: '0 24px' }}>
+        <AdSlot placement="resource_bottom" />
       </div>
     </div>
   );

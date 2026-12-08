@@ -14,7 +14,7 @@ export async function GET() {
   const tables = ['profiles','resources','universities','courses','semesters',
     'subjects','resource_types','approvals','bookmarks','downloads',
     'notifications','cms_content','admin_permissions','activity_logs',
-    'login_history','queries','query_responses']
+    'login_history','queries','query_responses','advertisements','academic_imports','academic_import_logs']
 
   const results: Record<string, any> = {}
   for (const t of tables) {

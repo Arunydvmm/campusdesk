@@ -13,6 +13,7 @@ const navItems = [
   { href: '/superadmin/content-status',     label: '📊 Content Status' },
   { href: '/superadmin/academic-structure', label: '📥 Import Structure' },
   { href: '/superadmin/analytics',          label: '📊 Analytics' },
+  { href: '/superadmin/ads',                label: '📢 Ads' },
   { href: '/superadmin/activity',           label: '📋 Activity' },
   { href: '/superadmin/login-history',      label: '🔐 Login History' },
   { href: '/superadmin/universities',       label: '🏫 Universities' },
