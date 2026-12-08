@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
-import { logActivity } from '@/lib/permissions'
+import { getAdminPermissions, logActivity } from '@/lib/permissions'
 import { scheduleManifestSync } from '@/lib/manifest-sync'
 
 // PATCH — update own pending/rejected resource
@@ -14,6 +14,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     const { id } = await params
     const service = createServiceClient()
+
+    const adminPerms = profile.role === 'super_admin' ? ['direct_publish'] : await getAdminPermissions(profile.id)
+    const directPublish = adminPerms.includes('direct_publish')
 
     // Verify ownership and status
     const { data: resource } = await service
@@ -49,8 +52,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         semester_id:     semester_id || null,
         course_id:       course_id || null,
         university_id:   university_id || null,
-        status:          'pending',      // reset to pending for re-approval
-        is_published:    false,
+        status:          directPublish ? 'approved' : 'pending',
+        is_published:    directPublish,
+        published_at:    directPublish ? new Date().toISOString() : null,
+        published_by:    directPublish ? profile.id : null,
         updated_at:      new Date().toISOString(),
       })
       .eq('id', id)
@@ -59,14 +64,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // Create new approval request
+    // Create new approval request (auto-approved for direct_publish admins)
     await service.from('approvals').insert({
-      entity_type:  'resource',
-      entity_id:    id,
-      requested_by: profile.id,
-      status:       'pending',
-      requested_at: new Date().toISOString(),
-    }) as any
+      entity_type:    'resource',
+      entity_id:      id,
+      requested_by:   profile.id,
+      status:         directPublish ? 'approved' : 'pending',
+      reviewed_by:    directPublish ? profile.id : null,
+      reviewed_at:    directPublish ? new Date().toISOString() : null,
+      action:         directPublish ? 'approve' : null,
+      reviewer_notes: directPublish ? 'Auto-approved: uploader has direct publish permission' : null,
+      requested_at:   new Date().toISOString(),
+    } as any)
 
     await logActivity({
       adminId: profile.id, adminName: profile.full_name || profile.email,

@@ -14,12 +14,15 @@ export async function POST(request: Request) {
     if (!profile || (profile.role !== 'admin' && profile.role !== 'super_admin')) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
+    let adminPerms: string[] = []
     if (profile.role !== 'super_admin') {
-      const perms = await getAdminPermissions(profile.id)
-      if (!perms.includes('upload_resources')) {
+      adminPerms = await getAdminPermissions(profile.id)
+      if (!adminPerms.includes('upload_resources')) {
         return NextResponse.json({ error: 'You need the upload_resources permission' }, { status: 403 })
       }
     }
+    // Super admins and admins with direct_publish skip the approval queue
+    const directPublish = profile.role === 'super_admin' || adminPerms.includes('direct_publish')
 
     const formData = await request.formData()
     const file     = formData.get('file') as File | null
@@ -180,9 +183,11 @@ export async function POST(request: Request) {
         file_url:         fileUrl,
         storage_backend:  usedBackend,
         file_size:        file.size,
-        status:           'pending',
+        status:           directPublish ? 'approved' : 'pending',
         uploaded_by:      profile.id,
-        is_published:     false,
+        is_published:     directPublish,
+        published_at:     directPublish ? new Date().toISOString() : null,
+        published_by:     directPublish ? profile.id : null,
         view_count:       0,
         download_count:   0,
       })
@@ -205,14 +210,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: dbErr.message }, { status: 500 })
     }
 
-    // Create approval request
+    // Create approval record — auto-approved when the uploader can direct-publish
     await service.from('approvals').insert({
-      entity_type:  'resource',
-      entity_id:    resource.id,
-      requested_by: profile.id,
-      status:       'pending',
-      requested_at: new Date().toISOString(),
-    }) as any
+      entity_type:    'resource',
+      entity_id:      resource.id,
+      requested_by:   profile.id,
+      status:         directPublish ? 'approved' : 'pending',
+      reviewed_by:    directPublish ? profile.id : null,
+      reviewed_at:    directPublish ? new Date().toISOString() : null,
+      action:         directPublish ? 'approve' : null,
+      reviewer_notes: directPublish ? 'Auto-approved: uploader has direct publish permission' : null,
+      requested_at:   new Date().toISOString(),
+    } as any)
 
     await logActivity({
       adminId: profile.id, adminName: profile.full_name || profile.email,
@@ -226,7 +235,7 @@ export async function POST(request: Request) {
       resourceId: resource.id,
       fileUrl,
       storage:    usedBackend,
-      message:    `✅ File uploaded to ${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : usedBackend === 'b2' ? 'Backblaze B2' : 'Supabase Storage'} and submitted for approval`,
+      message:    `✅ File uploaded to ${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : usedBackend === 'b2' ? 'Backblaze B2' : 'Supabase Storage'}${directPublish ? ' and published' : ' and submitted for approval'}`,
     })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Upload failed' }, { status: 500 })
