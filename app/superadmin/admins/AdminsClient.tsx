@@ -88,7 +88,7 @@ export default function AdminsClient({ admins: initialAdmins }: { admins: Admin[
   }
 
   async function deleteAdmin(admin: Admin) {
-    const ok = window.confirm(`Delete admin "${admin.full_name || admin.email}"?\n\nThis permanently removes their login and profile. This cannot be undone.`)
+    const ok = window.confirm(`Delete admin "${admin.full_name || admin.email}"?\n\nTheir uploaded content will be transferred to your superadmin account and stay live on the website. Only their login is removed. This cannot be undone.`)
     if (!ok) return
     setLoading(true); setMsg(null)
     const res = await fetch('/api/admin/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ adminId: admin.id }) })
