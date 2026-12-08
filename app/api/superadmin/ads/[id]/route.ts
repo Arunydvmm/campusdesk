@@ -22,15 +22,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       patch.title = t
     }
     if (body.description !== undefined) patch.description = String(body.description).trim() || null
+    if (body.ad_code !== undefined || body.adCode !== undefined) {
+      patch.ad_code = String(body.ad_code || body.adCode || '').trim() || null
+    }
+    if (body.ad_network !== undefined || body.adNetwork !== undefined) {
+      patch.ad_network = String(body.ad_network || body.adNetwork || '').trim() || null
+    }
     if (body.image_url !== undefined || body.imageUrl !== undefined) {
-      const u = String(body.image_url || body.imageUrl).trim()
-      if (!u) return NextResponse.json({ error: 'Image URL cannot be empty' }, { status: 400 })
-      patch.image_url = u
+      patch.image_url = String(body.image_url || body.imageUrl).trim() || null
     }
     if (body.destination_url !== undefined || body.destinationUrl !== undefined) {
       const u = String(body.destination_url || body.destinationUrl).trim()
-      if (!/^https?:\/\//.test(u)) return NextResponse.json({ error: 'Destination URL must start with http:// or https://' }, { status: 400 })
-      patch.destination_url = u
+      if (u && !/^https?:\/\//.test(u)) return NextResponse.json({ error: 'Destination URL must start with http:// or https://' }, { status: 400 })
+      patch.destination_url = u || null
     }
     if (body.placement !== undefined) {
       if (!AD_PLACEMENTS.includes(body.placement)) {

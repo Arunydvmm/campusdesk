@@ -18,7 +18,7 @@ export async function GET(request: Request) {
     const now = new Date().toISOString()
     const { data, error } = await service
       .from('advertisements')
-      .select('id, title, image_url, mobile_image_url, destination_url, placement, priority')
+      .select('id, title, image_url, ad_code, ad_network, destination_url, placement, priority')
       .eq('placement', placement)
       .eq('is_active', true)
       .or(`start_date.is.null,start_date.lte.${now}`)

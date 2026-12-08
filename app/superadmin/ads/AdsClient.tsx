@@ -7,8 +7,10 @@ interface Ad {
   id: string
   title: string
   description: string | null
-  image_url: string
-  destination_url: string
+  image_url: string | null
+  ad_code: string | null
+  ad_network: string | null
+  destination_url: string | null
   placement: string
   priority: number
   start_date: string | null
@@ -29,7 +31,8 @@ const PLACEMENTS: { value: string; label: string; live: boolean }[] = [
 ]
 
 const emptyForm = {
-  title: '', description: '', image_url: '', destination_url: '',
+  title: '', description: '', image_url: '', ad_code: '', ad_network: '', destination_url: '',
+  adType: 'image' as 'image' | 'code',
   placement: 'homepage_top', priority: 0,
   start_date: '', end_date: '', is_active: true,
 }
@@ -69,8 +72,11 @@ export default function AdsClient() {
     setForm({
       title: ad.title,
       description: ad.description || '',
-      image_url: ad.image_url,
-      destination_url: ad.destination_url,
+      image_url: ad.image_url || '',
+      ad_code: ad.ad_code || '',
+      ad_network: ad.ad_network || '',
+      adType: ad.ad_code ? 'code' : 'image',
+      destination_url: ad.destination_url || '',
       placement: ad.placement,
       priority: ad.priority || 0,
       start_date: ad.start_date ? ad.start_date.slice(0, 16) : '',
@@ -106,7 +112,9 @@ export default function AdsClient() {
     const payload = {
       title: form.title,
       description: form.description,
-      image_url: form.image_url,
+      image_url: form.adType === 'image' ? form.image_url : null,
+      ad_code: form.adType === 'code' ? form.ad_code : null,
+      ad_network: form.adType === 'code' ? form.ad_network : null,
       destination_url: form.destination_url,
       placement: form.placement,
       priority: Number(form.priority) || 0,
@@ -178,7 +186,21 @@ export default function AdsClient() {
           </div>
 
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={lbl}>Ad Image *</label>
+            <label style={lbl}>Ad Type</label>
+            <div style={{ display: 'flex', gap: 12 }}>
+              {([['image', '🖼️ Image Banner', 'Upload your own banner image'], ['code', '📟 Ad Network Code', 'Paste AdSense / Adsterra / PropellerAds code']] as const).map(([v, l, d]) => (
+                <button key={v} type="button" onClick={() => setForm(f => ({ ...f, adType: v }))}
+                  style={{ flex: 1, padding: '12px 16px', borderRadius: 10, cursor: 'pointer', textAlign: 'left', border: form.adType === v ? '2px solid #7c3aed' : '1.5px solid #e2e8f0', background: form.adType === v ? '#f5f3ff' : '#fff' }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>{l}</div>
+                  <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>{d}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {form.adType === 'image' ? (
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label style={lbl}>Ad Image *</label>
             <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flexWrap: 'wrap' }}>
               <div style={{ flex: 1, minWidth: 200 }}>
                 <input
@@ -197,10 +219,31 @@ export default function AdsClient() {
             </div>
             {imgUploading && <div style={{ fontSize: 12, color: '#7c3aed', marginTop: 4 }}>Uploading image…</div>}
           </div>
+          ) : (
+            <>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <label style={lbl}>Ad Network Code *</label>
+                <textarea
+                  style={{ ...inp, fontFamily: 'monospace', fontSize: 12, minHeight: 110, resize: 'vertical' }}
+                  required={form.adType === 'code'}
+                  value={form.ad_code}
+                  onChange={e => setForm(f => ({ ...f, ad_code: e.target.value }))}
+                  placeholder={'<!-- Example: Google AdSense ad unit -->\n<ins class="adsbygoogle" style="display:block" data-ad-client="ca-pub-XXXX" data-ad-slot="XXXX" data-ad-format="auto" data-full-width-responsive="true"></ins>\n<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>'}
+                />
+                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                  Paste the full embed code from your ad network (AdSense ad unit, Adsterra, PropellerAds, Media.net…). Scripts are executed automatically on the page.
+                </div>
+              </div>
+              <div>
+                <label style={lbl}>Ad Network <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional label)</span></label>
+                <input style={inp} value={form.ad_network} onChange={e => setForm(f => ({ ...f, ad_network: e.target.value }))} placeholder="e.g. Google AdSense, Adsterra" />
+              </div>
+            </>
+          )}
 
           <div style={{ gridColumn: '1 / -1' }}>
-            <label style={lbl}>Destination URL *</label>
-            <input style={inp} required type="url" value={form.destination_url} onChange={e => setForm(f => ({ ...f, destination_url: e.target.value }))} placeholder="https://example.com/landing-page" />
+            <label style={lbl}>Destination URL {form.adType === 'image' ? '*' : <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional — code ads link themselves)</span>}</label>
+            <input style={inp} required={form.adType === 'image'} type="url" value={form.destination_url} onChange={e => setForm(f => ({ ...f, destination_url: e.target.value }))} placeholder="https://example.com/landing-page" />
           </div>
 
           <div>
@@ -262,18 +305,31 @@ export default function AdsClient() {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           {ads.map(ad => (
             <div key={ad.id} style={{ background: '#fff', borderRadius: 14, border: '1px solid #e2e8f0', padding: 16, display: 'flex', gap: 16, alignItems: 'center', flexWrap: 'wrap' }}>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={ad.image_url} alt={ad.title} style={{ width: 120, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #f1f5f9', flexShrink: 0 }} />
+              {ad.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={ad.image_url} alt={ad.title} style={{ width: 120, height: 60, objectFit: 'cover', borderRadius: 8, border: '1px solid #f1f5f9', flexShrink: 0 }} />
+              ) : (
+                <div style={{ width: 120, height: 60, borderRadius: 8, border: '1px solid #e2e8f0', background: '#f5f3ff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 22, flexShrink: 0 }}>📟</div>
+              )}
               <div style={{ flex: 1, minWidth: 200 }}>
-                <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>{ad.title}</div>
+                <div style={{ fontWeight: 700, fontSize: 14, color: '#0f172a' }}>
+                  {ad.title}
+                  {ad.ad_code && (
+                    <span style={{ marginLeft: 8, padding: '2px 8px', borderRadius: 999, fontSize: 10, fontWeight: 700, background: '#f5f3ff', color: '#7c3aed', verticalAlign: 'middle' }}>
+                      {ad.ad_network || 'Code ad'}
+                    </span>
+                  )}
+                </div>
                 <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>
                   {placementLabel(ad.placement)} · Priority {ad.priority}
                   {ad.start_date && ` · from ${formatDateTime(ad.start_date)}`}
                   {ad.end_date && ` · until ${formatDateTime(ad.end_date)}`}
                 </div>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 420 }}>
-                  → {ad.destination_url}
-                </div>
+                {!ad.ad_code && (
+                  <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 420 }}>
+                    → {ad.destination_url}
+                  </div>
+                )}
                 <div style={{ fontSize: 12, marginTop: 4, display: 'flex', gap: 14 }}>
                   <span style={{ color: '#2563eb', fontWeight: 700 }}>👁 {ad.impressions || 0} impressions</span>
                   <span style={{ color: '#16a34a', fontWeight: 700 }}>🖱 {ad.clicks || 0} clicks</span>

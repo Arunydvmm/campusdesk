@@ -51,6 +51,8 @@ export async function POST(request: Request) {
     const body = await request.json()
     const title       = String(body.title || '').trim()
     const imageUrl    = String(body.image_url || body.imageUrl || '').trim()
+    const adCode      = String(body.ad_code || body.adCode || '').trim() || null
+    const adNetwork   = String(body.ad_network || body.adNetwork || '').trim() || null
     const destUrl     = String(body.destination_url || body.destinationUrl || '').trim()
     const placement   = String(body.placement || '') as AdPlacement
     const description = String(body.description || '').trim() || null
@@ -59,10 +61,16 @@ export async function POST(request: Request) {
     const endDate     = body.end_date || body.endDate || null
     const isActive    = body.is_active !== undefined ? !!body.is_active : body.isActive !== undefined ? !!body.isActive : true
 
-    if (!title)      return NextResponse.json({ error: 'Title is required' }, { status: 400 })
-    if (!imageUrl)   return NextResponse.json({ error: 'Image is required — upload an ad image first' }, { status: 400 })
-    if (!destUrl)    return NextResponse.json({ error: 'Destination URL is required' }, { status: 400 })
-    if (!/^https?:\/\//.test(destUrl)) return NextResponse.json({ error: 'Destination URL must start with http:// or https://' }, { status: 400 })
+    if (!title) return NextResponse.json({ error: 'Title is required' }, { status: 400 })
+    if (!imageUrl && !adCode) {
+      return NextResponse.json({ error: 'Provide an image upload or ad network code' }, { status: 400 })
+    }
+    if (!adCode) {
+      if (!destUrl) return NextResponse.json({ error: 'Destination URL is required for image ads' }, { status: 400 })
+      if (!/^https?:\/\//.test(destUrl)) return NextResponse.json({ error: 'Destination URL must start with http:// or https://' }, { status: 400 })
+    } else if (destUrl && !/^https?:\/\//.test(destUrl)) {
+      return NextResponse.json({ error: 'Destination URL must start with http:// or https://' }, { status: 400 })
+    }
     if (!AD_PLACEMENTS.includes(placement)) {
       return NextResponse.json({ error: `placement must be one of: ${AD_PLACEMENTS.join(', ')}` }, { status: 400 })
     }
@@ -76,8 +84,10 @@ export async function POST(request: Request) {
       .insert({
         title,
         description,
-        image_url:       imageUrl,
-        destination_url: destUrl,
+        image_url:       imageUrl || null,
+        ad_code:         adCode,
+        ad_network:      adNetwork,
+        destination_url: destUrl || '#',
         placement,
         priority,
         start_date:      startDate,

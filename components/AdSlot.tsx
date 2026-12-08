@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server'
-import { AdCard, type AdData } from './AdTracker'
+import { AdCard, AdCodeRenderer, type AdData } from './AdTracker'
 import type { AdPlacement } from '@/app/api/superadmin/ads/route'
 
 // Server component: fetches the top active ad for a placement and renders it.
@@ -20,7 +20,7 @@ export async function AdSlot({
     const now = new Date().toISOString()
     const { data } = await service
       .from('advertisements')
-      .select('id, title, image_url, destination_url, priority')
+      .select('id, title, image_url, ad_code, ad_network, destination_url, priority')
       .eq('placement', placement)
       .eq('is_active', true)
       .or(`start_date.is.null,start_date.lte.${now}`)
@@ -31,6 +31,16 @@ export async function AdSlot({
 
     const ad = (data || [])[0] as AdData | undefined
     if (!ad) return null
+
+    // Ad-network code ads (AdSense, Adsterra, …) render raw HTML/JS
+    if (ad.ad_code) {
+      return (
+        <div className={className} style={style}>
+          <AdCodeRenderer ad={ad} />
+        </div>
+      )
+    }
+    if (!ad.image_url) return null
 
     return (
       <div className={className} style={style}>
