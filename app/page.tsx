@@ -118,7 +118,7 @@ function formatCourseCode(code: string | null | undefined): string {
   if (c.includes('cse')) return 'B.Tech CSE'
   if (c.includes('btech') && c.includes('it')) return 'B.Tech IT'
   if (c.includes('btech')) return 'B.Tech'
-  if (c.includes('bpharm') || c.includes('pharm')) return 'B.Pharm'
+  if (c.includes('pharm')) return c.includes('new') ? 'B.Pharm (New)' : 'B.Pharm'
   if (c.includes('bca')) return 'BCA'
   if (c.includes('mca')) return 'MCA'
   if (c.includes('bba')) return 'BBA'
