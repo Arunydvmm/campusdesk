@@ -20,6 +20,7 @@ interface Resource {
   id: string
   title: string
   subject_name: string
+  subject_code?: string
   year?: string | null
   download_count?: number | null
   resource_type: string
@@ -28,17 +29,18 @@ interface Resource {
 interface Props {
   course: Course
   semester: Semester
-  subjects: Array<{ id: string; name: string }>
+  subjects: Array<{ id: string; name: string; code?: string }>
   resourcesByType: Record<string, Resource[]>
   slug: string
+  initialSubject?: string
 }
 
-export default function SemesterContent({ course, semester, subjects, resourcesByType, slug }: Props) {
+export default function SemesterContent({ course, semester, subjects, resourcesByType, slug, initialSubject }: Props) {
   const router = useRouter()
   const typeKeys = Object.keys(resourcesByType)
   const defaultTab = typeKeys.includes('Notes') ? 'Notes' : (typeKeys[0] || '')
   const [activeTab, setActiveTab] = useState(defaultTab)
-  const [subjectFilter, setSubjectFilter] = useState('all')
+  const [subjectFilter, setSubjectFilter] = useState(initialSubject || 'all')
   const [isMobile, setIsMobile] = useState(false)
 
   useEffect(() => {
@@ -144,7 +146,7 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                 >
                   <option value="all">All Subjects</option>
                   {subjects.map(s => (
-                    <option key={s.id} value={s.name}>{s.name}</option>
+                    <option key={s.id} value={s.name}>{s.name}{s.code ? ` (${s.code})` : ''}</option>
                   ))}
                 </select>
                 {subjectFilter !== 'all' && (
@@ -183,7 +185,9 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                     </div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
                       {r.subject_name && (
-                        <span style={{ padding: '3px 8px', borderRadius: 999, background: '#fdf4ff', color: '#7c3aed', fontSize: 11, fontWeight: 600 }}>{r.subject_name}</span>
+                        <span style={{ padding: '3px 8px', borderRadius: 999, background: '#fdf4ff', color: '#7c3aed', fontSize: 11, fontWeight: 600 }}>
+                          {r.subject_name}{r.subject_code ? ` · ${r.subject_code}` : ''}
+                        </span>
                       )}
                       {r.year && (
                         <span style={{ padding: '3px 8px', borderRadius: 999, background: '#eff6ff', color: '#3b82f6', fontSize: 11, fontWeight: 600 }}>{r.year}</span>

@@ -4,6 +4,7 @@ import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
 import LazySection from '@/components/LazySection'
 import ContentRequestForm from '@/components/ContentRequestForm'
+import QuickFilter from '@/components/QuickFilter'
 import { AdSlot } from '@/components/AdSlot'
 import JsonLd from '@/components/JsonLd'
 import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
@@ -19,8 +20,8 @@ async function getData() {
     const [rt, cr, rr, cmsRes] = await Promise.allSettled([
       supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
       supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).limit(4),
-      supabase.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
-      supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['privacy', 'faq', 'hero_image']),
+      supabase.from('resources').select('id,title,resource_types(name),subjects(name,code)').eq('is_published', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
+      supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['faq', 'hero_image']),
     ])
     const courses = cr.status === 'fulfilled' ? (cr.value.data || []) : []
     // Fetch resource and subject counts per course
@@ -101,9 +102,13 @@ function parseFaqItems(content: string): { q: string; a: string }[] {
     .filter((item: any): item is { q: string; a: string } => !!item && !!item.q)
 }
 
-// Privacy content is plain text: paragraphs separated by blank lines.
-function parsePrivacyParagraphs(content: string): string[] {
-  return content.split(/\n\s*\n+/).map((p: string) => p.trim()).filter(Boolean)
+// Fallback durations by course code when duration_years is missing in DB.
+function durationFallback(code: string | null | undefined): number | null {
+  const c = (code || '').toLowerCase()
+  if (c.includes('mca') || c.includes('m.tech') || c.includes('mba')) return 2
+  if (c.includes('b.tech') || c.includes('b.e') || c.includes('b.pharm') || c.includes('bsc') || c.includes('bcom') || c.includes('bba')) return 4
+  if (c.includes('bca') || c.includes('bba')) return 3
+  return null
 }
 
 export default async function HomePage() {
@@ -180,27 +185,19 @@ export default async function HomePage() {
     { e:'⚡', t:'Instant Download',  d:'Find and download PDFs in one click. No sign-up needed to browse.',              g: G[3] },
     { e:'📚', t:'All Subjects',      d:'BCA, B.Tech CSE, B.Tech IT, MCA — every semester and subject fully covered.',     g: G[2] },
     { e:'🎯', t:'10 Years PYQs',     d:'Practice with a decade of previous year questions with detailed solutions.',       g: G[4] },
-    { e:'👥', t:'Growing Community', d:'Join 5000+ students. Ask questions, share notes and grow together.',               g: G[1] },
+    { e:'👥', t:'Growing Community', d:'Join thousands of AKTU students. Ask questions, share notes and grow together.',        g: G[1] },
     { e:'🎁', t:'100% Free',         d:'No subscriptions, no paywalls. Everything is completely free for AKTU students.',  g: G[5] },
   ]
 
-  const stats: [string, string, string][] = [
-    ['👩‍🎓', '5,000+', 'Active Students'],
-    ['📚', '1,200+', 'Resources'],
-    ['⬇️', '50,000+', 'Downloads'],
-    ['🏆', '98%', 'Success Rate'],
-  ]
-
+  // Factual highlights only — no inflated/unverifiable numbers.
   const marqueeItems: any[] = [
-    ...stats.map(([e, n, l]) => ({ type: 'stat', e, n, l })),
-    ...['100% Free', 'Verified Content', '5000+ Students', 'All AKTU Courses'].map(t => ({ type: 'trust', t })),
-  ]
+    '100% Free', 'No Sign-Up to Browse', 'Updated AKTU Syllabus',
+    'Unit-Wise PDFs', '1-Click Download', 'All AKTU Courses',
+  ].map(t => ({ type: 'trust', t }))
 
   // CMS-managed sections (editable by Super Admin at /superadmin/cms)
   const faqSection    = cms.find((c: any) => c.section_key === 'faq')
-  const privacySection = cms.find((c: any) => c.section_key === 'privacy')
   const faqItems      = faqSection ? parseFaqItems(faqSection.content || '') : []
-  const privacyParas  = privacySection ? parsePrivacyParagraphs(privacySection.content || '') : []
   const heroImageRow  = cms.find((c: any) => c.section_key === 'hero_image')
   const rawHeroImage  = String(heroImageRow?.content ?? '').replace(/^"|"$/g, '')
   const heroImageUrl  = /^(https?:)?\/\//.test(rawHeroImage) || rawHeroImage.startsWith('/')
@@ -266,6 +263,9 @@ export default async function HomePage() {
         </div>
       </section>
 
+      {/* QUICK FILTER — course → semester → subject jump */}
+      <QuickFilter />
+
       {/* AD — homepage_top placement */}
       <AdSlot placement="homepage_top" style={{ maxWidth: 900, margin: '24px auto', padding: '0 24px' }} />
 
@@ -273,17 +273,9 @@ export default async function HomePage() {
       <section className="cd-stats">
         <div className="cd-marquee">
           <div className="cd-marquee-track">
-            {[...marqueeItems, ...marqueeItems].map((item: any, i: number) =>
-              item.type === 'stat' ? (
-                <div className="cd-marquee-item" key={i}>
-                  <span className="cd-stat-icon">{item.e}</span>
-                  <span className="cd-stat-num">{item.n}</span>
-                  <span className="cd-stat-label">{item.l}</span>
-                </div>
-              ) : (
-                <span className="cd-marquee-chip" key={i}>✅ {item.t}</span>
-              )
-            )}
+            {[...marqueeItems, ...marqueeItems].map((item: any, i: number) => (
+              <span className="cd-marquee-chip" key={i}>✅ {item.t}</span>
+            ))}
           </div>
         </div>
       </section>
@@ -333,9 +325,9 @@ export default async function HomePage() {
                     <div className="cd-ccard-name">{c.name}</div>
                     <div className="cd-ccard-uni">{c.universities ? (c.universities as any).name : 'Dr. A.P.J. Abdul Kalam Technical University'}</div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
-                      <span className="cd-ccard-pill">{c.duration_years} Years</span>
-                      {c.resource_count > 0 && <span className="cd-ccard-pill" style={{ background: '#ecfdf5', color: '#059669' }}>{c.resource_count} Resources</span>}
-                      {c.subject_count > 0 && <span className="cd-ccard-pill" style={{ background: '#fdf4ff', color: '#7c3aed' }}>{c.subject_count} Subjects</span>}
+                      <span className="cd-ccard-pill">{c.duration_years || durationFallback(c.code) || '—'} Years</span>
+                      <span className="cd-ccard-pill" style={{ background: '#ecfdf5', color: '#059669' }}>{c.resource_count ?? 0} Resources</span>
+                      <span className="cd-ccard-pill" style={{ background: '#fdf4ff', color: '#7c3aed' }}>{c.subject_count ?? 0} Subjects</span>
                     </div>
                     <div style={{ fontSize: 12, color: '#4f46e5', fontWeight: 700, marginTop: 6 }}>Explore →</div>
                   </div>
@@ -396,7 +388,10 @@ export default async function HomePage() {
                     </div>
                   </div>
                   <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#94a3b8' }}>
-                    <span>{(r.subjects as any)?.name || 'General'}</span>
+                    <span>
+                      {(r.subjects as any)?.name || 'General'}
+                      {(r.subjects as any)?.code ? ` (${(r.subjects as any).code})` : ''}
+                    </span>
                     <span style={{ color: '#4f46e5', fontWeight: 600 }}>Download ⬇</span>
                   </div>
                 </Link>
@@ -441,29 +436,6 @@ export default async function HomePage() {
         </section>
       )}
 
-      {/* Privacy — managed via CMS (Super Admin → CMS → Home → privacy) */}
-      {privacyParas.length > 0 && (
-        <section style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px' }}>
-          <LazySection animation="fadeInUp">
-            <div style={{ background: '#fff', borderRadius: 20, padding: '36px 40px', border: '1.5px solid #f1f5f9', boxShadow: '0 2px 12px rgba(0,0,0,0.05)' }}>
-              <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', marginBottom: 20, textAlign: 'center' }}>
-                🔒 {privacySection?.title || 'Privacy Policy'}
-              </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                {privacyParas.map((p, i) => (
-                  <p key={i} style={{ color: '#475569', fontSize: 14, lineHeight: 1.75, margin: 0 }}>{p}</p>
-                ))}
-              </div>
-              <div style={{ textAlign: 'center', marginTop: 24 }}>
-                <Link href="/privacy" style={{ color: '#3b82f6', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>
-                  Read full Privacy Policy →
-                </Link>
-              </div>
-            </div>
-          </LazySection>
-        </section>
-      )}
-
       {/* AD — homepage_bottom placement */}
       <AdSlot placement="homepage_bottom" style={{ maxWidth: 900, margin: '0 auto 48px', padding: '0 24px' }} />
 
@@ -479,6 +451,9 @@ export default async function HomePage() {
               </p>
             </div>
             <ContentRequestForm />
+            <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '18px 0 0' }}>
+              🔒 Secured with Supabase. We never share your personal details.
+            </p>
           </div>
         </LazySection>
       </section>

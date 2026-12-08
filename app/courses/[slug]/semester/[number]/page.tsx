@@ -19,8 +19,9 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   }
 }
 
-export default async function SemesterPage({ params }: { params: Promise<{ slug: string; number: string }> }) {
+export default async function SemesterPage({ params, searchParams }: { params: Promise<{ slug: string; number: string }>; searchParams: Promise<{ subject?: string }> }) {
   const { slug, number } = await params
+  const { subject: subjectParam } = await searchParams
   const semNumber = parseInt(number, 10)
 
   let course: any = null
@@ -67,7 +68,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
         // Get resources with resource_type name and subject name
         const { data: resData } = await supabase
           .from('resources')
-          .select('id,title,year,download_count,subject_id,resource_type_id,resource_types(name),subjects(name)')
+          .select('id,title,year,download_count,subject_id,resource_type_id,resource_types(name),subjects(name,code)')
           .eq('semester_id', semester.id)
           .eq('is_published', true)
           .eq('status', 'approved')
@@ -83,6 +84,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
               year: r.year,
               download_count: r.download_count,
               subject_name: (r.subjects as any)?.name || '',
+              subject_code: (r.subjects as any)?.code || '',
               resource_type: typeName,
             })
           }
@@ -95,7 +97,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
           if (sylType?.id) {
             const { data: courseSyl } = await supabase
               .from('resources')
-              .select('id,title,year,download_count,subjects(name)')
+              .select('id,title,year,download_count,subjects(name,code)')
               .eq('course_id', course.id)
               .is('semester_id', null)
               .eq('resource_type_id', sylType.id)
@@ -111,6 +113,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
                 year: r.year,
                 download_count: r.download_count,
                 subject_name: (r.subjects as any)?.name || 'Course Syllabus',
+                subject_code: (r.subjects as any)?.code || '',
                 resource_type: 'Syllabus',
               })
             }
@@ -189,6 +192,7 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
         subjects={subjects}
         resourcesByType={resourcesByType}
         slug={slug}
+        initialSubject={subjectParam ? (subjects.find((s: any) => s.id === subjectParam)?.name || subjectParam) : undefined}
       />
     </>
   )
