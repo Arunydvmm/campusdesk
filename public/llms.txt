@@ -16,15 +16,15 @@ CampusDesk is a free academic resource platform for students of Dr. A.P.J. Abdul
 - MCA (Master of Computer Applications) — 2 years, 4 semesters
 
 ## Important pages
-- Homepage: https://campusdesk-uak2.vercel.app/
-- All courses: https://campusdesk-uak2.vercel.app/courses
-- Notes: https://campusdesk-uak2.vercel.app/notes
-- Previous Year Questions: https://campusdesk-uak2.vercel.app/pyqs
-- Syllabus: https://campusdesk-uak2.vercel.app/syllabus
-- BCA: https://campusdesk-uak2.vercel.app/courses/bca
-- B.Tech CSE: https://campusdesk-uak2.vercel.app/courses/btech-cse
-- B.Tech IT: https://campusdesk-uak2.vercel.app/courses/btech-it
-- MCA: https://campusdesk-uak2.vercel.app/courses/mca
+- Homepage: https://campusdeskaktu.online/
+- All courses: https://campusdeskaktu.online/courses
+- Notes: https://campusdeskaktu.online/notes
+- Previous Year Questions: https://campusdeskaktu.online/pyqs
+- Syllabus: https://campusdeskaktu.online/syllabus
+- BCA: https://campusdeskaktu.online/courses/bca
+- B.Tech CSE: https://campusdeskaktu.online/courses/btech-cse
+- B.Tech IT: https://campusdeskaktu.online/courses/btech-it
+- MCA: https://campusdeskaktu.online/courses/mca
 
 ## Content policy
 - All resources are verified and approved before publishing

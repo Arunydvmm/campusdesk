@@ -56,17 +56,17 @@ export default function QuickFilter() {
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 14, color: '#4f46e5', whiteSpace: 'nowrap' }}>
           ⚡ Quick Jump
         </div>
-        <select value={courseId} onChange={e => { setCourseId(e.target.value); setSemId(''); setSubjectId('') }} style={selStyle}>
+        <select aria-label="Select course" value={courseId} onChange={e => { setCourseId(e.target.value); setSemId(''); setSubjectId('') }} style={selStyle}>
           <option value="">Select Course</option>
           {courses.map(c => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
         </select>
         <span style={{ color: '#cbd5e1', fontWeight: 700 }}>→</span>
-        <select value={semId} onChange={e => { setSemId(e.target.value); setSubjectId('') }} style={selStyle} disabled={!course}>
+        <select aria-label="Select semester" value={semId} onChange={e => { setSemId(e.target.value); setSubjectId('') }} style={selStyle} disabled={!course}>
           <option value="">Select Semester</option>
           {semesters.map(s => <option key={s.id} value={s.id}>Semester {s.semester_number}{s.name ? ` — ${s.name}` : ''}</option>)}
         </select>
         <span style={{ color: '#cbd5e1', fontWeight: 700 }}>→</span>
-        <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={selStyle} disabled={!semester}>
+        <select aria-label="Select subject" value={subjectId} onChange={e => setSubjectId(e.target.value)} style={selStyle} disabled={!semester}>
           <option value="">Select Subject</option>
           {subjects.map(s => <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ''}</option>)}
         </select>

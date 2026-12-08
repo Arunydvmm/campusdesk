@@ -251,9 +251,9 @@ export default async function HomePage() {
           <p className="cd-sub">
             Access thousands of notes, PYQs, solved papers and syllabus — all free for every AKTU student.
           </p>
-          <form className="cd-search-wrap" action="/search" method="get">
-            <span style={{ padding: '0 8px', fontSize: 18 }}>🔍</span>
-            <input className="cd-search-input" type="text" name="q" placeholder="Search notes, PYQs, subjects…" />
+          <form className="cd-search-wrap" action="/search" method="get" toolname="search_study_materials" tooldescription="Search CampusDesk for AKTU study materials — notes, PYQs, syllabus, solved papers — by keyword">
+            <span style={{ padding: '0 8px', fontSize: 18 }} aria-hidden="true">🔍</span>
+            <input className="cd-search-input" type="text" name="q" aria-label="Search study materials" placeholder="Search notes, PYQs, subjects…" />
             <button className="cd-search-btn" type="submit">Search</button>
           </form>
           <div className="cd-ctas">

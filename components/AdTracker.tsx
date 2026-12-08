@@ -43,6 +43,8 @@ export function AdCard({ ad, maxWidth = 720 }: { ad: AdData; maxWidth?: number }
       <img
         src={ad.image_url!}
         alt={ad.title}
+        width={1200}
+        height={300}
         loading="lazy"
         style={{ width: '100%', height: 'auto', display: 'block' }}
       />
