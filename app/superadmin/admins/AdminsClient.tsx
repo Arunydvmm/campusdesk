@@ -1,10 +1,11 @@
 'use client'
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { formatDate, formatShortDateTime } from '@/lib/datetime'
 
 interface Admin { id: string; email: string; full_name: string; is_active: boolean; created_at: string; last_login?: string | null; login_count?: number; failed_logins?: number; last_activity?: string | null }
 
-const fmtDateTime = (d?: string | null) => d ? new Date(d).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—'
+const fmtDateTime = (d?: string | null) => formatShortDateTime(d)
 
 const inp: React.CSSProperties = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff' }
 const lbl: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
@@ -139,7 +140,7 @@ export default function AdminsClient({ admins: initialAdmins }: { admins: Admin[
                   <span style={{ padding: '4px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: admin.is_active ? '#dcfce7' : '#fee2e2', color: admin.is_active ? '#16a34a' : '#dc2626' }}>
                     {admin.is_active ? '● Active' : '○ Inactive'}
                   </span>
-                  <span style={{ fontSize: 12, color: '#94a3b8' }}>Joined {new Date(admin.created_at).toLocaleDateString()}</span>
+                  <span style={{ fontSize: 12, color: '#94a3b8' }}>Joined {formatDate(admin.created_at)}</span>
                 </div>
                 <div style={{ fontSize: 12, color: '#64748b', marginBottom: 12, display: 'flex', flexDirection: 'column', gap: 3 }}>
                   <span>🕐 Last login: <b style={{ color: '#334155' }}>{fmtDateTime(admin.last_login)}</b>{admin.failed_logins ? ` · ⚠️ ${admin.failed_logins} failed` : ''}</span>

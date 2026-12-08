@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { storageBackend } from '@/lib/utils'
+import { formatDate } from '@/lib/datetime'
 
 interface Resource {
   id: string; title: string; description?: string | null; year?: number | null
@@ -253,7 +254,7 @@ export default function SuperAdminResourcesClient({ resources: initial, counts, 
                     {r.semester?.semester_number != null && <span>Sem {r.semester.semester_number} · </span>}
                     {r.subject?.name && <span>{r.subject.name} · </span>}
                     <span>By {r.profiles?.full_name || r.profiles?.email || 'Unknown'}</span>
-                    <span> · {new Date(r.created_at).toLocaleDateString('en-IN')}</span>
+                    <span> · {formatDate(r.created_at)}</span>
                   </div>
                 </div>
 

@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
+import { formatDate } from '@/lib/datetime'
 
 const STATUSES = ['all', 'pending', 'in_progress', 'resolved', 'closed'] as const
 const STATUS_STYLE: Record<string, { bg: string; fg: string; label: string }> = {
@@ -122,7 +123,7 @@ export default async function SuperAdminQueriesPage({ searchParams }: { searchPa
                     {st.label}
                   </span>
                   <span style={{ fontSize: 12, color: '#94a3b8', whiteSpace: 'nowrap' as any }}>
-                    {new Date(q.created_at).toLocaleDateString()}
+                    {formatDate(q.created_at)}
                   </span>
                 </div>
               </Link>

@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { storageBackend } from '@/lib/utils'
+import { formatDate } from '@/lib/datetime'
 
 interface Resource {
   id: string; title: string; status: string; created_at: string
@@ -108,7 +109,7 @@ export default function ResourceList({ resources: initialResources, statusFilter
 
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
                 {r.subjects?.name && <span>{r.subjects.name} · </span>}
-                {new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}
+                {formatDate(r.created_at, { day: 'numeric', month: 'short', year: 'numeric' })}
               </div>
 
               {/* Rejection reason */}

@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { formatDateTime } from '@/lib/datetime'
 
 export default async function ActivityPage({
   searchParams,
@@ -136,7 +137,7 @@ export default async function ActivityPage({
                 {log.resource_id && <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 2 }}>ID: {log.resource_id.slice(0, 8)}…</div>}
               </div>
               <div style={{ fontSize: 13, color: '#475569' }}>{log.admin_name || 'System'}</div>
-              <div style={{ fontSize: 13, color: '#64748b' }}>{new Date(log.created_at).toLocaleString()}</div>
+              <div style={{ fontSize: 13, color: '#64748b' }}>{formatDateTime(log.created_at)}</div>
               <div>
                 <span style={{
                   padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700,

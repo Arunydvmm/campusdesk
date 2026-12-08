@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useRef } from 'react'
+import { formatDateTime } from '@/lib/datetime'
 
 interface PreviewRow {
   rowNumber: number
@@ -409,7 +410,7 @@ export default function AcademicStructureTabs() {
                   {history.map(item => (
                     <tr key={item.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
                       <td style={{ padding: '10px 12px', color: '#334155', fontWeight: 600, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.filename}</td>
-                      <td style={{ padding: '10px 12px', color: '#475569', whiteSpace: 'nowrap' }}>{new Date(item.created_at).toLocaleString()}</td>
+                      <td style={{ padding: '10px 12px', color: '#475569', whiteSpace: 'nowrap' }}>{formatDateTime(item.created_at)}</td>
                       <td style={{ padding: '10px 12px', color: '#475569' }}>{item.mode === 'create_only' ? 'Create Only' : 'Update Existing'}</td>
                       <td style={{ padding: '10px 12px' }}>
                         <span style={{ padding: '2px 10px', borderRadius: 9999, fontSize: 11, fontWeight: 700, background: item.status === 'completed' ? '#dcfce7' : item.status === 'failed' ? '#fee2e2' : '#fef3c7', color: statusColor(item.status) }}>

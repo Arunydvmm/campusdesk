@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
+import { formatDate } from '@/lib/datetime'
 
 export default async function ApprovalsPage() {
   const profile = await getUserProfile() as any
@@ -132,7 +133,7 @@ export default async function ApprovalsPage() {
                 {a.submitter?.full_name || a.submitter?.email || 'Unknown'}
               </div>
               <div style={{ fontSize: 12, color: '#94a3b8' }}>
-                {new Date(a.created_at).toLocaleDateString('en-IN')}
+                {formatDate(a.created_at)}
               </div>
               <div>
                 <Link href={'/superadmin/approvals/' + a.reviewId} style={{ padding: '8px 16px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>

@@ -5,6 +5,7 @@ import { getUserProfile } from '@/lib/auth/session'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import QueryActions from './QueryActions'
+import { formatDateTime } from '@/lib/datetime'
 
 export default async function SuperAdminQueryDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const profile = await getUserProfile() as any
@@ -55,7 +56,7 @@ export default async function SuperAdminQueryDetailPage({ params }: { params: Pr
           </div>
           <h1 style={{ fontSize: 24, fontWeight: 800, color: '#0f172a', margin: '0 0 8px' }}>{query.title}</h1>
           <p style={{ fontSize: 13, color: '#64748b', marginBottom: 20 }}>
-            👤 {query.user?.full_name || query.user?.email || 'Unknown'} · {new Date(query.created_at).toLocaleString()}
+            👤 {query.user?.full_name || query.user?.email || 'Unknown'} · {formatDateTime(query.created_at)}
             {query.resource?.title ? ` · 📄 ${query.resource.title}` : ''}
           </p>
           <div style={{ background: '#f8fafc', borderRadius: 12, padding: '16px 20px', fontSize: 15, color: '#334155', lineHeight: 1.7, whiteSpace: 'pre-wrap' }}>
@@ -77,7 +78,7 @@ export default async function SuperAdminQueryDetailPage({ params }: { params: Pr
                 <span style={{ fontSize: 13, fontWeight: 700, color: '#7c3aed' }}>
                   {r.responder?.full_name || r.responder?.email || 'Admin'}
                 </span>
-                <span style={{ fontSize: 12, color: '#94a3b8' }}>{new Date(r.created_at).toLocaleString()}</span>
+                <span style={{ fontSize: 12, color: '#94a3b8' }}>{formatDateTime(r.created_at)}</span>
               </div>
               <p style={{ fontSize: 14, color: '#334155', lineHeight: 1.7, margin: 0, whiteSpace: 'pre-wrap' }}>{r.response}</p>
             </div>

@@ -5,6 +5,7 @@ import { Bell } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card } from '@/components/ui/card';
+import { formatDateTime } from '@/lib/datetime';
 
 interface Notification {
   id: string;
@@ -166,7 +167,7 @@ export function NotificationsBell() {
                           {notification.message}
                         </p>
                         <p className="text-xs text-muted-foreground mt-1">
-                          {new Date(notification.created_at).toLocaleDateString('en-US', {
+                          {formatDateTime(notification.created_at, {
                             month: 'short',
                             day: 'numeric',
                             hour: '2-digit',

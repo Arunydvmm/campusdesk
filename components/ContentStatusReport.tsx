@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { createServiceClient } from '@/lib/supabase/server'
 import Link from 'next/link'
 import { storageBackend } from '@/lib/utils'
+import { formatDate } from '@/lib/datetime'
 
 type Props = {
   scope: 'all' | 'mine'
@@ -196,7 +197,7 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
                 <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{r.name}</div>
                 <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as any }}>{r.details}</div>
               </div>
-              <div style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' as any }}>{new Date(r.created_at).toLocaleDateString()}</div>
+              <div style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' as any }}>{formatDate(r.created_at)}</div>
             </div>
           ))}
           {requests.length > 10 && <div style={{ padding: '10px 20px', fontSize: 12, color: '#db2777', fontWeight: 700 }}>+{requests.length - 10} more — view all in Requests</div>}
@@ -412,7 +413,7 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
                     <td style={td}>
                       <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: bm.bg, color: bm.fg }}>{bm.label}</span>
                     </td>
-                    <td style={{ ...td, whiteSpace: 'nowrap' as any }}>{new Date(r.created_at).toLocaleDateString()}</td>
+                    <td style={{ ...td, whiteSpace: 'nowrap' as any }}>{formatDate(r.created_at)}</td>
                     <td style={td}>
                       <span style={{ fontSize: 11, fontWeight: 800, padding: '3px 8px', borderRadius: 6, background: sm.bg, color: sm.fg, whiteSpace: 'nowrap' as any }}>{sm.label}</span>
                       <div style={{ marginTop: 4 }}>

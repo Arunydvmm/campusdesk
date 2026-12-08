@@ -1,6 +1,7 @@
 'use client'
 import { useState } from 'react'
 import Link from 'next/link'
+import { formatDate } from '@/lib/datetime'
 
 interface Resource {
   id: string
@@ -59,7 +60,7 @@ export default function SubmissionsClient({ pending: initialPending, approved: i
           )}
         </div>
         <div style={{ fontSize: 13, color: '#64748b' }}>{r.subjects?.name || '—'}</div>
-        <div style={{ fontSize: 12, color: '#94a3b8' }}>{new Date(r.created_at).toLocaleDateString('en-IN')}</div>
+        <div style={{ fontSize: 12, color: '#94a3b8' }}>{formatDate(r.created_at)}</div>
         <div>
           {group === 'pending' && <span style={{ fontSize: 12, color: '#64748b' }}>⏳ Waiting…</span>}
           {group === 'approved' && <span style={{ fontSize: 13, color: '#16a34a', fontWeight: 600 }}>Live ✅</span>}

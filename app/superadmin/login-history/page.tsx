@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
+import { formatDateTime } from '@/lib/datetime'
 
 export default async function LoginHistoryPage() {
   const profile = await getUserProfile() as any
@@ -50,7 +51,7 @@ export default async function LoginHistoryPage() {
                   {h.role || '—'}
                 </span>
               </div>
-              <div style={{ fontSize: 13, color: '#64748b' }}>{new Date(h.logged_in_at).toLocaleString()}</div>
+              <div style={{ fontSize: 13, color: '#64748b' }}>{formatDateTime(h.logged_in_at)}</div>
               <div>
                 <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: h.success ? '#dcfce7' : '#fee2e2', color: h.success ? '#16a34a' : '#dc2626' }}>
                   {h.success ? '✓ Success' : '✗ Failed'}

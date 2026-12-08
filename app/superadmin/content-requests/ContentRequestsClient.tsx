@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
+import { formatDateTime } from '@/lib/datetime'
 
 interface Req {
   id: string
@@ -118,7 +119,7 @@ export default function ContentRequestsClient({ initialRequests, loadError }: { 
                 <div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>
                   <a href={`mailto:${r.email}`} style={{ color: '#2563eb', textDecoration: 'none' }}>{r.email}</a>
                   {r.mobile && <span> · {r.mobile}</span>}
-                  <span> · {new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
+                  <span> · {formatDateTime(r.created_at, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
                 </div>
                 <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#f8fafc', borderRadius: 10, padding: '12px 14px' }}>{r.details}</div>
 

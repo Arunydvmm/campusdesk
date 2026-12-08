@@ -2,6 +2,7 @@
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { formatDate } from '@/lib/datetime'
 
 const PAGE_TYPES = ['home', 'about', 'faq', 'announcement', 'privacy', 'terms', 'contact']
 const SECTION_KEYS = {
@@ -239,7 +240,7 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
                     <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: p.is_published ? '#dcfce7' : '#fef9c3', color: p.is_published ? '#16a34a' : '#ca8a04' }}>
                       {p.is_published ? '● Published' : '○ Draft'}
                     </span>
-                    <span style={{ fontSize: 11, color: '#94a3b8' }}>{new Date(p.updated_at).toLocaleDateString('en-IN')}</span>
+                    <span style={{ fontSize: 11, color: '#94a3b8' }}>{formatDate(p.updated_at)}</span>
                     <Link href={'/superadmin/cms/' + p.id} style={{ padding: '6px 14px', background: '#eff6ff', color: '#3b82f6', borderRadius: 8, fontSize: 12, fontWeight: 700, textDecoration: 'none' }}>
                       Edit
                     </Link>
