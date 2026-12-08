@@ -44,7 +44,7 @@ export default function ContentRequestForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} toolname="request_study_resource" tooldescription="Request a study resource that is not yet on CampusDesk — provides name, email and details of the content needed" style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    <form onSubmit={handleSubmit} {...({ toolname: 'request_study_resource', tooldescription: 'Request a study resource that is not yet on CampusDesk — provides name, email and details of the content needed' } as any)} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
       {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14 }}>
         <div>

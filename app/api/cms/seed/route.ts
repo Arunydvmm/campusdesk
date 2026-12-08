@@ -56,7 +56,7 @@ const DEFAULT_CONTENT = [
       'Is CampusDesk free?\nYes, completely free for all AKTU students. No subscriptions or paywalls.',
       'How do I download resources?\nOpen any resource page and click the Download button. No sign-up needed to browse.',
       'Which courses are covered?\nBCA, B.Tech CSE, B.Tech IT, MCA and other AKTU programmes — every semester.',
-      'How do I request a resource?\nUse the quick request form at the bottom of this page (no sign-up needed), or sign in to your student dashboard to track your request status.',
+      'How do I request a resource?\nYou can submit a request directly using the "Can\'t Find What You Need?" form at the bottom of this page—no sign-up required—or from your student dashboard if you\'re signed in.',
     ].join('\n\n'),
     is_published: true,
   },

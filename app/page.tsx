@@ -19,7 +19,7 @@ async function getData() {
     const supabase = createServiceClient()
     const [rt, cr, rr, cmsRes] = await Promise.allSettled([
       supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
-      supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).limit(4),
+      supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).order('name').limit(8),
       supabase.from('resources').select('id,title,resource_types(name),subjects(name,code)').eq('is_published', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
       supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['faq', 'hero_image']),
     ])
@@ -103,16 +103,48 @@ function parseFaqItems(content: string): { q: string; a: string }[] {
 }
 
 // Fallback durations by course code when duration_years is missing in DB.
+// Normalizes codes like "BTECH-CSE"/"BTECHIT"/"b.pharm" before matching.
 function durationFallback(code: string | null | undefined): number | null {
-  const c = (code || '').toLowerCase()
-  if (c.includes('mca') || c.includes('m.tech') || c.includes('mba')) return 2
-  if (c.includes('b.tech') || c.includes('b.e') || c.includes('b.pharm') || c.includes('bsc') || c.includes('bcom') || c.includes('bba')) return 4
-  if (c.includes('bca') || c.includes('bba')) return 3
+  const c = (code || '').toLowerCase().replace(/[^a-z]/g, '')
+  if (/mca|mtech|mba/.test(c)) return 2
+  if (/bba|bca/.test(c)) return 3
+  if (/btech|be|bpharm|bsc|bcom/.test(c)) return 4
   return null
 }
 
+// Display-friendly course code: "BTECHIT"→"B.Tech IT", "BTECH-CSE"→"B.Tech CSE", etc.
+function formatCourseCode(code: string | null | undefined): string {
+  const c = (code || '').toLowerCase()
+  if (c.includes('cse')) return 'B.Tech CSE'
+  if (c.includes('btech') && c.includes('it')) return 'B.Tech IT'
+  if (c.includes('btech')) return 'B.Tech'
+  if (c.includes('bpharm') || c.includes('pharm')) return 'B.Pharm'
+  if (c.includes('bca')) return 'BCA'
+  if (c.includes('mca')) return 'MCA'
+  if (c.includes('bba')) return 'BBA'
+  if (c.includes('bcom')) return 'B.Com'
+  if (c.includes('bsc')) return 'B.Sc'
+  return code || ''
+}
+
+function dedupeById(rows: any[]): any[] {
+  const seenIds = new Set<string>()
+  const seenTitles = new Set<string>()
+  return rows.filter((r: any) => {
+    if (!r?.id || seenIds.has(r.id)) return false
+    // Collapse accidental duplicate uploads: same title AND same subject
+    const subj = (r.subjects as any)?.name || (r.subject as any)?.name || ''
+    const t = `${String(r.title || '').trim().toLowerCase()}|${String(subj).trim().toLowerCase()}`
+    if (t !== '|' && seenTitles.has(t)) return false
+    seenIds.add(r.id)
+    if (t !== '|') seenTitles.add(t)
+    return true
+  })
+}
+
 export default async function HomePage() {
-  const { resourceTypes, courses, recent, cms } = await getData()
+  const { resourceTypes, courses, recent: rawRecent, cms } = await getData()
+  const recent = dedupeById(rawRecent).slice(0, 6)
 
   const G = [
     'linear-gradient(135deg,#667eea,#764ba2)',
@@ -183,8 +215,8 @@ export default async function HomePage() {
   const features = [
     { e:'✅', t:'Verified Content',  d:'Every resource reviewed by educators before publishing. No spam, only quality.',  g: G[0] },
     { e:'⚡', t:'Instant Download',  d:'Find and download PDFs in one click. No sign-up needed to browse.',              g: G[3] },
-    { e:'📚', t:'All Subjects',      d:'BCA, B.Tech CSE, B.Tech IT, MCA — every semester and subject fully covered.',     g: G[2] },
-    { e:'🎯', t:'10 Years PYQs',     d:'Practice with a decade of previous year questions with detailed solutions.',       g: G[4] },
+    { e:'📚', t:'All Subjects',      d:'BCA, B.Tech, MCA, B.Pharm and more — coverage growing every semester.',                  g: G[2] },
+    { e:'🎯', t:'PYQs & Solved Papers', d:'Practice previous year questions and study fully solved answer scripts.',            g: G[4] },
     { e:'👥', t:'Growing Community', d:'Join thousands of AKTU students. Ask questions, share notes and grow together.',        g: G[1] },
     { e:'🎁', t:'100% Free',         d:'No subscriptions, no paywalls. Everything is completely free for AKTU students.',  g: G[5] },
   ]
@@ -249,9 +281,9 @@ export default async function HomePage() {
             <span className="cd-grad">Score Higher</span>
           </h1>
           <p className="cd-sub">
-            Access thousands of notes, PYQs, solved papers and syllabus — all free for every AKTU student.
+            Access curated notes, PYQs, solved papers, and syllabus — all free for every AKTU student.
           </p>
-          <form className="cd-search-wrap" action="/search" method="get" toolname="search_study_materials" tooldescription="Search CampusDesk for AKTU study materials — notes, PYQs, syllabus, solved papers — by keyword">
+          <form className="cd-search-wrap" action="/search" method="get" {...({ toolname: 'search_study_materials', tooldescription: 'Search CampusDesk for AKTU study materials — notes, PYQs, syllabus, solved papers — by keyword' } as any)}>
             <span style={{ padding: '0 8px', fontSize: 18 }} aria-hidden="true">🔍</span>
             <input className="cd-search-input" type="text" name="q" aria-label="Search study materials" placeholder="Search notes, PYQs, subjects…" />
             <button className="cd-search-btn" type="submit">Search</button>
@@ -321,15 +353,22 @@ export default async function HomePage() {
                 <div className="cd-ccard">
                   <div className="cd-ccard-stripe" style={{ background: G[i % G.length] }} />
                   <div className="cd-ccard-body">
-                    <div className="cd-ccard-code" style={{ background: G[i % G.length] }}>{c.code}</div>
+                    <div className="cd-ccard-code" style={{ background: G[i % G.length] }}>{formatCourseCode(c.code)}</div>
                     <div className="cd-ccard-name">{c.name}</div>
                     <div className="cd-ccard-uni">{c.universities ? (c.universities as any).name : 'Dr. A.P.J. Abdul Kalam Technical University'}</div>
                     <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 8 }}>
                       <span className="cd-ccard-pill">{c.duration_years || durationFallback(c.code) || '—'} Years</span>
                       <span className="cd-ccard-pill" style={{ background: '#ecfdf5', color: '#059669' }}>{c.resource_count ?? 0} Resources</span>
                       <span className="cd-ccard-pill" style={{ background: '#fdf4ff', color: '#7c3aed' }}>{c.subject_count ?? 0} Subjects</span>
+                      {(c.resource_count ?? 0) === 0 && (
+                        <span className="cd-ccard-pill" style={{ background: '#fef3c7', color: '#b45309' }}>Coming Soon</span>
+                      )}
                     </div>
-                    <div style={{ fontSize: 12, color: '#4f46e5', fontWeight: 700, marginTop: 6 }}>Explore →</div>
+                    {(c.resource_count ?? 0) === 0 ? (
+                      <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, marginTop: 6 }}>Content uploading soon</div>
+                    ) : (
+                      <div style={{ fontSize: 12, color: '#4f46e5', fontWeight: 700, marginTop: 6 }}>Explore →</div>
+                    )}
                   </div>
                 </div>
               </Link>
