@@ -9,6 +9,9 @@ export const metadata = {
 import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
+import JsonLd from '@/components/JsonLd'
+
+const BASE = 'https://campusdesk-uak2.vercel.app'
 
 export default async function PYQsPage() {
   let pyqs: any[] = []
@@ -42,6 +45,32 @@ export default async function PYQsPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <JsonLd data={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
+            { '@type': 'ListItem', position: 2, name: 'PYQs', item: `${BASE}/pyqs` },
+          ],
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'AKTU Previous Year Questions (PYQs)',
+          description: 'Free AKTU previous year question papers for the last 10 years — BCA, B.Tech CSE, B.Tech IT, MCA, all semesters.',
+          url: `${BASE}/pyqs`,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: pyqs.slice(0, 50).map((p: any, i: number) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name: p.title,
+              url: `${BASE}/resources/${p.id}`,
+            })),
+          },
+        },
+      ]} />
       <div style={{ background: 'linear-gradient(135deg,#f97316,#ef4444)', padding: '48px 24px 40px', color: '#fff' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>
           <Link href="/" style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none', fontSize: 14 }}>← Home</Link>

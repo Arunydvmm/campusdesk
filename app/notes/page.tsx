@@ -9,6 +9,9 @@ export const metadata = {
 import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
+import JsonLd from '@/components/JsonLd'
+
+const BASE = 'https://campusdesk-uak2.vercel.app'
 
 export default async function NotesPage() {
   let notes: any[] = []
@@ -44,6 +47,32 @@ export default async function NotesPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <JsonLd data={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
+            { '@type': 'ListItem', position: 2, name: 'Notes', item: `${BASE}/notes` },
+          ],
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'AKTU Notes — Study Notes for All Subjects',
+          description: 'Free detailed study notes for BCA, B.Tech CSE, B.Tech IT, MCA and all AKTU courses.',
+          url: `${BASE}/notes`,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: notes.slice(0, 50).map((n: any, i: number) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name: n.title,
+              url: `${BASE}/resources/${n.id}`,
+            })),
+          },
+        },
+      ]} />
       {/* Header */}
       <div style={{ background: 'linear-gradient(135deg,#2563eb,#4f46e5)', padding: '48px 24px 40px', color: '#fff' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>

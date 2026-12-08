@@ -5,7 +5,10 @@ import Link from 'next/link';
 import ReportIssueButton from '@/components/ReportIssueButton';
 import { getManifest, manifestResourceById, manifestResources } from '@/lib/manifest';
 import { getPreviewUrl } from '@/lib/utils';
+import JsonLd from '@/components/JsonLd';
 import type { Metadata } from 'next';
+
+const BASE = 'https://campusdesk-uak2.vercel.app';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -18,7 +21,13 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     if (data) {
       return {
         title: data.title,
-        description: data.description || `Download ${data.title} — study material for AKTU students.`,
+        description: data.description || `Download ${data.title} — free study material for AKTU students.`,
+        alternates: { canonical: `${BASE}/resources/${id}` },
+        openGraph: {
+          title: `${data.title} — CampusDesk`,
+          description: data.description || `Free AKTU study material: ${data.title}`,
+          type: 'article',
+        },
       }
     }
     // DB fallback: catalog manifest
@@ -26,7 +35,8 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     if (fb) {
       return {
         title: fb.title,
-        description: fb.description || `Download ${fb.title} — study material for AKTU students.`,
+        description: fb.description || `Download ${fb.title} — free study material for AKTU students.`,
+        alternates: { canonical: `${BASE}/resources/${id}` },
       }
     }
   } catch {}
@@ -43,7 +53,7 @@ async function getResource(id: string): Promise<any> {
       .from('resources')
       .select(`
         *,
-        resource_type:resource_types(name, icon, description),
+        resource_type:resource_types(name, icon, description, slug),
         university:universities(name, short_name),
         course:courses(name, short_name),
         semester:semesters(semester_number, name),
@@ -142,8 +152,37 @@ export default async function ResourceDetailPage({
   // Increment view count (fire and forget)
   incrementViewCount(id);
 
+  const subjectName = (resource.subject as any)?.name;
+  const courseName = (resource.course as any)?.name || (resource.course as any)?.short_name;
+  const typeName = (resource.resource_type as any)?.name;
+  const semNum = (resource.semester as any)?.semester_number;
+
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif', padding: '32px 24px' }}>
+      <JsonLd data={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'DigitalDocument',
+          name: resource.title,
+          description: resource.description || `Free ${typeName || 'study'} material for AKTU students`,
+          url: `${BASE}/resources/${id}`,
+          inLanguage: 'en',
+          isAccessibleForFree: true,
+          ...(resource.file_url && !String(resource.file_url).startsWith('pending-') ? { contentUrl: resource.file_url } : {}),
+          ...(resource.year ? { datePublished: resource.year } : {}),
+          about: [subjectName, courseName, semNum ? `Semester ${semNum}` : null, 'AKTU', 'Dr. A.P.J. Abdul Kalam Technical University'].filter(Boolean),
+          isPartOf: { '@type': 'WebSite', name: 'CampusDesk', url: BASE },
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
+            ...(typeName ? [{ '@type': 'ListItem' as const, position: 2, name: typeName, item: `${BASE}/${(resource.resource_type as any)?.slug || ''}` }] : []),
+            { '@type': 'ListItem', position: typeName ? 3 : 2, name: resource.title, item: `${BASE}/resources/${id}` },
+          ],
+        },
+      ]} />
       <style>{`
         @media(max-width:767px){
           .rd-grid{grid-template-columns:1fr !important}

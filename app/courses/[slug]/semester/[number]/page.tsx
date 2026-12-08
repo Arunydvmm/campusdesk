@@ -3,7 +3,10 @@ import { codeToSlug, slugToCode } from '@/lib/course-slug'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestSemesterDetail } from '@/lib/manifest'
 import SemesterContent from './SemesterContent'
+import JsonLd from '@/components/JsonLd'
 import type { Metadata } from 'next'
+
+const BASE = 'https://campusdesk-uak2.vercel.app'
 
 export const dynamic = 'force-dynamic'
 
@@ -169,12 +172,24 @@ export default async function SemesterPage({ params }: { params: Promise<{ slug:
   }
 
   return (
-    <SemesterContent
-      course={course}
-      semester={semester}
-      subjects={subjects}
-      resourcesByType={resourcesByType}
-      slug={slug}
-    />
+    <>
+      <JsonLd data={{
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
+          { '@type': 'ListItem', position: 2, name: 'Courses', item: `${BASE}/courses` },
+          { '@type': 'ListItem', position: 3, name: course.name, item: `${BASE}/courses/${slug}` },
+          { '@type': 'ListItem', position: 4, name: `Semester ${semNumber}`, item: `${BASE}/courses/${slug}/semester/${semNumber}` },
+        ],
+      }} />
+      <SemesterContent
+        course={course}
+        semester={semester}
+        subjects={subjects}
+        resourcesByType={resourcesByType}
+        slug={slug}
+      />
+    </>
   )
 }

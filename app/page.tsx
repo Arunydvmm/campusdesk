@@ -4,6 +4,7 @@ import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
 import LazySection from '@/components/LazySection'
 import ContentRequestForm from '@/components/ContentRequestForm'
+import JsonLd from '@/components/JsonLd'
 import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
 
 export const dynamic = 'force-dynamic'
@@ -397,6 +398,19 @@ export default async function HomePage() {
             </div>
           </div>
         </section>
+      )}
+
+      {/* FAQ structured data — helps Google rich results and AI answer engines */}
+      {faqItems.length > 0 && (
+        <JsonLd data={{
+          '@context': 'https://schema.org',
+          '@type': 'FAQPage',
+          mainEntity: faqItems.map(item => ({
+            '@type': 'Question',
+            name: item.q,
+            acceptedAnswer: { '@type': 'Answer', text: item.a },
+          })),
+        }} />
       )}
 
       {/* FAQ — managed via CMS (Super Admin → CMS → Home → faq) */}

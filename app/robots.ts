@@ -19,6 +19,13 @@ export default function robots(): MetadataRoute.Robots {
           '/_next/',
         ],
       },
+      // Explicitly welcome AI/search crawlers so the catalog is citable by
+      // ChatGPT, Claude, Perplexity, Gemini, Copilot, etc. (GEO).
+      {
+        userAgent: ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'meta-externalagent', 'CCBot', 'Bytespider'],
+        allow: '/',
+        disallow: ['/admin', '/superadmin', '/student', '/api/'],
+      },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,
   }

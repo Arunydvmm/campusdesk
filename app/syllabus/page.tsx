@@ -9,6 +9,9 @@ export const metadata = {
 import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
+import JsonLd from '@/components/JsonLd'
+
+const BASE = 'https://campusdesk-uak2.vercel.app'
 
 export default async function SyllabusPage() {
   let syllabi: any[] = []
@@ -40,6 +43,32 @@ export default async function SyllabusPage() {
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <JsonLd data={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
+            { '@type': 'ListItem', position: 2, name: 'Syllabus', item: `${BASE}/syllabus` },
+          ],
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: 'AKTU Course Syllabus',
+          description: 'Complete syllabus documents for all AKTU programmes — BCA, B.Tech, MCA, all semesters.',
+          url: `${BASE}/syllabus`,
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: syllabi.slice(0, 50).map((s: any, i: number) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name: s.title,
+              url: `${BASE}/resources/${s.id}`,
+            })),
+          },
+        },
+      ]} />
       <div style={{ background: 'linear-gradient(135deg,#059669,#0d9488)', padding: '48px 24px 40px', color: '#fff' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>
           <Link href="/" style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none', fontSize: 14 }}>← Home</Link>

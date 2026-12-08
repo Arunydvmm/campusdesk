@@ -2,36 +2,43 @@ import type { Metadata } from "next";
 import "./globals.css";
 import TopLoadingBar from "@/components/TopLoadingBar";
 import PageTransition from "@/components/PageTransition";
+import JsonLd from "@/components/JsonLd";
+
+const SITE_URL = 'https://campusdesk-uak2.vercel.app'
+const SITE_NAME = 'CampusDesk'
+const SITE_DESC = 'Free AKTU study materials — notes, previous year questions (PYQs), solved papers, syllabus, assignments and lab manuals for BCA, B.Tech CSE, B.Tech IT, MCA and all semesters.'
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://campusdesk-uak2.vercel.app'),
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: 'CampusDesk \u2014 AKTU Study Materials, Notes & PYQs',
+    default: 'CampusDesk — Free AKTU Notes, PYQs, Syllabus & Assignments',
     template: '%s | CampusDesk'
   },
-  description: 'Free study materials for AKTU students. Download notes, previous year questions, solved papers and syllabus for BCA, B.Tech CSE, B.Tech IT, MCA and more.',
-  keywords: ['AKTU', 'study materials', 'notes', 'PYQs', 'BCA', 'B.Tech', 'MCA', 'previous year questions', 'syllabus', 'AKTU notes', 'free study material'],
+  description: SITE_DESC,
+  keywords: ['AKTU notes', 'AKTU PYQ', 'AKTU previous year questions', 'AKTU syllabus', 'AKTU assignment', 'BCA notes', 'BCA PYQ', 'B.Tech notes', 'B.Tech PYQ', 'MCA notes', 'study materials', 'free study material', 'AKTU study material', 'Dr A.P.J. Abdul Kalam Technical University', 'lab manual', 'solved papers'],
   authors: [{ name: 'CampusDesk' }],
   creator: 'CampusDesk',
+  publisher: 'CampusDesk',
+  category: 'education',
+  applicationName: 'CampusDesk',
+  alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'en_IN',
-    url: 'https://campusdesk-uak2.vercel.app',
-    siteName: 'CampusDesk',
-    title: 'CampusDesk \u2014 AKTU Study Materials, Notes & PYQs',
-    description: 'Free study materials for AKTU students.',
-    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'CampusDesk' }],
+    url: SITE_URL,
+    siteName: SITE_NAME,
+    title: 'CampusDesk — Free AKTU Notes, PYQs, Syllabus & Assignments',
+    description: SITE_DESC,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CampusDesk \u2014 AKTU Study Materials',
-    description: 'Free notes, PYQs, solved papers for AKTU students.',
-    images: ['/og-image.png'],
+    title: 'CampusDesk — Free AKTU Notes, PYQs & Syllabus',
+    description: SITE_DESC,
   },
   robots: {
     index: true,
     follow: true,
-    googleBot: { index: true, follow: true, 'max-image-preview': 'large' },
+    googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
   icons: {
     icon: '/favicon.ico',
@@ -66,21 +73,35 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           a { color: inherit; }
           img { max-width: 100%; }
         `}</style>
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify({
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            "name": "CampusDesk",
-            "url": "https://campusdesk-uak2.vercel.app",
-            "description": "Free AKTU study materials",
-            "potentialAction": {
-              "@type": "SearchAction",
-              "target": "https://campusdesk-uak2.vercel.app/notes?q={search_term}",
-              "query-input": "required name=search_term"
+        <JsonLd data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "Organization",
+              "@id": `${SITE_URL}/#organization`,
+              "name": "CampusDesk",
+              "url": SITE_URL,
+              "logo": `${SITE_URL}/favicon.ico`,
+              "description": SITE_DESC,
+            },
+            {
+              "@type": "WebSite",
+              "@id": `${SITE_URL}/#website`,
+              "name": "CampusDesk",
+              "url": SITE_URL,
+              "description": SITE_DESC,
+              "publisher": { "@id": `${SITE_URL}/#organization` },
+              "potentialAction": {
+                "@type": "SearchAction",
+                "target": {
+                  "@type": "EntryPoint",
+                  "urlTemplate": `${SITE_URL}/search?q={search_term}`
+                },
+                "query-input": "required name=search_term"
+              }
             }
-          }) }}
-        />
+          ]
+        }} />
       </head>
       <body>
         <TopLoadingBar />

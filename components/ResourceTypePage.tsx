@@ -1,6 +1,9 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
+import JsonLd from '@/components/JsonLd'
+
+const BASE = 'https://campusdesk-uak2.vercel.app'
 
 interface Props {
   slug: string
@@ -54,6 +57,34 @@ export default async function ResourceTypePage({ slug, title, subtitle, color }:
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
+      <JsonLd data={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
+            { '@type': 'ListItem', position: 2, name: 'Courses', item: `${BASE}/courses` },
+            { '@type': 'ListItem', position: 3, name: title, item: `${BASE}/${slug}` },
+          ],
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'CollectionPage',
+          name: `${title} — AKTU Study Materials`,
+          description: subtitle,
+          url: `${BASE}/${slug}`,
+          isPartOf: { '@type': 'WebSite', name: 'CampusDesk', url: BASE },
+          mainEntity: {
+            '@type': 'ItemList',
+            itemListElement: resources.slice(0, 50).map((r: any, i: number) => ({
+              '@type': 'ListItem',
+              position: i + 1,
+              name: r.title,
+              url: `${BASE}/resources/${r.id}`,
+            })),
+          },
+        },
+      ]} />
       {/* Header */}
       <div style={{ background: color, padding: '48px 24px 40px', color: '#fff' }}>
         <div style={{ maxWidth: 1100, margin: '0 auto' }}>
