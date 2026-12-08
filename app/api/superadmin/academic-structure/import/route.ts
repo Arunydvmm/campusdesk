@@ -23,10 +23,11 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json()
-    const { rows, mode, filename } = body as {
+    const { rows, mode, filename, targetCourseId } = body as {
       rows: ImportRow[]
       mode: 'create_only' | 'update_existing'
       filename?: string
+      targetCourseId?: string
     }
 
     if (!rows || !Array.isArray(rows) || rows.length === 0) {
@@ -68,6 +69,20 @@ export async function POST(request: Request) {
 
     const defaultUniversityId = defaultUni?.id || null
 
+    // Optional target course — when set, every row imports under this course
+    let targetCourse: any = null
+    if (targetCourseId) {
+      const { data: course } = await service
+        .from('courses')
+        .select('id, university_id, name, code')
+        .eq('id', targetCourseId)
+        .maybeSingle() as any
+      if (!course) {
+        return NextResponse.json({ error: 'Selected course not found' }, { status: 400 })
+      }
+      targetCourse = course
+    }
+
     // Cache for courses and semesters to avoid duplicate lookups
     const courseCache: Record<string, any> = {}
     const semesterCache: Record<string, any> = {}
@@ -84,9 +99,9 @@ export async function POST(request: Request) {
       const rowNumber = i + 1
 
       try {
-        // 1. Find or create course
-        const courseKey = row.course_code.toUpperCase()
-        let course = courseCache[courseKey]
+        // 1. Find or create course (skipped when a target course is selected)
+        const courseKey = (row.course_code || '').toUpperCase()
+        let course = targetCourse || courseCache[courseKey]
 
         if (!course) {
           const { data: existingCourse } = await service

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { formatDateTime } from '@/lib/datetime'
 
 interface PreviewRow {
@@ -38,6 +38,14 @@ interface ImportResult {
   errors: { row: number; message: string }[]
 }
 
+interface CourseOption {
+  id: string
+  name: string
+  code: string | null
+  short_name?: string | null
+  universities?: { name?: string } | null
+}
+
 interface HistoryItem {
   id: string
   filename: string
@@ -68,6 +76,8 @@ export default function AcademicStructureTabs() {
   const [historyLoading, setHistoryLoading] = useState(false)
   const [revertingId, setRevertingId] = useState<string | null>(null)
   const [revertMsg, setRevertMsg] = useState('')
+  const [courses, setCourses] = useState<CourseOption[]>([])
+  const [targetCourseId, setTargetCourseId] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const tabStyle = (tab: string) => ({
@@ -82,6 +92,14 @@ export default function AcademicStructureTabs() {
     transition: 'all 0.15s',
   } as React.CSSProperties)
 
+  async function loadCourses() {
+    try {
+      const res = await fetch('/api/superadmin/courses')
+      const data = await res.json()
+      setCourses(Array.isArray(data) ? data : [])
+    } catch {}
+  }
+
   async function handleFile(file: File) {
     setFileName(file.name)
     setValidation(null)
@@ -92,6 +110,7 @@ export default function AcademicStructureTabs() {
 
     const fd = new FormData()
     fd.append('file', file)
+    if (targetCourseId) fd.append('course_id', targetCourseId)
 
     try {
       const res = await fetch('/api/superadmin/academic-structure/validate', { method: 'POST', body: fd })
@@ -125,7 +144,7 @@ export default function AcademicStructureTabs() {
       const res = await fetch('/api/superadmin/academic-structure/import', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ rows: validRows, mode, filename: fileName }),
+        body: JSON.stringify({ rows: validRows, mode, filename: fileName, targetCourseId: targetCourseId || undefined }),
       })
       const result: ImportResult = await res.json()
       if (!res.ok) {
@@ -174,9 +193,12 @@ export default function AcademicStructureTabs() {
     }
   }
 
+  useEffect(() => { loadCourses() }, [])
+
   function handleTabChange(tab: 'import' | 'history' | 'courses' | 'subjects') {
     setActiveTab(tab)
     if (tab === 'history') loadHistory()
+    if (tab === 'import') loadCourses()
   }
 
   const statusColor = (status: string) => {
@@ -214,6 +236,34 @@ export default function AcademicStructureTabs() {
           {/* Upload Area */}
           <div style={{ marginBottom: 24 }}>
             <h2 style={{ fontSize: 16, fontWeight: 700, color: '#0f172a', margin: '0 0 8px' }}>Step 2: Upload File</h2>
+            <div style={{ marginBottom: 16, maxWidth: 420 }}>
+              <label style={{ display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
+                Target Course <span style={{ fontWeight: 400, color: '#94a3b8' }}>(optional)</span>
+              </label>
+              <select
+                value={targetCourseId}
+                onChange={e => {
+                  setTargetCourseId(e.target.value)
+                  // Course choice affects validation — force re-upload
+                  setValidation(null)
+                  setParsedRows([])
+                  setImportResult(null)
+                }}
+                style={{ width: '100%', padding: '10px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 14, color: '#0f172a', background: '#fff' }}
+              >
+                <option value="">Auto — use course columns from file</option>
+                {courses.map(c => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}{c.code ? ` (${c.code})` : ''}{c.universities?.name ? ` — ${c.universities.name}` : ''}
+                  </option>
+                ))}
+              </select>
+              <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                {targetCourseId
+                  ? 'All rows will be imported under the selected course — course_code/course_name columns are ignored. Re-upload the file after changing this.'
+                  : 'Leave on Auto to read the course from each row of the file.'}
+              </div>
+            </div>
             <div
               onDragOver={e => { e.preventDefault(); setDragging(true) }}
               onDragLeave={() => setDragging(false)}

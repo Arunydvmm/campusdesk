@@ -2,6 +2,8 @@ export const dynamic = 'force-dynamic'
 
 import { NextResponse } from 'next/server'
 import * as XLSX from 'xlsx'
+import { createServiceClient } from '@/lib/supabase/server'
+import { getUserProfile } from '@/lib/auth/session'
 
 interface ParsedRow {
   rowNumber: number
@@ -33,10 +35,31 @@ interface PreviewRow {
 
 export async function POST(request: Request) {
   try {
+    const profile = await getUserProfile() as any
+    if (!profile || profile.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+
     const formData = await request.formData()
     const file = formData.get('file') as File
     if (!file) {
       return NextResponse.json({ error: 'No file provided' }, { status: 400 })
+    }
+
+    // Optional target course — when set, course columns in the file are ignored
+    const targetCourseId = String(formData.get('course_id') || '')
+    let targetCourse: { id: string; code: string | null; name: string } | null = null
+    if (targetCourseId) {
+      const service = createServiceClient()
+      const { data: course } = await service
+        .from('courses')
+        .select('id, code, name')
+        .eq('id', targetCourseId)
+        .maybeSingle() as any
+      if (!course) {
+        return NextResponse.json({ error: 'Selected course not found' }, { status: 400 })
+      }
+      targetCourse = course
     }
 
     const buffer = Buffer.from(await file.arrayBuffer())
@@ -57,8 +80,8 @@ export async function POST(request: Request) {
 
       const row: ParsedRow = {
         rowNumber,
-        course_code: String(raw['course_code'] || '').trim(),
-        course_name: String(raw['course_name'] || '').trim(),
+        course_code: targetCourse ? (targetCourse.code || targetCourse.name) : String(raw['course_code'] || '').trim(),
+        course_name: targetCourse ? targetCourse.name : String(raw['course_name'] || '').trim(),
         semester_number: raw['semester_number'] !== undefined ? raw['semester_number'] as string | number : '',
         subject_code: String(raw['subject_code'] || '').trim(),
         subject_name: String(raw['subject_name'] || '').trim(),
@@ -69,11 +92,13 @@ export async function POST(request: Request) {
 
       const rowErrors: ValidationError[] = []
 
-      if (!row.course_code) {
-        rowErrors.push({ row: rowNumber, field: 'course_code', message: 'course_code is required' })
-      }
-      if (!row.course_name) {
-        rowErrors.push({ row: rowNumber, field: 'course_name', message: 'course_name is required' })
+      if (!targetCourse) {
+        if (!row.course_code) {
+          rowErrors.push({ row: rowNumber, field: 'course_code', message: 'course_code is required' })
+        }
+        if (!row.course_name) {
+          rowErrors.push({ row: rowNumber, field: 'course_name', message: 'course_name is required' })
+        }
       }
       if (!row.subject_code) {
         rowErrors.push({ row: rowNumber, field: 'subject_code', message: 'subject_code is required' })
