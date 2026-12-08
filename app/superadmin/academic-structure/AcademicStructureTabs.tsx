@@ -49,6 +49,7 @@ interface HistoryItem {
   skipped_rows: number
   failed_rows: number
   created_at: string
+  reverted_at?: string | null
   profiles?: { full_name?: string; email?: string }
 }
 
@@ -65,6 +66,8 @@ export default function AcademicStructureTabs() {
   const [parsedRows, setParsedRows] = useState<PreviewRow[]>([])
   const [history, setHistory] = useState<HistoryItem[]>([])
   const [historyLoading, setHistoryLoading] = useState(false)
+  const [revertingId, setRevertingId] = useState<string | null>(null)
+  const [revertMsg, setRevertMsg] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const tabStyle = (tab: string) => ({
@@ -145,6 +148,30 @@ export default function AcademicStructureTabs() {
       setHistory(Array.isArray(data) ? data : [])
     } catch {}
     setHistoryLoading(false)
+  }
+
+  async function handleRevert(item: HistoryItem) {
+    if (!confirm(`Revert import "${item.filename}"?\n\nThis will delete subjects/courses/semesters created by this import and restore any updated subjects to their previous values.`)) return
+    setRevertingId(item.id)
+    setRevertMsg('')
+    try {
+      const res = await fetch('/api/superadmin/academic-structure/revert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ importId: item.id }),
+      })
+      const result = await res.json()
+      if (!res.ok) {
+        setRevertMsg(result.error || 'Revert failed')
+      } else {
+        setRevertMsg(`↩ Reverted: ${result.deleted} deleted, ${result.restored} restored, ${result.skipped} kept`)
+        loadHistory()
+      }
+    } catch (e: any) {
+      setRevertMsg(e.message || 'Revert failed')
+    } finally {
+      setRevertingId(null)
+    }
   }
 
   function handleTabChange(tab: 'import' | 'history' | 'courses' | 'subjects') {
@@ -392,6 +419,11 @@ export default function AcademicStructureTabs() {
               🔄 Refresh
             </button>
           </div>
+          {revertMsg && (
+            <div style={{ marginBottom: 16, padding: '12px 16px', borderRadius: 8, background: '#f0fdf4', border: '1px solid #bbf7d0', color: '#14532d', fontSize: 13, fontWeight: 600 }}>
+              {revertMsg}
+            </div>
+          )}
           {historyLoading ? (
             <div style={{ padding: 24, color: '#94a3b8', textAlign: 'center' }}>Loading...</div>
           ) : history.length === 0 ? (
@@ -401,7 +433,7 @@ export default function AcademicStructureTabs() {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                   <tr style={{ background: '#f1f5f9' }}>
-                    {['Filename', 'Date', 'Mode', 'Status', 'Created', 'Updated', 'Skipped', 'Failed'].map(h => (
+                    {['Filename', 'Date', 'Mode', 'Status', 'Created', 'Updated', 'Skipped', 'Failed', ''].map(h => (
                       <th key={h} style={{ padding: '10px 12px', textAlign: 'left', fontWeight: 700, color: '#475569', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }}>{h}</th>
                     ))}
                   </tr>
@@ -416,11 +448,27 @@ export default function AcademicStructureTabs() {
                         <span style={{ padding: '2px 10px', borderRadius: 9999, fontSize: 11, fontWeight: 700, background: item.status === 'completed' ? '#dcfce7' : item.status === 'failed' ? '#fee2e2' : '#fef3c7', color: statusColor(item.status) }}>
                           {item.status}
                         </span>
+                        {item.reverted_at && (
+                          <span style={{ marginLeft: 6, padding: '2px 10px', borderRadius: 9999, fontSize: 11, fontWeight: 700, background: '#f1f5f9', color: '#475569' }}>
+                            ↩ reverted
+                          </span>
+                        )}
                       </td>
                       <td style={{ padding: '10px 12px', color: '#16a34a', fontWeight: 700 }}>{item.created_rows}</td>
                       <td style={{ padding: '10px 12px', color: '#2563eb', fontWeight: 700 }}>{item.updated_rows}</td>
                       <td style={{ padding: '10px 12px', color: '#d97706', fontWeight: 700 }}>{item.skipped_rows}</td>
                       <td style={{ padding: '10px 12px', color: '#dc2626', fontWeight: 700 }}>{item.failed_rows}</td>
+                      <td style={{ padding: '10px 12px', whiteSpace: 'nowrap' }}>
+                        {!item.reverted_at && item.status === 'completed' && (item.created_rows > 0 || item.updated_rows > 0) && (
+                          <button
+                            onClick={() => handleRevert(item)}
+                            disabled={revertingId === item.id}
+                            style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 6, padding: '5px 12px', cursor: revertingId === item.id ? 'wait' : 'pointer', fontWeight: 700, color: '#dc2626', fontSize: 12 }}
+                          >
+                            {revertingId === item.id ? 'Reverting…' : '↩ Revert'}
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

@@ -113,6 +113,17 @@ export async function POST(request: Request) {
               throw new Error(`Failed to create course ${courseKey}: ${courseErr?.message}`)
             }
             course = newCourse
+            logs.push({
+              import_id: importId,
+              row_number: rowNumber,
+              course_code: row.course_code,
+              subject_code: row.subject_code,
+              action: 'create',
+              status: 'success',
+              entity_type: 'course',
+              entity_id: course.id,
+              message: `Created course ${courseKey}`,
+            })
           }
           courseCache[courseKey] = course
         }
@@ -149,6 +160,17 @@ export async function POST(request: Request) {
               throw new Error(`Failed to create semester ${row.semester_number} for course ${courseKey}: ${semErr?.message}`)
             }
             semester = newSemester
+            logs.push({
+              import_id: importId,
+              row_number: rowNumber,
+              course_code: row.course_code,
+              subject_code: row.subject_code,
+              action: 'create',
+              status: 'success',
+              entity_type: 'semester',
+              entity_id: semester.id,
+              message: `Created semester ${row.semester_number} for course ${courseKey}`,
+            })
           }
           semesterCache[semesterKey] = semester
         }
@@ -156,7 +178,7 @@ export async function POST(request: Request) {
         // 3. Find or create/update subject
         const { data: existingSubject } = await service
           .from('subjects')
-          .select('id, code, name')
+          .select('id, code, name, credits, description')
           .eq('course_id', course.id)
           .eq('semester_id', semester.id)
           .eq('code', row.subject_code)
@@ -194,12 +216,19 @@ export async function POST(request: Request) {
               subject_code: row.subject_code,
               action: 'update',
               status: 'success',
+              entity_type: 'subject',
+              entity_id: existingSubject.id,
+              previous_values: {
+                name: existingSubject.name,
+                credits: existingSubject.credits,
+                description: existingSubject.description,
+              },
               message: `Updated subject ${row.subject_code}`,
             })
           }
         } else {
           // Insert new subject
-          const { error: insertErr } = await service
+          const { data: newSubject, error: insertErr } = await service
             .from('subjects')
             .insert({
               university_id: universityId,
@@ -210,9 +239,11 @@ export async function POST(request: Request) {
               credits: row.credits || null,
               description: row.description || null,
               is_active: true,
-            }) as any
+            })
+            .select('id')
+            .single() as any
 
-          if (insertErr) throw new Error(`Failed to insert subject ${row.subject_code}: ${insertErr.message}`)
+          if (insertErr || !newSubject) throw new Error(`Failed to insert subject ${row.subject_code}: ${insertErr?.message}`)
           created++
           logs.push({
             import_id: importId,
@@ -221,6 +252,8 @@ export async function POST(request: Request) {
             subject_code: row.subject_code,
             action: 'create',
             status: 'success',
+            entity_type: 'subject',
+            entity_id: newSubject.id,
             message: `Created subject ${row.subject_code}`,
           })
         }

@@ -14,7 +14,7 @@ export async function GET() {
     const service = createServiceClient()
     const { data, error } = await service
       .from('academic_imports')
-      .select('id, filename, mode, status, total_rows, created_rows, updated_rows, skipped_rows, failed_rows, created_at, imported_by, profiles(id, full_name, email)')
+      .select('id, filename, mode, status, total_rows, created_rows, updated_rows, skipped_rows, failed_rows, created_at, reverted_at, imported_by, profiles(id, full_name, email)')
       .order('created_at', { ascending: false })
       .limit(20) as any
 
