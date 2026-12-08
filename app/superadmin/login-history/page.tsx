@@ -11,15 +11,19 @@ export default async function LoginHistoryPage() {
   if (!profile || profile.role !== 'super_admin') redirect('/superadmin-login')
 
   let history: any[] = []
+  let loadError = ''
   try {
     const service = createServiceClient()
-    const { data } = await service
+    const { data, error } = await service
       .from('login_history')
       .select('*')
       .order('logged_in_at', { ascending: false })
       .limit(200) as any
+    if (error) loadError = error.message
     history = data || []
-  } catch {}
+  } catch (e: any) {
+    loadError = e?.message || 'Failed to load login history'
+  }
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', padding: '32px 24px' }}>
@@ -36,7 +40,18 @@ export default async function LoginHistoryPage() {
             <span>Email</span><span>Role</span><span>Time</span><span>Status</span><span>IP</span>
           </div>
 
-          {history.length === 0 && (
+          {loadError && (
+            <div style={{ padding: '16px 20px', background: '#fef2f2', borderBottom: '1px solid #fecaca', color: '#dc2626', fontSize: 13 }}>
+              <strong>Could not load login history:</strong> {loadError}
+              {loadError.includes('login_history') || loadError.includes('does not exist') || loadError.includes('relation') ? (
+                <div style={{ marginTop: 6, color: '#7f1d1d' }}>
+                  The <code>login_history</code> table is missing. Run <code>supabase/migrations/015_login_history.sql</code> in the Supabase SQL Editor to create it.
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          {history.length === 0 && !loadError && (
             <div style={{ padding: 48, textAlign: 'center', color: '#94a3b8' }}>
               <div style={{ fontSize: 40, marginBottom: 12 }}>🔐</div>
               <div style={{ fontWeight: 600 }}>No login history yet</div>
