@@ -75,18 +75,28 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
     setUploadStage('uploading'); setUploadProgress(25)
 
     try {
+      // Files over ~4MB can't go through Vercel's request body limit —
+      // automatically route them to B2's direct upload when available.
+      const effectiveStorage = (file.size > 4 * 1024 * 1024 && storage !== 'b2' && b2Enabled)
+        ? 'b2'
+        : storage
+      if (effectiveStorage === 'b2' && storage !== 'b2') {
+        setStorage('b2')
+        setSuccess('Large file — automatically using Backblaze B2 storage')
+      }
+
       const fd = new FormData(e.currentTarget)
       fd.append('file', file)
       fd.set('universityId', universityId || '')
       fd.set('courseId', courseId || '')
       fd.set('semesterId', semesterId || '')
       fd.set('subjectId', subjectId || '')
-      fd.set('storage', storage)
+      fd.set('storage', effectiveStorage)
 
       // B2 uploads go browser → Backblaze directly via presigned URL,
       // bypassing Vercel's ~4.5MB request body limit. Other backends still
       // proxy through /api/upload and are capped at ~4MB.
-      if (storage === 'b2') {
+      if (effectiveStorage === 'b2') {
         const tagsRaw = String(fd.get('tags') || '')
         const meta = {
           title: String(fd.get('title') || ''),
@@ -229,6 +239,11 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
             <div style={{ fontSize: 12, color: '#64748b', marginTop: 2 }}>Stores file in Supabase bucket</div>
           </button>
         </div>
+        {b2Enabled && (
+          <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>
+            ℹ️ Files over ~4MB automatically use Backblaze B2 (other backends are limited by the serverless request size).
+          </div>
+        )}
       </div>
 
       <div>

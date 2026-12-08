@@ -57,6 +57,12 @@ export async function POST(request: Request) {
     if (!resourceTypeId) return NextResponse.json({ error: 'Resource type is required' }, { status: 400 })
     if (file.type !== 'application/pdf') return NextResponse.json({ error: 'Only PDF files are allowed' }, { status: 400 })
     if (file.size > 50 * 1024 * 1024)   return NextResponse.json({ error: 'File must be under 50MB' }, { status: 400 })
+    // Vercel caps request bodies at ~4.5MB — ALL backends here proxy the
+    // file through this function. Larger files must use the direct-to-B2
+    // presigned upload flow (/api/upload/presign + /api/upload/complete).
+    if (file.size > 4 * 1024 * 1024) {
+      return NextResponse.json({ error: 'Files over ~4MB must use Backblaze B2 storage (direct upload)' }, { status: 400 })
+    }
 
     const service = createServiceClient()
     const arrayBuffer = await file.arrayBuffer()
