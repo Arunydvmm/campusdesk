@@ -82,11 +82,62 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       fd.set('semesterId', semesterId || '')
       fd.set('subjectId', subjectId || '')
       fd.set('storage', storage)
+
+      // B2 uploads go browser → Backblaze directly via presigned URL,
+      // bypassing Vercel's ~4.5MB request body limit. Other backends still
+      // proxy through /api/upload and are capped at ~4MB.
+      if (storage === 'b2') {
+        const tagsRaw = String(fd.get('tags') || '')
+        const meta = {
+          title: String(fd.get('title') || ''),
+          description: String(fd.get('description') || ''),
+          resourceTypeId: String(fd.get('resourceTypeId') || ''),
+          universityId: universityId || null,
+          courseId: courseId || null,
+          semesterId: semesterId || null,
+          subjectId: subjectId || null,
+          year: String(fd.get('year') || '') || null,
+          tags: tagsRaw.split(',').map(t => t.trim()).filter(Boolean),
+          fileName: file.name,
+          fileSize: file.size,
+        }
+
+        const pRes = await fetch('/api/upload/presign', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta),
+        })
+        const pJson = await pRes.json().catch(() => ({}))
+        if (!pRes.ok) { setError(pJson.error || 'Could not start upload'); setUploadStage(null); return }
+
+        const putRes = await fetch(pJson.uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': 'application/pdf' } })
+        if (!putRes.ok) { setError('Direct upload to storage failed — please retry'); setUploadStage(null); return }
+
+        setUploadStage('saving'); setUploadProgress(60)
+
+        const cRes = await fetch('/api/upload/complete', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...meta, fileUrl: pJson.fileUrl, fileSize: file.size }),
+        })
+        const json = await cRes.json().catch(() => ({}))
+        if (!cRes.ok) { setError(json.error || 'Upload failed'); setUploadStage(null); return }
+
+        setUploadStage('approval'); setUploadProgress(85)
+        setSuccess(json.message || '✅ Submitted for approval!')
+        setUploadStage('done'); setUploadProgress(100)
+        setTimeout(() => router.push('/admin'), 2500)
+        return
+      }
+
+      if (file.size > 4 * 1024 * 1024) {
+        setError('Files over ~4MB must use Backblaze B2 storage — switch the storage option above and retry')
+        setUploadStage(null)
+        return
+      }
+
       const res = await fetch('/api/upload', { method: 'POST', body: fd })
 
       setUploadStage('saving'); setUploadProgress(60)
 
-      const json = await res.json()
+      const json = await res.json().catch(() => ({}))
       if (!res.ok) { setError(json.error || 'Upload failed'); setUploadStage(null); return }
 
       setUploadStage('approval'); setUploadProgress(85)
