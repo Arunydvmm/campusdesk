@@ -8,7 +8,7 @@ import type { Metadata } from 'next'
 
 const BASE = 'https://campusdesk-uak2.vercel.app'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string; number: string }> }): Promise<Metadata> {
   const { slug, number } = await params

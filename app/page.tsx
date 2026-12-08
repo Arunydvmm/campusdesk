@@ -8,16 +8,18 @@ import { AdSlot } from '@/components/AdSlot'
 import JsonLd from '@/components/JsonLd'
 import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
 
-export const dynamic = 'force-dynamic'
+// ISR: page is cached and regenerated at most once per minute —
+// public catalog data doesn't need per-request DB hits.
+export const revalidate = 60
 
 async function getData() {
   try {
-    const { createClient } = await import('@/lib/supabase/server')
-    const supabase = await createClient()
+    const { createServiceClient } = await import('@/lib/supabase/server')
+    const supabase = createServiceClient()
     const [rt, cr, rr, cmsRes] = await Promise.allSettled([
       supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
       supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).limit(4),
-      supabase.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).order('created_at', { ascending: false }).limit(6),
+      supabase.from('resources').select('id,title,resource_types(name),subjects(name)').eq('is_published', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
       supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['privacy', 'faq', 'hero_image']),
     ])
     const courses = cr.status === 'fulfilled' ? (cr.value.data || []) : []

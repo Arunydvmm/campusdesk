@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
+import { Inter } from "next/font/google";
 import "./globals.css";
 import TopLoadingBar from "@/components/TopLoadingBar";
 import PageTransition from "@/components/PageTransition";
 import JsonLd from "@/components/JsonLd";
+
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 const SITE_URL = 'https://campusdesk-uak2.vercel.app'
 const SITE_NAME = 'CampusDesk'
@@ -48,7 +51,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={inter.variable}>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#2563eb" />
@@ -56,14 +59,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="CampusDesk" />
         <link rel="manifest" href="/manifest.json" />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
         <style>{`
           *, *::before, *::after { box-sizing: border-box; }
           html, body { margin: 0; padding: 0; }
           body {
-            font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+            font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
             background: #ffffff;
             color: #111827;
             -webkit-font-smoothing: antialiased;
