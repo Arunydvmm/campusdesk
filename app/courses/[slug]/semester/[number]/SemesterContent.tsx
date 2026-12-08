@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 
 interface Course {
   name: string
@@ -33,6 +34,7 @@ interface Props {
 }
 
 export default function SemesterContent({ course, semester, subjects, resourcesByType, slug }: Props) {
+  const router = useRouter()
   const typeKeys = Object.keys(resourcesByType)
   const defaultTab = typeKeys.includes('Notes') ? 'Notes' : (typeKeys[0] || '')
   const [activeTab, setActiveTab] = useState(defaultTab)
@@ -167,7 +169,10 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                 {currentResources.map(r => (
                   <div
                     key={r.id}
-                    style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}
+                    onClick={() => router.push(`/resources/${r.id}`)}
+                    style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: '20px', boxShadow: '0 2px 8px rgba(0,0,0,0.05)', cursor: 'pointer', transition: 'box-shadow .2s, transform .2s' }}
+                    onMouseEnter={e => { e.currentTarget.style.boxShadow = '0 8px 24px rgba(37,99,235,0.12)'; e.currentTarget.style.transform = 'translateY(-2px)' }}
+                    onMouseLeave={e => { e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.05)'; e.currentTarget.style.transform = 'none' }}
                   >
                     <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 14 }}>
                       <div style={{ width: 42, height: 42, borderRadius: 10, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>📄</div>
@@ -187,12 +192,22 @@ export default function SemesterContent({ course, semester, subjects, resourcesB
                         <span style={{ padding: '3px 8px', borderRadius: 999, background: '#ecfdf5', color: '#059669', fontSize: 11, fontWeight: 600 }}>⬇ {r.download_count}</span>
                       )}
                     </div>
-                    <a
-                      href={`/api/resources/${r.id}/download`}
-                      style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: isMobile ? '14px 18px' : '9px 18px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, textDecoration: 'none', fontSize: isMobile ? 15 : 13, fontWeight: 700, minHeight: 48, width: isMobile ? '100%' : 'auto' }}
-                    >
-                      ⬇ Download
-                    </a>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <Link
+                        href={`/resources/${r.id}`}
+                        onClick={e => e.stopPropagation()}
+                        style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: isMobile ? '14px 18px' : '9px 18px', background: '#f1f5f9', color: '#334155', borderRadius: 10, textDecoration: 'none', fontSize: isMobile ? 15 : 13, fontWeight: 700, minHeight: 48 }}
+                      >
+                        👁 View
+                      </Link>
+                      <a
+                        href={`/api/resources/${r.id}/download`}
+                        onClick={e => e.stopPropagation()}
+                        style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, padding: isMobile ? '14px 18px' : '9px 18px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, textDecoration: 'none', fontSize: isMobile ? 15 : 13, fontWeight: 700, minHeight: 48 }}
+                      >
+                        ⬇ Download
+                      </a>
+                    </div>
                   </div>
                 ))}
               </div>
