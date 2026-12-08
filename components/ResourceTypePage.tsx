@@ -3,7 +3,7 @@ import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
 
-const BASE = 'https://campusdesk-uak2.vercel.app'
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app'
 
 interface Props {
   slug: string

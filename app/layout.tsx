@@ -7,7 +7,7 @@ import JsonLd from "@/components/JsonLd";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-const SITE_URL = 'https://campusdesk-uak2.vercel.app'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app'
 const SITE_NAME = 'CampusDesk'
 const SITE_DESC = 'Free AKTU study materials — notes, previous year questions (PYQs), solved papers, syllabus, assignments and lab manuals for BCA, B.Tech CSE, B.Tech IT, MCA and all semesters.'
 

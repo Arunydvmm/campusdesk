@@ -9,7 +9,7 @@ import JsonLd from '@/components/JsonLd';
 import { AdSlot } from '@/components/AdSlot';
 import type { Metadata } from 'next';
 
-const BASE = 'https://campusdesk-uak2.vercel.app';
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'

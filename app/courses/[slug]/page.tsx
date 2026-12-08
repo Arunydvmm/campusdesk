@@ -5,7 +5,7 @@ import { getManifest, manifestCourseSemesters } from '@/lib/manifest'
 import JsonLd from '@/components/JsonLd'
 import type { Metadata } from 'next'
 
-const BASE = 'https://campusdesk-uak2.vercel.app'
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app'
 
 export const dynamic = 'force-dynamic'
 
