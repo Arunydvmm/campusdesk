@@ -75,43 +75,31 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
     setUploadStage('uploading'); setUploadProgress(25)
 
     try {
-      // Files over ~4MB can't go through Vercel's request body limit —
-      // automatically route them to B2's direct upload when available.
-      const effectiveStorage = (file.size > 4 * 1024 * 1024 && storage !== 'b2' && b2Enabled)
-        ? 'b2'
-        : storage
-      if (effectiveStorage === 'b2' && storage !== 'b2') {
-        setStorage('b2')
-        setSuccess('Large file — automatically using Backblaze B2 storage')
-      }
-
       const fd = new FormData(e.currentTarget)
       fd.append('file', file)
       fd.set('universityId', universityId || '')
       fd.set('courseId', courseId || '')
       fd.set('semesterId', semesterId || '')
       fd.set('subjectId', subjectId || '')
-      fd.set('storage', effectiveStorage)
+      fd.set('storage', storage)
+
+      const meta = {
+        title: String(fd.get('title') || ''),
+        description: String(fd.get('description') || ''),
+        resourceTypeId: String(fd.get('resourceTypeId') || ''),
+        universityId: universityId || null,
+        courseId: courseId || null,
+        semesterId: semesterId || null,
+        subjectId: subjectId || null,
+        year: String(fd.get('year') || '') || null,
+        tags: String(fd.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean),
+        fileName: file.name,
+        fileSize: file.size,
+      }
 
       // B2 uploads go browser → Backblaze directly via presigned URL,
-      // bypassing Vercel's ~4.5MB request body limit. Other backends still
-      // proxy through /api/upload and are capped at ~4MB.
-      if (effectiveStorage === 'b2') {
-        const tagsRaw = String(fd.get('tags') || '')
-        const meta = {
-          title: String(fd.get('title') || ''),
-          description: String(fd.get('description') || ''),
-          resourceTypeId: String(fd.get('resourceTypeId') || ''),
-          universityId: universityId || null,
-          courseId: courseId || null,
-          semesterId: semesterId || null,
-          subjectId: subjectId || null,
-          year: String(fd.get('year') || '') || null,
-          tags: tagsRaw.split(',').map(t => t.trim()).filter(Boolean),
-          fileName: file.name,
-          fileSize: file.size,
-        }
-
+      // bypassing Vercel's ~4.5MB request body limit.
+      if (storage === 'b2') {
         const pRes = await fetch('/api/upload/presign', {
           method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta),
         })
@@ -137,9 +125,42 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
         return
       }
 
+      // Non-B2 backends can't receive >4MB in one request (Vercel limit),
+      // so upload the file in ~3MB chunks and reassemble server-side.
       if (file.size > 4 * 1024 * 1024) {
-        setError('Files over ~4MB must use Backblaze B2 storage — switch the storage option above and retry')
-        setUploadStage(null)
+        const uploadId = crypto.randomUUID()
+        const CHUNK = 3 * 1024 * 1024
+        const total = Math.ceil(file.size / CHUNK)
+
+        for (let i = 0; i < total; i++) {
+          const blob = file.slice(i * CHUNK, (i + 1) * CHUNK)
+          const cRes = await fetch(`/api/upload/chunk?uploadId=${uploadId}&index=${i}&total=${total}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/octet-stream' },
+            body: blob,
+          })
+          if (!cRes.ok) {
+            const j = await cRes.json().catch(() => ({}))
+            setError(j.error || `Chunk ${i + 1}/${total} failed — please retry`)
+            setUploadStage(null)
+            return
+          }
+          setUploadProgress(Math.round(((i + 1) / total) * 55))
+        }
+
+        setUploadStage('saving'); setUploadProgress(70)
+
+        const cRes = await fetch('/api/upload/chunked', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...meta, storage, uploadId, totalChunks: total }),
+        })
+        const json = await cRes.json().catch(() => ({}))
+        if (!cRes.ok) { setError(json.error || 'Upload failed'); setUploadStage(null); return }
+
+        setUploadStage('approval'); setUploadProgress(90)
+        setSuccess(json.message || '✅ Submitted for approval!')
+        setUploadStage('done'); setUploadProgress(100)
+        setTimeout(() => router.push('/admin'), 2500)
         return
       }
 
@@ -241,7 +262,7 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
         </div>
         {b2Enabled && (
           <div style={{ fontSize: 12, color: '#64748b', marginTop: 6 }}>
-            ℹ️ Files over ~4MB automatically use Backblaze B2 (other backends are limited by the serverless request size).
+            ℹ️ B2 uploads go directly from your browser (fastest, any size). Files over ~4MB on other backends upload in automatic chunks.
           </div>
         )}
       </div>
