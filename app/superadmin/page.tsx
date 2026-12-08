@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
+import MaintenanceToggle from '@/components/MaintenanceToggle'
 
 export default async function SuperAdminDashboard() {
   const profile = await getUserProfile() as any
@@ -110,6 +111,9 @@ export default async function SuperAdminDashboard() {
       </div>
 
       <div style={{ maxWidth: 1200, margin: '0 auto', padding: '32px 24px' }}>
+        {/* Emergency maintenance toggle */}
+        <MaintenanceToggle />
+
         {/* Stats Grid */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: 16, marginBottom: 40 }}>
           {cards.map(c => (
