@@ -19,7 +19,7 @@ async function getData() {
     const supabase = createServiceClient()
     const [rt, cr, rr, cmsRes] = await Promise.allSettled([
       supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
-      supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).order('name').limit(8),
+      supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).order('name'),
       supabase.from('resources').select('id,title,resource_types(name),subjects(name,code)').eq('is_published', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
       supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['faq', 'hero_image']),
     ])
@@ -72,7 +72,6 @@ async function getData() {
           result.resourceTypes = (m.taxonomy?.resource_types || []).filter((t: any) => t.is_active !== false)
           result.courses = (m.taxonomy?.courses || [])
             .filter((c: any) => c.is_active !== false)
-            .slice(0, 4)
             .map((c: any) => ({
               id: c.id, name: c.name, code: c.code, duration_years: c.duration_years,
               universities: c.universities || c.university || null,
