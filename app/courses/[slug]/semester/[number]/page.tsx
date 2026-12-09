@@ -74,8 +74,11 @@ export default async function SemesterPage({ params, searchParams }: { params: P
           .eq('status', 'approved')
           .order('created_at', { ascending: false })
 
+        // Only offer subjects that actually have ≥1 resource in the filter
+        const usedSubjectIds = new Set<string>()
+        const usedSubjectNames = new Set<string>()
         if (resData) {
-          for (const r of resData) {
+          for (const r of resData as any[]) {
             const typeName = (r.resource_types as any)?.name || 'Other'
             if (!resourcesByType[typeName]) resourcesByType[typeName] = []
             resourcesByType[typeName].push({
@@ -87,8 +90,14 @@ export default async function SemesterPage({ params, searchParams }: { params: P
               subject_code: (r.subjects as any)?.code || '',
               resource_type: typeName,
             })
+            if (r.subject_id) usedSubjectIds.add(r.subject_id)
+            const sn = (r.subjects as any)?.name
+            if (sn) usedSubjectNames.add(sn)
           }
         }
+        subjects = (subjects || []).filter((s: any) =>
+          usedSubjectIds.has(s.id) || usedSubjectNames.has(s.name)
+        )
 
         // Course-wide syllabus (uploaded without a specific semester) — show on every semester
         try {
