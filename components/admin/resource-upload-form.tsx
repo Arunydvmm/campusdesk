@@ -20,9 +20,11 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
   const [loading, setLoading] = useState(false)
   const [error, setError]     = useState('')
   const [success, setSuccess] = useState('')
-  const [file, setFile]       = useState<File | null>(null)
+  const [files, setFiles]     = useState<File[]>([])
+  const [dragOver, setDragOver] = useState(false)
   const [uploadStage, setUploadStage]       = useState<UploadStage>(null)
   const [uploadProgress, setUploadProgress] = useState(0)
+  const [currentFile, setCurrentFile]       = useState('')
   const [isMobile, setIsMobile] = useState(false)
   const [storage, setStorage] = useState<'drive' | 'supabase' | 'r2' | 'b2'>(b2Enabled ? 'b2' : r2Enabled ? 'r2' : driveEnabled ? 'drive' : 'supabase')
 
@@ -59,128 +61,178 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       .then(({ data }) => setSubjects(data || []))
   }, [semesterId])
 
-  function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0]
-    if (!f) return
-    if (f.type !== 'application/pdf') { setError('Only PDF files are allowed'); return }
-    if (f.size > 50 * 1024 * 1024) { setError('File must be under 50MB'); return }
-    setFile(f); setError('')
+  function addFiles(list: FileList | File[] | null) {
+    if (!list) return
+    const valid: File[] = []
+    const skipped: string[] = []
+    for (const f of Array.from(list)) {
+      const isPdf = f.type === 'application/pdf' || f.name.toLowerCase().endsWith('.pdf')
+      if (!isPdf) { skipped.push(`${f.name} (not a PDF)`); continue }
+      if (f.size > 50 * 1024 * 1024) { skipped.push(`${f.name} (>50MB)`); continue }
+      valid.push(f)
+    }
+    setFiles(prev => {
+      const keys = new Set(prev.map(p => `${p.name}:${p.size}`))
+      return [...prev, ...valid.filter(v => !keys.has(`${v.name}:${v.size}`))]
+    })
+    if (skipped.length) setError(`Skipped: ${skipped.join(', ')}`)
+    else setError('')
+  }
+
+  function removeFile(index: number) {
+    setFiles(prev => prev.filter((_, i) => i !== index))
+  }
+
+  function fileTitle(f: File, titlePrefix: string, isSingle: boolean): string {
+    const base = f.name.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' ').replace(/\s+/g, ' ').trim()
+    if (isSingle) return titlePrefix || base
+    return titlePrefix ? `${titlePrefix} — ${base}` : base
+  }
+
+  // Uploads a single file through the chosen backend.
+  // onProgress(stage, pct) reports 0-100 within this file.
+  async function uploadOne(
+    f: File, title: string, fd: FormData,
+    onProgress: (stage: UploadStage, pct: number) => void,
+  ): Promise<{ ok: boolean; error?: string; message?: string }> {
+    const meta = {
+      title,
+      description: String(fd.get('description') || ''),
+      resourceTypeId: String(fd.get('resourceTypeId') || ''),
+      universityId: universityId || null,
+      courseId: courseId || null,
+      semesterId: semesterId || null,
+      subjectId: subjectId || null,
+      year: String(fd.get('year') || '') || null,
+      tags: String(fd.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean),
+      fileName: f.name,
+      fileSize: f.size,
+    }
+
+    // B2: browser → Backblaze directly via presigned URL (any size).
+    if (storage === 'b2') {
+      const pRes = await fetch('/api/upload/presign', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta),
+      })
+      const pJson = await pRes.json().catch(() => ({}))
+      if (!pRes.ok) return { ok: false, error: pJson.error || 'Could not start upload' }
+
+      const putRes = await fetch(pJson.uploadUrl, { method: 'PUT', body: f, headers: { 'Content-Type': 'application/pdf' } })
+      if (!putRes.ok) return { ok: false, error: 'Direct upload to storage failed — please retry' }
+
+      onProgress('saving', 60)
+      const cRes = await fetch('/api/upload/complete', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...meta, fileUrl: pJson.fileUrl, fileSize: f.size }),
+      })
+      const json = await cRes.json().catch(() => ({}))
+      if (!cRes.ok) return { ok: false, error: json.error || 'Upload failed' }
+      onProgress('approval', 90)
+      return { ok: true, message: json.message }
+    }
+
+    // Non-B2 backends: >4MB files go up in ~3MB chunks, reassembled server-side.
+    if (f.size > 4 * 1024 * 1024) {
+      const uploadId = crypto.randomUUID()
+      const CHUNK = 3 * 1024 * 1024
+      const total = Math.ceil(f.size / CHUNK)
+
+      for (let i = 0; i < total; i++) {
+        const blob = f.slice(i * CHUNK, (i + 1) * CHUNK)
+        const cRes = await fetch(`/api/upload/chunk?uploadId=${uploadId}&index=${i}&total=${total}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream' },
+          body: blob,
+        })
+        if (!cRes.ok) {
+          const j = await cRes.json().catch(() => ({}))
+          return { ok: false, error: j.error || `Chunk ${i + 1}/${total} failed` }
+        }
+        onProgress('uploading', Math.round(((i + 1) / total) * 55))
+      }
+
+      onProgress('saving', 70)
+      const cRes = await fetch('/api/upload/chunked', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...meta, storage, uploadId, totalChunks: total }),
+      })
+      const json = await cRes.json().catch(() => ({}))
+      if (!cRes.ok) return { ok: false, error: json.error || 'Upload failed' }
+      onProgress('approval', 92)
+      return { ok: true, message: json.message }
+    }
+
+    // Small file: single multipart request.
+    const up = new FormData()
+    up.append('file', f)
+    up.set('title', title)
+    up.set('description', meta.description)
+    up.set('resourceTypeId', meta.resourceTypeId)
+    up.set('universityId', universityId || '')
+    up.set('courseId', courseId || '')
+    up.set('semesterId', semesterId || '')
+    up.set('subjectId', subjectId || '')
+    up.set('storage', storage)
+    up.set('year', meta.year || '')
+    up.set('tags', meta.tags.join(','))
+
+    onProgress('uploading', 40)
+    const res = await fetch('/api/upload', { method: 'POST', body: up })
+    onProgress('saving', 70)
+    const json = await res.json().catch(() => ({}))
+    if (!res.ok) return { ok: false, error: json.error || 'Upload failed' }
+    onProgress('approval', 90)
+    return { ok: true, message: json.message }
   }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
-    if (!file) { setError('Please select a PDF file'); return }
+    if (files.length === 0) { setError('Please add at least one PDF file'); return }
     setLoading(true); setError(''); setSuccess('')
 
-    setUploadStage('uploading'); setUploadProgress(25)
+    const fd = new FormData(e.currentTarget)
+    const titlePrefix = String(fd.get('title') || '').trim()
+    const isSingle = files.length === 1
 
-    try {
-      const fd = new FormData(e.currentTarget)
-      fd.append('file', file)
-      fd.set('universityId', universityId || '')
-      fd.set('courseId', courseId || '')
-      fd.set('semesterId', semesterId || '')
-      fd.set('subjectId', subjectId || '')
-      fd.set('storage', storage)
+    let succeeded = 0
+    const failures: string[] = []
 
-      const meta = {
-        title: String(fd.get('title') || ''),
-        description: String(fd.get('description') || ''),
-        resourceTypeId: String(fd.get('resourceTypeId') || ''),
-        universityId: universityId || null,
-        courseId: courseId || null,
-        semesterId: semesterId || null,
-        subjectId: subjectId || null,
-        year: String(fd.get('year') || '') || null,
-        tags: String(fd.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean),
-        fileName: file.name,
-        fileSize: file.size,
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i]
+      const title = fileTitle(f, titlePrefix, isSingle)
+      setCurrentFile(`${i + 1}/${files.length}: ${f.name}`)
+
+      let result: { ok: boolean; error?: string; message?: string }
+      try {
+        result = await uploadOne(f, title, fd, (stage, pct) => {
+          setUploadStage(stage)
+          // Map per-file progress into overall batch progress
+          setUploadProgress(Math.round(((i + pct / 100) / files.length) * 100))
+        })
+      } catch (err: any) {
+        result = { ok: false, error: err?.message || 'Network error' }
       }
 
-      // B2 uploads go browser → Backblaze directly via presigned URL,
-      // bypassing Vercel's ~4.5MB request body limit.
-      if (storage === 'b2') {
-        const pRes = await fetch('/api/upload/presign', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(meta),
-        })
-        const pJson = await pRes.json().catch(() => ({}))
-        if (!pRes.ok) { setError(pJson.error || 'Could not start upload'); setUploadStage(null); return }
-
-        const putRes = await fetch(pJson.uploadUrl, { method: 'PUT', body: file, headers: { 'Content-Type': 'application/pdf' } })
-        if (!putRes.ok) { setError('Direct upload to storage failed — please retry'); setUploadStage(null); return }
-
-        setUploadStage('saving'); setUploadProgress(60)
-
-        const cRes = await fetch('/api/upload/complete', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...meta, fileUrl: pJson.fileUrl, fileSize: file.size }),
-        })
-        const json = await cRes.json().catch(() => ({}))
-        if (!cRes.ok) { setError(json.error || 'Upload failed'); setUploadStage(null); return }
-
-        setUploadStage('approval'); setUploadProgress(85)
-        setSuccess(json.message || '✅ Submitted for approval!')
-        setUploadStage('done'); setUploadProgress(100)
-        setTimeout(() => router.push('/admin'), 2500)
-        return
+      if (result.ok) {
+        succeeded++
+      } else {
+        failures.push(`${f.name}: ${result.error || 'failed'}`)
       }
+    }
 
-      // Non-B2 backends can't receive >4MB in one request (Vercel limit),
-      // so upload the file in ~3MB chunks and reassemble server-side.
-      if (file.size > 4 * 1024 * 1024) {
-        const uploadId = crypto.randomUUID()
-        const CHUNK = 3 * 1024 * 1024
-        const total = Math.ceil(file.size / CHUNK)
+    setCurrentFile('')
+    setUploadStage('done'); setUploadProgress(100)
 
-        for (let i = 0; i < total; i++) {
-          const blob = file.slice(i * CHUNK, (i + 1) * CHUNK)
-          const cRes = await fetch(`/api/upload/chunk?uploadId=${uploadId}&index=${i}&total=${total}`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/octet-stream' },
-            body: blob,
-          })
-          if (!cRes.ok) {
-            const j = await cRes.json().catch(() => ({}))
-            setError(j.error || `Chunk ${i + 1}/${total} failed — please retry`)
-            setUploadStage(null)
-            return
-          }
-          setUploadProgress(Math.round(((i + 1) / total) * 55))
-        }
-
-        setUploadStage('saving'); setUploadProgress(70)
-
-        const cRes = await fetch('/api/upload/chunked', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...meta, storage, uploadId, totalChunks: total }),
-        })
-        const json = await cRes.json().catch(() => ({}))
-        if (!cRes.ok) { setError(json.error || 'Upload failed'); setUploadStage(null); return }
-
-        setUploadStage('approval'); setUploadProgress(90)
-        setSuccess(json.message || '✅ Submitted for approval!')
-        setUploadStage('done'); setUploadProgress(100)
-        setTimeout(() => router.push('/admin'), 2500)
-        return
-      }
-
-      const res = await fetch('/api/upload', { method: 'POST', body: fd })
-
-      setUploadStage('saving'); setUploadProgress(60)
-
-      const json = await res.json().catch(() => ({}))
-      if (!res.ok) { setError(json.error || 'Upload failed'); setUploadStage(null); return }
-
-      setUploadStage('approval'); setUploadProgress(85)
-
-      setSuccess(json.message || '✅ Submitted for approval!')
-      setUploadStage('done'); setUploadProgress(100)
-
+    if (failures.length === 0) {
+      setSuccess(`✅ ${succeeded} file${succeeded > 1 ? 's' : ''} submitted for approval!`)
+      setFiles([])
       setTimeout(() => router.push('/admin'), 2500)
-    } catch (err: any) {
-      setError(err.message || 'Upload failed')
-      setUploadStage(null)
-    } finally { setLoading(false) }
+    } else {
+      setError(`⚠️ ${succeeded} uploaded, ${failures.length} failed:\n${failures.slice(0, 5).join('\n')}${failures.length > 5 ? `\n…and ${failures.length - 5} more` : ''}`)
+      // Keep successful files removed so a retry doesn't duplicate them
+      setFiles(prev => prev.filter(f => failures.some(fail => fail.startsWith(f.name))))
+    }
+    setLoading(false)
   }
 
   const inp: any = { width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 14, outline: 'none', boxSizing: 'border-box', background: '#fff' }
@@ -198,6 +250,7 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
         <div>
           <div style={{ fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }}>
             {uploadStage === 'uploading' && storage === 'drive' ? 'Uploading to Google Drive...' : uploadStage === 'uploading' && storage === 'r2' ? 'Uploading to Cloudflare R2...' : uploadStage === 'uploading' && storage === 'b2' ? 'Uploading to Backblaze B2...' : stageLabels[uploadStage]}
+            {currentFile && <span style={{ color: '#64748b', fontWeight: 500 }}> — {currentFile}</span>}
           </div>
           <div style={{ width: '100%', background: '#f1f5f9', borderRadius: 8, overflow: 'hidden', height: 8 }}>
             <div
@@ -214,8 +267,9 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       )}
 
       <div>
-        <label style={lbl}>Title *</label>
-        <input name="title" required placeholder="e.g. Mathematics Unit 1 Notes" style={inp} disabled={loading} />
+        <label style={lbl}>Title / Prefix {files.length <= 1 ? '*' : '(optional)'}</label>
+        <input name="title" required={files.length <= 1} placeholder={files.length > 1 ? 'Optional prefix — each file keeps its own name' : 'e.g. Mathematics Unit 1 Notes'} style={inp} disabled={loading} />
+        {files.length > 1 && <div style={{ fontSize: 12, color: '#64748b', marginTop: 4 }}>Bulk mode: each resource is titled from its filename (prefix + filename if you enter one above)</div>}
       </div>
 
       <div>
@@ -268,10 +322,58 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       </div>
 
       <div>
-        <label style={lbl}>PDF File * (max 50MB)</label>
-        <input type="file" accept=".pdf,application/pdf" onChange={handleFile} required disabled={loading}
-          style={{ ...inp, padding: '8px', cursor: 'pointer' }} />
-        {file && <div style={{ marginTop: 6, fontSize: 13, color: '#16a34a', fontWeight: 600 }}>✅ {file.name} ({(file.size / 1024 / 1024).toFixed(1)} MB)</div>}
+        <label style={lbl}>PDF Files * (PDF only, max 50MB each — drag &amp; drop or click to browse)</label>
+        <div
+          onDragOver={e => { e.preventDefault(); setDragOver(true) }}
+          onDragLeave={() => setDragOver(false)}
+          onDrop={e => { e.preventDefault(); setDragOver(false); addFiles(e.dataTransfer.files) }}
+          style={{
+            border: `2px dashed ${dragOver ? '#2563eb' : '#cbd5e1'}`,
+            borderRadius: 12, padding: files.length ? '12px' : '28px 16px',
+            background: dragOver ? '#eff6ff' : '#f8fafc',
+            textAlign: 'center', transition: 'all .15s', cursor: 'pointer',
+          }}
+          onClick={() => document.getElementById('bulk-file-input')?.click()}
+        >
+          <input
+            id="bulk-file-input"
+            type="file"
+            accept=".pdf,application/pdf"
+            multiple
+            onChange={e => { addFiles(e.target.files); e.target.value = '' }}
+            disabled={loading}
+            style={{ display: 'none' }}
+          />
+          {files.length === 0 ? (
+            <div>
+              <div style={{ fontSize: 32, marginBottom: 8 }}>📄</div>
+              <div style={{ fontSize: 14, fontWeight: 600, color: '#475569' }}>Drop PDF files here, or click to browse</div>
+              <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>Select multiple files at once — each keeps its filename as the title</div>
+            </div>
+          ) : (
+            <div style={{ textAlign: 'left' }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: '#059669', marginBottom: 8 }}>
+                ✅ {files.length} file{files.length > 1 ? 's' : ''} selected — drop more to add
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
+                {files.map((f, i) => (
+                  <div key={`${f.name}-${f.size}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 10, background: '#fff', border: '1px solid #e2e8f0', borderRadius: 8, padding: '8px 12px' }}>
+                    <span style={{ fontSize: 16 }}>📕</span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: '#0f172a', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.name}</div>
+                      <div style={{ fontSize: 11, color: '#64748b' }}>{(f.size / 1024 / 1024).toFixed(1)} MB</div>
+                    </div>
+                    <button type="button" onClick={ev => { ev.stopPropagation(); removeFile(i) }} disabled={loading}
+                      style={{ background: 'none', border: 'none', color: '#dc2626', fontSize: 16, cursor: 'pointer', padding: '4px 8px' }}
+                      aria-label={`Remove ${f.name}`}>
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
       <div style={{ background: '#f8fafc', borderRadius: 12, padding: 20, border: '1px solid #e2e8f0' }}>
@@ -326,14 +428,14 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       </div>
 
       <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', gap: 12 }}>
-        <button type="submit" disabled={loading || !file} style={{
+        <button type="submit" disabled={loading || files.length === 0} style={{
           flex: 1, padding: '13px 24px',
-          background: (loading || !file) ? '#94a3b8' : 'linear-gradient(135deg,#2563eb,#4f46e5)',
+          background: (loading || files.length === 0) ? '#94a3b8' : 'linear-gradient(135deg,#2563eb,#4f46e5)',
           color: '#fff', fontWeight: 700, fontSize: 15, border: 'none', borderRadius: 10,
-          cursor: (loading || !file) ? 'not-allowed' : 'pointer',
+          cursor: (loading || files.length === 0) ? 'not-allowed' : 'pointer',
           width: isMobile ? '100%' : undefined,
         }}>
-          {loading ? '⏳ Uploading…' : '⬆️ Submit for Approval'}
+          {loading ? `⏳ Uploading ${files.length > 1 ? `${currentFile || ''}` : ''}…` : files.length > 1 ? `⬆️ Submit ${files.length} Files for Approval` : '⬆️ Submit for Approval'}
         </button>
         <button type="button" onClick={() => router.back()} disabled={loading}
           style={{ padding: '13px 20px', background: '#f1f5f9', color: '#374151', fontWeight: 600, fontSize: 15, border: 'none', borderRadius: 10, cursor: 'pointer', width: isMobile ? '100%' : undefined }}>
@@ -342,7 +444,7 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       </div>
 
       <div style={{ background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 10, padding: '12px 16px', fontSize: 13, color: '#1d4ed8' }}>
-        ℹ️ Only Title, Resource Type and PDF are required. All other fields are optional.
+        ℹ️ Resource Type and at least one PDF are required — everything else is optional. In bulk mode each file is titled from its filename.
       </div>
     </form>
   )
