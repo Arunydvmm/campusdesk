@@ -302,31 +302,7 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* STATS SECTION */}
-      <section className="cd-stats-section">
-        <div className="cd-stats-grid">
-          <div className="cd-stat-item">
-            <div className="cd-stat-icon">📚</div>
-            <div className="cd-stat-num">10K+</div>
-            <div className="cd-stat-label">Total Resources</div>
-          </div>
-          <div className="cd-stat-item">
-            <div className="cd-stat-icon">⬇️</div>
-            <div className="cd-stat-num">98K+</div>
-            <div className="cd-stat-label">Total Downloads</div>
-          </div>
-          <div className="cd-stat-item">
-            <div className="cd-stat-icon">🆓</div>
-            <div className="cd-stat-num">100%</div>
-            <div className="cd-stat-label">Free Content</div>
-          </div>
-          <div className="cd-stat-item">
-            <div className="cd-stat-icon">👥</div>
-            <div className="cd-stat-num">5K+</div>
-            <div className="cd-stat-label">Active Students</div>
-          </div>
-        </div>
-      </section>
+
 
       {/* EXPLORE RESOURCES SECTION */}
       <section className="cd-section">
@@ -391,55 +367,28 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* RECENTLY UPLOADED & TRENDING */}
+      {/* RECENTLY UPLOADED */}
       {recent.length > 0 && (
         <section className="cd-section">
           <div className="cd-section-inner">
-            <div className="cd-two-col-grid">
-              <div className="cd-recent-col">
-                <div className="cd-col-header">
-                  <h2 className="cd-col-h2">Recently Uploaded</h2>
-                  <Link href="/notes" className="cd-view-all">View All →</Link>
-                </div>
-                <div className="cd-resource-list">
-                  {recent.slice(0, 5).map((r: any, i: number) => (
-                    <Link href={'/resources/' + r.id} key={r.id} className="cd-list-item">
-                      <div className="cd-list-icon">📄</div>
-                      <div className="cd-list-content">
-                        <div className="cd-list-title">{r.title}</div>
-                        <div className="cd-list-meta">
-                          <span>{(r.subjects as any)?.name || 'General'}</span>
-                          <span>•</span>
-                          <span>Just now</span>
-                        </div>
-                      </div>
-                      <div className="cd-list-download">⬇️</div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
-              <div className="cd-trending-col">
-                <div className="cd-col-header">
-                  <h2 className="cd-col-h2">Trending Resources</h2>
-                  <Link href="/notes" className="cd-view-all">View All →</Link>
-                </div>
-                <div className="cd-resource-list">
-                  {recent.slice(0, 5).map((r: any, i: number) => (
-                    <Link href={'/resources/' + r.id} key={`trend-${r.id}`} className="cd-list-item">
-                      <div className="cd-list-icon">📄</div>
-                      <div className="cd-list-content">
-                        <div className="cd-list-title">{r.title}</div>
-                        <div className="cd-list-meta">
-                          <span>{(r.subjects as any)?.name || 'General'}</span>
-                          <span>•</span>
-                          <span>2.4K views</span>
-                        </div>
-                      </div>
-                      <div className="cd-list-download">⬇️</div>
-                    </Link>
-                  ))}
-                </div>
-              </div>
+            <div className="cd-col-header">
+              <h2 className="cd-col-h2">Recently Uploaded</h2>
+              <Link href="/notes" className="cd-view-all">View All →</Link>
+            </div>
+            <div className="cd-resource-list">
+              {recent.slice(0, 6).map((r: any, i: number) => (
+                <Link href={'/resources/' + r.id} key={r.id} className="cd-list-item">
+                  <div className="cd-list-icon">📄</div>
+                  <div className="cd-list-content">
+                    <div className="cd-list-title">{r.title}</div>
+                    <div className="cd-list-meta">
+                      <span>{(r.subjects as any)?.name || 'General'}</span>
+                      {(r.subjects as any)?.code && <span>({(r.subjects as any).code})</span>}
+                    </div>
+                  </div>
+                  <div className="cd-list-download">⬇️</div>
+                </Link>
+              ))}
             </div>
           </div>
         </section>
@@ -469,46 +418,7 @@ export default async function HomePage() {
         </LazySection>
       </section>
 
-      {/* COMMUNITY / TESTIMONIAL */}
-      <section className="cd-section-bg">
-        <div className="cd-section-inner">
-          <div className="cd-section-head">
-            <h2 className="cd-section-h2">Our Community - Trusted by Thousands of AKTU Students</h2>
-            <p className="cd-section-p">Join our growing community of learners and achievers.</p>
-          </div>
-          <div className="cd-community-stats">
-            <div className="cd-community-stat">
-              <div className="cd-community-num">5K+</div>
-              <div className="cd-community-label">Active Students</div>
-            </div>
-            <div className="cd-community-stat">
-              <div className="cd-community-num">4.8/5</div>
-              <div className="cd-community-label">User Rating</div>
-            </div>
-            <div className="cd-community-stat">
-              <div className="cd-community-num">100%</div>
-              <div className="cd-community-label">Trusted Platform</div>
-            </div>
-          </div>
-          <div className="cd-testimonial-card">
-            <div className="cd-testimonial-content">
-              <div className="cd-testimonial-quote">
-                "CampusDesk has been a game-changer for my studies. The notes are comprehensive and the PYQs helped me score 85% in my semester exams!"
-              </div>
-              <div className="cd-testimonial-author">
-                <div className="cd-testimonial-avatar">👤</div>
-                <div className="cd-testimonial-info">
-                  <div className="cd-testimonial-name">Arun Kumar Yadav</div>
-                  <div className="cd-testimonial-role">B.Tech CSE Student • AKTU</div>
-                </div>
-              </div>
-            </div>
-            <div className="cd-testimonial-graphic">
-              <div className="cd-together-text">Together We Learn Better</div>
-            </div>
-          </div>
-        </div>
-      </section>
+
 
       {/* FAQ structured data — helps Google rich results and AI answer engines */}
       {faqItems.length > 0 && (

@@ -34,14 +34,6 @@ export const homepageCSS = [
   ".cd-grad-cap{font-size:32px}",
   ".cd-overlay-msg{font-size:16px;font-weight:700;color:#8b5cf6}",
 
-  /* STATS SECTION */
-  ".cd-stats-section{padding:60px 24px;background:linear-gradient(135deg,#f5f3ff,#eef2ff)}",
-  ".cd-stats-grid{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:32px}",
-  ".cd-stat-item{text-align:center;padding:32px 24px;background:#fff;border-radius:20px;border:2px solid #e0e7ff;box-shadow:0 4px 20px rgba(139,92,246,0.1)}",
-  ".cd-stat-icon{font-size:36px;margin-bottom:12px}",
-  ".cd-stat-num{font-size:42px;font-weight:900;line-height:1;color:#8b5cf6;margin-bottom:4px}",
-  ".cd-stat-label{font-size:14px;color:#64748b;font-weight:600}",
-
   /* SECTIONS */
   ".cd-section{padding:80px 24px}",
   ".cd-section-bg{padding:80px 24px;background:#f8fafc}",
@@ -71,10 +63,9 @@ export const homepageCSS = [
   ".cd-ccard-uni{font-size:12px;color:#94a3b8;margin-bottom:16px}",
   ".cd-ccard-pill{display:inline-block;padding:5px 12px;border-radius:999px;background:#f5f3ff;color:#8b5cf6;font-size:11px;font-weight:700}",
 
-  /* TWO COLUMN RECENT/TRENDING */
-  ".cd-two-col-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(350px,1fr));gap:32px}",
+  /* RECENT RESOURCES LIST */
   ".cd-col-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}",
-  ".cd-col-h2{font-size:22px;font-weight:900;color:#0f172a;margin:0}",
+  ".cd-col-h2{font-size:26px;font-weight:900;color:#0f172a;margin:0}",
   ".cd-view-all{color:#8b5cf6;font-weight:700;text-decoration:none;font-size:14px}",
   ".cd-view-all:hover{text-decoration:underline}",
   ".cd-resource-list{display:flex;flex-direction:column;gap:12px}",
@@ -85,22 +76,6 @@ export const homepageCSS = [
   ".cd-list-title{font-size:14px;font-weight:700;color:#0f172a;margin-bottom:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
   ".cd-list-meta{font-size:12px;color:#94a3b8;display:flex;align-items:center;gap:8px}",
   ".cd-list-download{font-size:20px;flex-shrink:0}",
-
-  /* COMMUNITY / TESTIMONIAL */
-  ".cd-community-stats{display:flex;justify-content:center;gap:48px;margin-bottom:48px;flex-wrap:wrap}",
-  ".cd-community-stat{text-align:center}",
-  ".cd-community-num{font-size:48px;font-weight:900;color:#8b5cf6;margin-bottom:4px}",
-  ".cd-community-label{font-size:14px;color:#64748b;font-weight:600}",
-  ".cd-testimonial-card{display:flex;flex-direction:column;gap:24px;background:#fff;border-radius:24px;padding:40px;border:2px solid #e0e7ff;box-shadow:0 8px 32px rgba(139,92,246,0.1)}",
-  ".cd-testimonial-content{display:flex;flex-direction:column;gap:20px}",
-  ".cd-testimonial-quote{font-size:18px;color:#475569;line-height:1.8;font-style:italic}",
-  ".cd-testimonial-author{display:flex;align-items:center;gap:16px}",
-  ".cd-testimonial-avatar{width:56px;height:56px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#6366f1);display:flex;align-items:center;justify-content:center;font-size:28px}",
-  ".cd-testimonial-info{display:flex;flex-direction:column}",
-  ".cd-testimonial-name{font-size:16px;font-weight:800;color:#0f172a}",
-  ".cd-testimonial-role{font-size:13px;color:#64748b}",
-  ".cd-testimonial-graphic{text-align:center;padding:24px;background:linear-gradient(135deg,#f5f3ff,#eef2ff);border-radius:16px}",
-  ".cd-together-text{font-size:18px;font-weight:700;color:#8b5cf6}",
 
   /* FOOTER */
   ".cd-footer{background:#0f172a;padding:80px 24px 32px;color:#94a3b8}",
@@ -143,16 +118,8 @@ export const homepageCSS = [
   ".cd-cat-buttons{gap:10px}",
   ".cd-cat-btn{padding:10px 16px;font-size:13px}",
   ".cd-hero-overlay-text{flex-direction:column;gap:8px;padding:12px 20px}",
-  ".cd-stats-grid{grid-template-columns:1fr;gap:16px}",
-  ".cd-stat-item{padding:24px 16px}",
-  ".cd-stat-num{font-size:36px}",
   ".cd-grid-3{grid-template-columns:1fr}",
   ".cd-grid-4{grid-template-columns:1fr}",
-  ".cd-two-col-grid{grid-template-columns:1fr}",
-  ".cd-community-stats{gap:24px}",
-  ".cd-community-num{font-size:36px}",
-  ".cd-testimonial-card{padding:24px}",
-  ".cd-testimonial-quote{font-size:16px}",
   ".cd-footer-grid{grid-template-columns:1fr;gap:32px}",
   ".cd-footer-cols{grid-template-columns:1fr}",
   ".cd-footer-newsletter{flex-direction:column;align-items:stretch}",
@@ -162,7 +129,6 @@ export const homepageCSS = [
   "@media(min-width:641px) and (max-width:1023px){",
   ".cd-grid-3{grid-template-columns:repeat(2,1fr)}",
   ".cd-grid-4{grid-template-columns:repeat(2,1fr)}",
-  ".cd-two-col-grid{grid-template-columns:1fr}",
   ".cd-footer-grid{grid-template-columns:1fr}",
   ".cd-footer-cols{grid-template-columns:repeat(2,1fr)}",
   "}",
