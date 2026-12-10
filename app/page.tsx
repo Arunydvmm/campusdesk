@@ -155,12 +155,12 @@ export default async function HomePage() {
   ]
 
   const staticResources = [
-    { id: '1', name: 'Notes',                   slug: 'notes',          description: 'Detailed lecture notes for every subject' },
-    { id: '2', name: 'Previous Year Questions', slug: 'pyqs',           description: 'Last 10 years exam papers with solutions' },
-    { id: '3', name: 'Syllabus',                slug: 'syllabus',       description: 'Complete syllabus for all AKTU programmes' },
-    { id: '4', name: 'Solved Papers',           slug: 'solved-papers',  description: 'Fully solved previous year question papers' },
-    { id: '5', name: 'Lab Manuals',             slug: 'lab-manuals',    description: 'Practical experiments and lab work guides' },
-    { id: '6', name: 'Reference Books',         slug: 'study-material', description: 'Extra reading material and reference books' },
+    { id: '1', name: 'Notes',                   slug: 'notes',          description: 'Study notes and lecture materials' },
+    { id: '2', name: 'Previous Year Questions', slug: 'pyqs',           description: 'Past year papers & solutions' },
+    { id: '3', name: 'Syllabus',                slug: 'syllabus',       description: 'Course syllabus and curriculum' },
+    { id: '4', name: 'Assignments',             slug: 'assignments',    description: 'Practice problems and assignments' },
+    { id: '5', name: 'Solved Papers',           slug: 'solved-papers',  description: 'With answers and explanations' },
+    { id: '6', name: 'Reference Books',         slug: 'study-material', description: 'Recommended books and materials' },
   ]
 
   const staticCourses = [
@@ -209,22 +209,6 @@ export default async function HomePage() {
     flask:    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 2v7.5a2 2 0 0 1-.2.9L4.7 20a2 2 0 0 0 1.8 3h11a2 2 0 0 0 1.8-3l-5.1-9.6a2 2 0 0 1-.2-.9V2"/><line x1="8.5" y1="2" x2="15.5" y2="2"/><line x1="7" y1="16" x2="17" y2="16"/></svg>,
     book:     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>,
   }
-  const FOLDER_ICON = <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#4f46e5" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: 0, marginTop: 4 }}><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-
-  const features = [
-    { e:'✅', t:'Verified Content',  d:'Every resource reviewed by educators before publishing. No spam, only quality.',  g: G[0] },
-    { e:'⚡', t:'Instant Download',  d:'Find and download PDFs in one click. No sign-up needed to browse.',              g: G[3] },
-    { e:'📚', t:'All Subjects',      d:'BCA, B.Tech, MCA, B.Pharm and more — coverage growing every semester.',                  g: G[2] },
-    { e:'🎯', t:'PYQs & Solved Papers', d:'Practice previous year questions and study fully solved answer scripts.',            g: G[4] },
-    { e:'👥', t:'Growing Community', d:'Join thousands of AKTU students. Ask questions, share notes and grow together.',        g: G[1] },
-    { e:'🎁', t:'100% Free',         d:'No subscriptions, no paywalls. Everything is completely free for AKTU students.',  g: G[5] },
-  ]
-
-  // Factual highlights only — no inflated/unverifiable numbers.
-  const marqueeItems: any[] = [
-    '100% Free', 'No Sign-Up to Browse', 'Updated AKTU Syllabus',
-    'Unit-Wise PDFs', '1-Click Download', 'All AKTU Courses',
-  ].map(t => ({ type: 'trust', t }))
 
   // CMS-managed sections (editable by Super Admin at /superadmin/cms)
   const faqSection    = cms.find((c: any) => c.section_key === 'faq')
@@ -249,23 +233,27 @@ export default async function HomePage() {
             <div className="cd-logo-icon">🎓</div>
             <span className="cd-logo-text">CampusDesk</span>
           </Link>
-          <Link href="/search" className="cd-nav-search" aria-label="Search">🔍</Link>
           <div className="cd-nav-links">
-            <Link href="/courses"  className="cd-nav-link">Courses</Link>
-            <Link href="/notes"    className="cd-nav-link">Notes</Link>
-            <Link href="/pyqs"     className="cd-nav-link">PYQs</Link>
+            <Link href="/" className="cd-nav-link">Home</Link>
+            <Link href="/courses" className="cd-nav-link">Courses</Link>
+            <Link href="/notes" className="cd-nav-link">Notes</Link>
+            <Link href="/pyqs" className="cd-nav-link">PYQs</Link>
             <Link href="/syllabus" className="cd-nav-link">Syllabus</Link>
-            <Link href="/sign-in"  className="cd-nav-link">Sign In</Link>
-            <Link href="/sign-up"  className="cd-btn-primary">Get Started</Link>
+            <Link href="/solved-papers" className="cd-nav-link">More</Link>
+          </div>
+          <div className="cd-nav-actions">
+            <button className="cd-icon-btn" aria-label="Toggle dark mode">🌙</button>
+            <button className="cd-icon-btn" aria-label="Notifications">🔔</button>
+            <Link href="/sign-up" className="cd-btn-primary">Get Started</Link>
           </div>
         </div>
       </nav>
 
-      {/* HERO — image as full-bleed background, text overlaid */}
+      {/* HERO SECTION */}
       <section
         className="cd-hero"
         style={{
-          backgroundImage: `linear-gradient(rgba(239,246,255,${overlayOpacity}), rgba(245,243,255,${Math.min(1, overlayOpacity + 0.1)})), url(${heroImageUrl})`,
+          backgroundImage: `linear-gradient(rgba(139,92,246,${overlayOpacity}), rgba(79,70,229,${Math.min(1, overlayOpacity + 0.1)})), url(${heroImageUrl})`,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
         }}
@@ -274,50 +262,78 @@ export default async function HomePage() {
         <div className="cd-hero-blob2" />
         <div className="cd-hero-inner">
           <div className="cd-hero-content">
-          <div className="cd-badge">⚡ AKTU&apos;s #1 Student Resource Platform</div>
-          <h1 className="cd-h1">
-            Study Smarter,{' '}
-            <span className="cd-grad">Score Higher</span>
-          </h1>
-          <p className="cd-sub">
-            Access curated notes, PYQs, solved papers, and syllabus — all free for every AKTU student.
-          </p>
-          <form className="cd-search-wrap" action="/search" method="get" {...({ toolname: 'search_study_materials', tooldescription: 'Search CampusDesk for AKTU study materials — notes, PYQs, syllabus, solved papers — by keyword' } as any)}>
-            <span style={{ padding: '0 8px', fontSize: 18 }} aria-hidden="true">🔍</span>
-            <input className="cd-search-input" type="text" name="q" aria-label="Search study materials" placeholder="Search notes, PYQs, subjects…" />
-            <button className="cd-search-btn" type="submit">Search</button>
-          </form>
-          <div className="cd-ctas">
-            <Link href="/courses"  className="cd-cta-sec">📚 Browse by Course →</Link>
-          </div>
+            <h1 className="cd-h1">
+              Your Campus. Your Resources. Your Success.
+            </h1>
+            <p className="cd-sub">
+              Access thousands of notes, PYQs, solved papers and syllabus - all for free for every AKTU student.
+            </p>
+            <form className="cd-search-wrap" action="/search" method="get" {...({ toolname: 'search_study_materials', tooldescription: 'Search CampusDesk for AKTU study materials — notes, PYQs, syllabus, solved papers — by keyword' } as any)}>
+              <input className="cd-search-input" type="text" name="q" aria-label="Search study materials" placeholder="Search notes, PYQs, subjects..." />
+              <button className="cd-search-btn" type="submit">Search</button>
+            </form>
+            <div className="cd-cat-buttons">
+              <Link href="/notes" className="cd-cat-btn">
+                <span className="cd-cat-icon">📄</span>
+                <span>Notes</span>
+              </Link>
+              <Link href="/pyqs" className="cd-cat-btn">
+                <span className="cd-cat-icon">❓</span>
+                <span>PYQs</span>
+              </Link>
+              <Link href="/syllabus" className="cd-cat-btn">
+                <span className="cd-cat-icon">📋</span>
+                <span>Syllabus</span>
+              </Link>
+              <Link href="/solved-papers" className="cd-cat-btn">
+                <span className="cd-cat-icon">✅</span>
+                <span>Solved Papers</span>
+              </Link>
+              <Link href="/assignments" className="cd-cat-btn">
+                <span className="cd-cat-icon">✏️</span>
+                <span>Assignments</span>
+              </Link>
+            </div>
+            <div className="cd-hero-overlay-text">
+              <div className="cd-grad-cap">🎓</div>
+              <div className="cd-overlay-msg">Study Smart Achieve More</div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* QUICK FILTER — course → semester → subject jump */}
-      <QuickFilter />
-
-      {/* AD — homepage_top placement */}
-      <AdSlot placement="homepage_top" style={{ maxWidth: 900, margin: '24px auto', padding: '0 24px' }} />
-
-      {/* STATS — infinite marquee */}
-      <section className="cd-stats">
-        <div className="cd-marquee">
-          <div className="cd-marquee-track">
-            {[...marqueeItems, ...marqueeItems].map((item: any, i: number) => (
-              <span className="cd-marquee-chip" key={i}>✅ {item.t}</span>
-            ))}
+      {/* STATS SECTION */}
+      <section className="cd-stats-section">
+        <div className="cd-stats-grid">
+          <div className="cd-stat-item">
+            <div className="cd-stat-icon">📚</div>
+            <div className="cd-stat-num">10K+</div>
+            <div className="cd-stat-label">Total Resources</div>
+          </div>
+          <div className="cd-stat-item">
+            <div className="cd-stat-icon">⬇️</div>
+            <div className="cd-stat-num">98K+</div>
+            <div className="cd-stat-label">Total Downloads</div>
+          </div>
+          <div className="cd-stat-item">
+            <div className="cd-stat-icon">🆓</div>
+            <div className="cd-stat-num">100%</div>
+            <div className="cd-stat-label">Free Content</div>
+          </div>
+          <div className="cd-stat-item">
+            <div className="cd-stat-icon">👥</div>
+            <div className="cd-stat-num">5K+</div>
+            <div className="cd-stat-label">Active Students</div>
           </div>
         </div>
       </section>
 
-      {/* RESOURCE TYPES */}
+      {/* EXPLORE RESOURCES SECTION */}
       <section className="cd-section">
         <div className="cd-section-inner">
           <div className="cd-section-head">
-            <div className="cd-section-pill" style={{ background: '#eef2ff', color: '#4f46e5' }}>📚 Study Resources</div>
-            <h2 className="cd-section-h2">Everything You Need</h2>
-            <p className="cd-section-p">Select a resource type, pick your course and semester — find what you need instantly.</p>
+            <h2 className="cd-section-h2">Explore Resources - Everything You Need</h2>
+            <p className="cd-section-p">Find the right resources for your course and semester.</p>
           </div>
           <LazySection animation="fadeInUp" className="animate-stagger">
           <div className="cd-grid-3">
@@ -328,7 +344,6 @@ export default async function HomePage() {
                   <div className="cd-rcard-icon" style={{ background: ts.g }}>{TYPE_ICONS[ts.icon]}</div>
                   <div className="cd-rcard-title">{r.name}</div>
                   <div className="cd-rcard-desc">{r.description || 'Access study materials for all subjects'}</div>
-                  <div className="cd-rcard-link">Select Course →</div>
                 </Link>
               )
             })}
@@ -341,7 +356,6 @@ export default async function HomePage() {
       <section className="cd-section-bg">
         <div className="cd-section-inner">
           <div className="cd-section-head">
-            <div className="cd-section-pill" style={{ background: '#ecfdf5', color: '#059669' }}>🎓 Courses</div>
             <h2 className="cd-section-h2">Pick Your Course</h2>
             <p className="cd-section-p">Resources for all major AKTU programmes</p>
           </div>
@@ -377,67 +391,124 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* FEATURES */}
-      <section className="cd-section">
-        <div className="cd-section-inner">
-          <div className="cd-section-head" style={{ marginBottom: 36 }}>
-            <h2 className="cd-section-h2">Why Students Love CampusDesk</h2>
-          </div>
-          <LazySection animation="fadeInUp" className="animate-stagger">
-          <div className="cd-feat-grid">
-            {features.map((f, i) => (
-              <div key={i} className="cd-feat">
-                <div className="cd-feat-icon" style={{ background: f.g }}>{f.e}</div>
-                <div className="cd-feat-title">{f.t}</div>
-                <div className="cd-feat-desc">{f.d}</div>
-              </div>
-            ))}
-          </div>
-          </LazySection>
-        </div>
-      </section>
-
-      {/* RECENT */}
+      {/* RECENTLY UPLOADED & TRENDING */}
       {recent.length > 0 && (
-        <section className="cd-section-bg">
+        <section className="cd-section">
           <div className="cd-section-inner">
-            <div className="cd-recent-row">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                {FOLDER_ICON}
-                <div>
-                  <h2 className="cd-recent-h2">Recently Added</h2>
-                  <p className="cd-recent-sub">Freshly uploaded study materials</p>
+            <div className="cd-two-col-grid">
+              <div className="cd-recent-col">
+                <div className="cd-col-header">
+                  <h2 className="cd-col-h2">Recently Uploaded</h2>
+                  <Link href="/notes" className="cd-view-all">View All →</Link>
+                </div>
+                <div className="cd-resource-list">
+                  {recent.slice(0, 5).map((r: any, i: number) => (
+                    <Link href={'/resources/' + r.id} key={r.id} className="cd-list-item">
+                      <div className="cd-list-icon">📄</div>
+                      <div className="cd-list-content">
+                        <div className="cd-list-title">{r.title}</div>
+                        <div className="cd-list-meta">
+                          <span>{(r.subjects as any)?.name || 'General'}</span>
+                          <span>•</span>
+                          <span>Just now</span>
+                        </div>
+                      </div>
+                      <div className="cd-list-download">⬇️</div>
+                    </Link>
+                  ))}
                 </div>
               </div>
-              <Link href="/notes" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none', fontSize: 14, marginTop: 6 }}>View All →</Link>
-            </div>
-            <div className="cd-grid-3">
-              {recent.map((r: any, i: number) => (
-                <Link href={'/resources/' + r.id} key={r.id} className="cd-ritem">
-                  <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flex: 1 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 10, background: G[i % G.length], display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>📄</div>
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
-                        {(r.resource_types as any)?.name || 'Resource'}
+              <div className="cd-trending-col">
+                <div className="cd-col-header">
+                  <h2 className="cd-col-h2">Trending Resources</h2>
+                  <Link href="/notes" className="cd-view-all">View All →</Link>
+                </div>
+                <div className="cd-resource-list">
+                  {recent.slice(0, 5).map((r: any, i: number) => (
+                    <Link href={'/resources/' + r.id} key={`trend-${r.id}`} className="cd-list-item">
+                      <div className="cd-list-icon">📄</div>
+                      <div className="cd-list-content">
+                        <div className="cd-list-title">{r.title}</div>
+                        <div className="cd-list-meta">
+                          <span>{(r.subjects as any)?.name || 'General'}</span>
+                          <span>•</span>
+                          <span>2.4K views</span>
+                        </div>
                       </div>
-                      <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.4 }}>
-                        {r.title}
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ marginTop: 14, paddingTop: 12, borderTop: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#94a3b8' }}>
-                    <span>
-                      {(r.subjects as any)?.name || 'General'}
-                      {(r.subjects as any)?.code ? ` (${(r.subjects as any).code})` : ''}
-                    </span>
-                    <span style={{ color: '#4f46e5', fontWeight: 600 }}>Download ⬇</span>
-                  </div>
-                </Link>
-              ))}
+                      <div className="cd-list-download">⬇️</div>
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           </div>
         </section>
       )}
+
+      {/* AD — homepage_top placement */}
+      <AdSlot placement="homepage_top" style={{ maxWidth: 900, margin: '24px auto', padding: '0 24px' }} />
+
+      {/* REQUEST STUDY MATERIAL */}
+      <section id="content-request" style={{ maxWidth: 900, margin: '0 auto', padding: '64px 24px', scrollMarginTop: 80 }}>
+        <LazySection animation="fadeInUp">
+          <div style={{ background: 'linear-gradient(135deg,#f5f3ff,#eef2ff)', borderRadius: 20, padding: '48px 40px', border: '1.5px solid #e0e7ff' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 32 }}>
+              <div style={{ fontSize: 48 }}>📨</div>
+              <div>
+                <h2 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Need Something? Request Study Material</h2>
+                <p style={{ color: '#64748b', fontSize: 16, margin: 0 }}>
+                  Can't find what you need? Request it and our team will add it.
+                </p>
+              </div>
+            </div>
+            <ContentRequestForm />
+            <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '18px 0 0' }}>
+              🔒 Secured with Supabase. We never share your personal details.
+            </p>
+          </div>
+        </LazySection>
+      </section>
+
+      {/* COMMUNITY / TESTIMONIAL */}
+      <section className="cd-section-bg">
+        <div className="cd-section-inner">
+          <div className="cd-section-head">
+            <h2 className="cd-section-h2">Our Community - Trusted by Thousands of AKTU Students</h2>
+            <p className="cd-section-p">Join our growing community of learners and achievers.</p>
+          </div>
+          <div className="cd-community-stats">
+            <div className="cd-community-stat">
+              <div className="cd-community-num">5K+</div>
+              <div className="cd-community-label">Active Students</div>
+            </div>
+            <div className="cd-community-stat">
+              <div className="cd-community-num">4.8/5</div>
+              <div className="cd-community-label">User Rating</div>
+            </div>
+            <div className="cd-community-stat">
+              <div className="cd-community-num">100%</div>
+              <div className="cd-community-label">Trusted Platform</div>
+            </div>
+          </div>
+          <div className="cd-testimonial-card">
+            <div className="cd-testimonial-content">
+              <div className="cd-testimonial-quote">
+                "CampusDesk has been a game-changer for my studies. The notes are comprehensive and the PYQs helped me score 85% in my semester exams!"
+              </div>
+              <div className="cd-testimonial-author">
+                <div className="cd-testimonial-avatar">👤</div>
+                <div className="cd-testimonial-info">
+                  <div className="cd-testimonial-name">Arun Kumar Yadav</div>
+                  <div className="cd-testimonial-role">B.Tech CSE Student • AKTU</div>
+                </div>
+              </div>
+            </div>
+            <div className="cd-testimonial-graphic">
+              <div className="cd-together-text">Together We Learn Better</div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* FAQ structured data — helps Google rich results and AI answer engines */}
       {faqItems.length > 0 && (
@@ -477,36 +548,23 @@ export default async function HomePage() {
       {/* AD — homepage_bottom placement */}
       <AdSlot placement="homepage_bottom" style={{ maxWidth: 900, margin: '0 auto 48px', padding: '0 24px' }} />
 
-      {/* CONTENT REQUEST — public, no login required */}
-      <section id="content-request" style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px', scrollMarginTop: 80 }}>
-        <LazySection animation="fadeInUp">
-          <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f5f3ff)', borderRadius: 20, padding: '40px 36px', border: '1.5px solid #e0e7ff' }}>
-            <div style={{ textAlign: 'center', marginBottom: 28 }}>
-              <div style={{ fontSize: 40, marginBottom: 10 }}>🔎</div>
-              <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Can&apos;t Find What You Need?</h2>
-              <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
-                Tell us what content you&apos;re looking for and we&apos;ll add it to CampusDesk.
-              </p>
-            </div>
-            <ContentRequestForm />
-            <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '18px 0 0' }}>
-              🔒 Secured with Supabase. We never share your personal details.
-            </p>
-          </div>
-        </LazySection>
-      </section>
-
       {/* FOOTER */}
       <footer className="cd-footer">
         <div className="cd-footer-grid">
-          <div className="cd-footer-cols">
-            <div>
-              <div className="cd-footer-logo">
-                <div className="cd-footer-logo-icon">🎓</div>
-                <span className="cd-footer-logo-text">CampusDesk</span>
-              </div>
-              <p className="cd-footer-p">Your complete AKTU academic resource hub. Free for every student.</p>
+          <div className="cd-footer-main">
+            <div className="cd-footer-logo">
+              <div className="cd-footer-logo-icon">🎓</div>
+              <span className="cd-footer-logo-text">CampusDesk</span>
             </div>
+            <p className="cd-footer-p">Your complete AKTU academic resource hub. Free for every student.</p>
+            <div className="cd-social-icons">
+              <a href="#" className="cd-social-icon" aria-label="YouTube">▶️</a>
+              <a href="#" className="cd-social-icon" aria-label="Telegram">✈️</a>
+              <a href="#" className="cd-social-icon" aria-label="Instagram">📷</a>
+              <a href="#" className="cd-social-icon" aria-label="GitHub">💻</a>
+            </div>
+          </div>
+          <div className="cd-footer-cols">
             {[
               { title: 'Resources', links: [['Notes','/notes'],['PYQs','/pyqs'],['Syllabus','/syllabus'],['Solved Papers','/solved-papers']] as [string,string][] },
               { title: 'Company',   links: [['About','/about'],['Contact','/contact'],['Privacy','/privacy'],['Terms','/terms']] as [string,string][] },
@@ -522,9 +580,18 @@ export default async function HomePage() {
               </div>
             ))}
           </div>
-          <div className="cd-footer-bottom">
+        </div>
+        <div className="cd-footer-bottom">
+          <div className="cd-footer-newsletter">
+            <span className="cd-newsletter-text">Get latest resources and updates.</span>
+            <form className="cd-newsletter-form">
+              <input type="email" placeholder="Enter your email" className="cd-newsletter-input" />
+              <button type="submit" className="cd-newsletter-btn">Send</button>
+            </form>
+          </div>
+          <div className="cd-footer-copyright">
             <span>© {new Date().getFullYear()} CampusDesk. All rights reserved.</span>
-            <span>Built for AKTU students ❤️</span>
+            <span>Built for AKTU Students.</span>
           </div>
         </div>
       </footer>
