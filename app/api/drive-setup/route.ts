@@ -3,14 +3,19 @@ import { getUserProfile } from '@/lib/auth/session'
 import { testDriveConnection, diagnoseDriveEnv } from '@/lib/services/google-drive'
 
 export async function GET() {
-  const diag = diagnoseDriveEnv()
-
-  // env var names are only exposed to super admins
-  let isSuperAdmin = false
+  // Diagnostic endpoint — reveals Drive config state and deployment
+  // details (project id, commit). Super admin only.
   try {
     const profile = await getUserProfile() as any
-    isSuperAdmin = profile?.role === 'super_admin'
-  } catch {}
+    if (!profile || profile.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Super admin access required' }, { status: 403 })
+    }
+  } catch {
+    return NextResponse.json({ error: 'Super admin access required' }, { status: 403 })
+  }
+
+  const diag = diagnoseDriveEnv()
+  const isSuperAdmin = true
 
   // Human-readable summary of exactly what's wrong
   let summary: string

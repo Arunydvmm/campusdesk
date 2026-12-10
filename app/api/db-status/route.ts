@@ -1,7 +1,19 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@supabase/supabase-js'
+import { getUserProfile } from '@/lib/auth/session'
 
 export async function GET() {
+  // Diagnostic endpoint — exposes table names, row counts and the
+  // super admin's email. Super admin only.
+  try {
+    const profile = await getUserProfile() as any
+    if (!profile || profile.role !== 'super_admin') {
+      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    }
+  } catch {
+    return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+  }
+
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY!
   if (!url || !key) return NextResponse.json({ error: 'Missing env vars' }, { status: 500 })
