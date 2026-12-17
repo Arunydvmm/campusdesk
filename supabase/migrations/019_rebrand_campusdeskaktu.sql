@@ -1,107 +1,103 @@
 -- Migration: Rebrand from CampusDesk to CampusDeskAKTU
--- This updates all database records containing "campusdesk" or "CampusDesk"
+-- Run each section separately in Supabase SQL Editor
 
--- Update profiles table
+-- Part 1: Update profiles
 UPDATE profiles 
-SET 
-  full_name = REPLACE(full_name, 'CampusDesk', 'CampusDeskAKTU'),
-  email = REPLACE(email, 'campusdesk', 'campusdeskaktu'),
-  updated_at = NOW()
+SET full_name = REPLACE(full_name, 'CampusDesk', 'CampusDeskAKTU'),
+    email = REPLACE(email, 'campusdesk', 'campusdeskaktu'),
+    updated_at = NOW()
 WHERE full_name ILIKE '%campusdesk%' OR email ILIKE '%campusdesk%';
 
--- Update courses table
+-- Part 2: Update courses
 UPDATE courses 
-SET 
-  name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
-  code = REPLACE(code, 'campusdesk', 'campusdeskaktu'),
-  description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-  updated_at = NOW()
+SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
+    code = REPLACE(code, 'campusdesk', 'campusdeskaktu'),
+    description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
+    updated_at = NOW()
 WHERE name ILIKE '%campusdesk%' OR code ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
 
--- Update resources table
+-- Part 3: Update resources
 UPDATE resources 
-SET 
-  title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
-  description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-  updated_at = NOW()
+SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
+    description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
+    updated_at = NOW()
 WHERE title ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
 
--- Update tags array in resources (text[] type)
+-- Part 4: Update resources tags (text[] array)
 UPDATE resources 
-SET 
-  tags = (
-    SELECT array_agg(REPLACE(tag, 'campusdesk', 'campusdeskaktu'))
-    FROM unnest(tags) AS tag
-  )
+SET tags = (
+  SELECT array_agg(REPLACE(tag, 'campusdesk', 'campusdeskaktu'))
+  FROM unnest(tags) AS tag
+)
 WHERE tags IS NOT NULL AND array_length(tags, 1) > 0;
 
--- Update subjects table
-UPDATE subjects 
-SET 
-  name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
-  code = REPLACE(code, 'campusdesk', 'campusdeskaktu'),
-  description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-  updated_at = NOW()
-WHERE name ILIKE '%campusdesk%' OR code ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
-
--- Update universities table
-UPDATE universities 
-SET 
-  name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
-  description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-  updated_at = NOW()
-WHERE name ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
-
--- Update CMS content table (content is jsonb, cast to text)
+-- Part 5: Update CMS content (jsonb - combine both replacements)
 UPDATE cms_content 
-SET 
-  title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
-  content = REPLACE(content::text, 'CampusDesk', 'CampusDeskAKTU')::jsonb,
-  content = REPLACE(content::text, 'campusdesk', 'campusdeskaktu')::jsonb,
-  updated_at = NOW()
+SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
+    content = REPLACE(
+      REPLACE(content::text, 'CampusDesk', 'CampusDeskAKTU'),
+      'campusdesk', 'campusdeskaktu'
+    )::jsonb,
+    updated_at = NOW()
 WHERE title ILIKE '%campusdesk%' OR content::text ILIKE '%campusdesk%';
 
--- Update resource types table
+-- Part 6: Update subjects
+UPDATE subjects 
+SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
+    code = REPLACE(code, 'campusdesk', 'campusdeskaktu'),
+    description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
+    updated_at = NOW()
+WHERE name ILIKE '%campusdesk%' OR code ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
+
+-- Part 7: Update universities
+UPDATE universities 
+SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
+    description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
+    updated_at = NOW()
+WHERE name ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
+
+-- Part 8: Update resource types
 UPDATE resource_types 
-SET 
-  name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
-  description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-  updated_at = NOW()
+SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
+    description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
+    updated_at = NOW()
 WHERE name ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
 
--- Update semesters table
+-- Part 9: Update semesters
 UPDATE semesters 
-SET 
-  name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
-  description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-  updated_at = NOW()
+SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
+    description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
+    updated_at = NOW()
 WHERE name ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
 
--- Update notifications table
+-- Part 10: Update notifications
 UPDATE notifications 
-SET 
-  title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
-  message = REPLACE(message, 'CampusDesk', 'CampusDeskAKTU'),
-  message = REPLACE(message, 'campusdesk', 'campusdeskaktu'),
-  updated_at = NOW()
+SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
+    message = REPLACE(
+      REPLACE(message, 'CampusDesk', 'CampusDeskAKTU'),
+      'campusdesk', 'campusdeskaktu'
+    ),
+    updated_at = NOW()
 WHERE title ILIKE '%campusdesk%' OR message ILIKE '%campusdesk%';
 
--- Update queries table
+-- Part 11: Update queries
 UPDATE queries 
-SET 
-  subject = REPLACE(subject, 'CampusDesk', 'CampusDeskAKTU'),
-  message = REPLACE(message, 'CampusDesk', 'CampusDeskAKTU'),
-  message = REPLACE(message, 'campusdesk', 'campusdeskaktu'),
-  updated_at = NOW()
+SET subject = REPLACE(subject, 'CampusDesk', 'CampusDeskAKTU'),
+    message = REPLACE(
+      REPLACE(message, 'CampusDesk', 'CampusDeskAKTU'),
+      'campusdesk', 'campusdeskaktu'
+    ),
+    updated_at = NOW()
 WHERE subject ILIKE '%campusdesk%' OR message ILIKE '%campusdesk%';
 
--- Update content requests table
+-- Part 12: Update content requests
 UPDATE content_requests 
-SET 
-  title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
-  description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-  description = REPLACE(description, 'campusdesk', 'campusdeskaktu'),
-  updated_at = NOW()
+SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
+    description = REPLACE(
+      REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
+      'campusdesk', 'campusdeskaktu'
+    ),
+    updated_at = NOW()
 WHERE title ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
 
 -- Verify the changes
