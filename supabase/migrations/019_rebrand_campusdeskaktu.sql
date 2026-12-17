@@ -61,12 +61,10 @@ UPDATE resource_types
 SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU')
 WHERE name ILIKE '%campusdesk%';
 
--- Part 9: Update semesters
+-- Part 9: Update semesters (no description column)
 UPDATE semesters 
-SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU'),
-    description = REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
-    updated_at = NOW()
-WHERE name ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
+SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU')
+WHERE name ILIKE '%campusdesk%';
 
 -- Part 10: Update notifications
 UPDATE notifications 
