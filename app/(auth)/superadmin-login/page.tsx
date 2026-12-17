@@ -90,7 +90,7 @@ export default function SuperAdminLoginPage() {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <label style={lbl}>Email</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="superadmin@campusdesk.com" style={inp} />
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="superadmin@campusdeskaktu.com" style={inp} />
           </div>
           <div>
             <label style={lbl}>Password</label>

@@ -30,7 +30,7 @@ export default function SignInPage() {
           <Link href="/" style={{ textDecoration: 'none' }}>
             <div style={{ fontSize: 40, marginBottom: 8 }}>🎓</div>
             <div style={{ fontSize: 22, fontWeight: 800, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
-              CampusDesk
+              CampusDeskAKTU
             </div>
           </Link>
           <h1 style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', margin: '12px 0 4px' }}>Sign in to your account</h1>

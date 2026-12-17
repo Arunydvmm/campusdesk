@@ -136,10 +136,10 @@ INSERT INTO query_categories (name, description, is_active, display_order) VALUE
 -- =====================================================
 
 INSERT INTO website_settings (key, value, description) VALUES
-('site_name', '{"value": "CampusDesk"}', 'Website name'),
+('site_name', '{"value": "CampusDeskAKTU"}', 'Website name'),
 ('site_tagline', '{"value": "Your Complete Academic Resource Hub"}', 'Website tagline'),
-('site_description', '{"value": "CampusDesk provides comprehensive academic resources for AKTU students including notes, previous year questions, solved papers, and more."}', 'Website description'),
-('contact_email', '{"value": "support@campusdesk.com"}', 'Contact email address'),
+('site_description', '{"value": "CampusDeskAKTU provides comprehensive academic resources for AKTU students including notes, previous year questions, solved papers, and more."}', 'Website description'),
+('contact_email', '{"value": "support@campusdeskaktu.com"}', 'Contact email address'),
 ('social_links', '{"facebook": "", "twitter": "", "instagram": "", "linkedin": ""}', 'Social media links'),
 ('hero_title', '{"value": "Excel in Your Academics"}', 'Homepage hero title'),
 ('hero_subtitle', '{"value": "Access quality notes, PYQs, solved papers, and resources for AKTU courses"}', 'Homepage hero subtitle'),
@@ -152,11 +152,11 @@ INSERT INTO website_settings (key, value, description) VALUES
 -- =====================================================
 
 INSERT INTO website_pages (slug, title, seo_title, seo_description, is_published, content) VALUES
-('about', 'About CampusDesk', 'About Us - CampusDesk', 'Learn about CampusDesk - your complete academic resource platform for AKTU students', true, 
-'{"sections": [{"type": "hero", "title": "About CampusDesk", "content": "CampusDesk is a comprehensive academic resource platform designed specifically for AKTU students."}, {"type": "text", "content": "We provide quality study materials, previous year questions, solved papers, and all the resources you need to excel in your academics."}]}'),
+('about', 'About CampusDeskAKTU', 'About Us - CampusDeskAKTU', 'Learn about CampusDeskAKTU - your complete academic resource platform for AKTU students', true, 
+'{"sections": [{"type": "hero", "title": "About CampusDeskAKTU", "content": "CampusDeskAKTU is a comprehensive academic resource platform designed specifically for AKTU students."}, {"type": "text", "content": "We provide quality study materials, previous year questions, solved papers, and all the resources you need to excel in your academics."}]}'),
 
-('contact', 'Contact Us', 'Contact Us - CampusDesk', 'Get in touch with CampusDesk team for support and inquiries', true,
-'{"sections": [{"type": "hero", "title": "Contact Us", "content": "Have questions? We are here to help!"}, {"type": "contact_form", "email": "support@campusdesk.com"}]}');
+('contact', 'Contact Us', 'Contact Us - CampusDeskAKTU', 'Get in touch with CampusDeskAKTU team for support and inquiries', true,
+'{"sections": [{"type": "hero", "title": "Contact Us", "content": "Have questions? We are here to help!"}, {"type": "contact_form", "email": "support@campusdeskaktu.com"}]}');
 
 -- =====================================================
 -- NAVIGATION MENUS

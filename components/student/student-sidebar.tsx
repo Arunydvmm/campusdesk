@@ -25,7 +25,7 @@ export function StudentSidebar() {
       <div className="flex h-16 items-center gap-2 border-b px-6">
         <GraduationCap className="h-8 w-8 text-blue-600" />
         <div>
-          <div className="font-bold text-gray-900">CampusDesk</div>
+          <div className="font-bold text-gray-900">CampusDeskAKTU</div>
           <div className="text-xs text-gray-500">Student Portal</div>
         </div>
       </div>

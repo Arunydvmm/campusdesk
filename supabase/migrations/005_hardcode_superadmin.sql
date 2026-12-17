@@ -31,14 +31,14 @@ CREATE TRIGGER enforce_single_super_admin_trigger
 -- ============================================================
 -- CREATE THE SUPER ADMIN
 -- Change these values before running:
---   email:    superadmin@campusdesk.com
+--   email:    superadmin@campusdeskaktu.com
 --   password: SuperAdmin@123456  (min 8 chars)
 -- ============================================================
 
 DO $$
 DECLARE
   v_user_id    UUID;
-  v_email      TEXT := 'superadmin@campusdesk.com';
+  v_email      TEXT := 'superadmin@campusdeskaktu.com';
   v_password   TEXT := 'SuperAdmin@123456';
   v_full_name  TEXT := 'Super Administrator';
 BEGIN

@@ -1,6 +1,6 @@
 export const metadata = {
-  title: 'About Us — CampusDesk',
-  description: 'CampusDesk is a free academic resource platform for AKTU students. Learn about our mission to make quality study materials accessible to every student.',
+  title: 'About Us — CampusDeskAKTU',
+  description: 'CampusDeskAKTU is a free academic resource platform for AKTU students. Learn about our mission to make quality study materials accessible to every student.',
 }
 
 import Link from 'next/link'
@@ -28,7 +28,7 @@ export default function AboutPage() {
           <div style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.1em', color: 'rgba(255,255,255,0.7)', marginBottom: 16 }}>
             <Link href="/" style={{ color: 'rgba(255,255,255,0.7)', textDecoration: 'none' }}>Home</Link> › About
           </div>
-          <h1 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', fontWeight: 900, margin: '0 0 20px' }}>About CampusDesk</h1>
+          <h1 style={{ fontSize: 'clamp(2rem,5vw,3.5rem)', fontWeight: 900, margin: '0 0 20px' }}>About CampusDeskAKTU</h1>
           <p style={{ fontSize: 20, color: 'rgba(255,255,255,0.85)', maxWidth: 600, margin: '0 auto' }}>
             Making quality academic resources accessible to every AKTU student — completely free.
           </p>
@@ -41,7 +41,7 @@ export default function AboutPage() {
           <div style={{ fontSize: 48, marginBottom: 16 }}>🎯</div>
           <h2 style={{ fontSize: 24, fontWeight: 900, color: '#0f172a', marginBottom: 12 }}>Our Mission</h2>
           <p style={{ fontSize: 17, color: '#475569', lineHeight: 1.7, maxWidth: 600, margin: '0 auto' }}>
-            CampusDesk was created with one goal — to make quality study materials available to every AKTU student, regardless of their background. We believe every student deserves access to the best resources for exam preparation.
+            CampusDeskAKTU was created with one goal — to make quality study materials available to every AKTU student, regardless of their background. We believe every student deserves access to the best resources for exam preparation.
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export default function AboutPage() {
 
         {/* Disclaimer */}
         <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '20px 24px', marginBottom: 32, fontSize: 14, color: '#92400e' }}>
-          <strong>📌 Disclaimer:</strong> CampusDesk is an independent student resource platform and is not officially affiliated with Dr. A.P.J. Abdul Kalam Technical University (AKTU). All trademarks belong to their respective owners.
+          <strong>📌 Disclaimer:</strong> CampusDeskAKTU is an independent student resource platform and is not officially affiliated with Dr. A.P.J. Abdul Kalam Technical University (AKTU). All trademarks belong to their respective owners.
         </div>
 
         <div style={{ textAlign: 'center' }}>

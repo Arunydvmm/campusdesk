@@ -6,8 +6,8 @@ import { getManifest, manifestSearch, manifestToRow } from '@/lib/manifest'
 import type { Metadata } from 'next'
 
 export const metadata: Metadata = {
-  title: 'Search — CampusDesk',
-  description: 'Search notes, PYQs and study materials on CampusDesk.',
+  title: 'Search — CampusDeskAKTU',
+  description: 'Search notes, PYQs and study materials on CampusDeskAKTU.',
 }
 
 async function searchResources(q: string) {
@@ -50,7 +50,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         <div style={{ marginBottom: 32 }}>
           <Link href="/" style={{ color: '#2563eb', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← Back to Home</Link>
           <h1 style={{ fontSize: 30, fontWeight: 900, color: '#0f172a', margin: '12px 0 6px' }}>
-            {query ? <>Results for &ldquo;{query}&rdquo;</> : 'Search CampusDesk'}
+            {query ? <>Results for &ldquo;{query}&rdquo;</> : 'Search CampusDeskAKTU'}
           </h1>
           <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
             {query

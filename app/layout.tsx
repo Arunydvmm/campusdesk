@@ -7,35 +7,35 @@ import JsonLd from "@/components/JsonLd";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app'
-const SITE_NAME = 'CampusDesk'
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
+const SITE_NAME = 'CampusDeskAKTU'
 const SITE_DESC = 'Free AKTU study materials — notes, previous year questions (PYQs), solved papers, syllabus, assignments and lab manuals for BCA, B.Tech CSE, B.Tech IT, MCA and all semesters.'
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'CampusDesk — Free AKTU Notes, PYQs, Syllabus & Assignments',
-    template: '%s | CampusDesk'
+    default: 'CampusDeskAKTU — Free AKTU Notes, PYQs, Syllabus & Assignments',
+    template: '%s | CampusDeskAKTU'
   },
   description: SITE_DESC,
   keywords: ['AKTU notes', 'AKTU PYQ', 'AKTU previous year questions', 'AKTU syllabus', 'AKTU assignment', 'BCA notes', 'BCA PYQ', 'B.Tech notes', 'B.Tech PYQ', 'MCA notes', 'study materials', 'free study material', 'AKTU study material', 'Dr A.P.J. Abdul Kalam Technical University', 'lab manual', 'solved papers'],
-  authors: [{ name: 'CampusDesk' }],
-  creator: 'CampusDesk',
-  publisher: 'CampusDesk',
+  authors: [{ name: 'CampusDeskAKTU' }],
+  creator: 'CampusDeskAKTU',
+  publisher: 'CampusDeskAKTU',
   category: 'education',
-  applicationName: 'CampusDesk',
+  applicationName: 'CampusDeskAKTU',
   alternates: { canonical: '/' },
   openGraph: {
     type: 'website',
     locale: 'en_IN',
     url: SITE_URL,
     siteName: SITE_NAME,
-    title: 'CampusDesk — Free AKTU Notes, PYQs, Syllabus & Assignments',
+    title: 'CampusDeskAKTU — Free AKTU Notes, PYQs, Syllabus & Assignments',
     description: SITE_DESC,
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'CampusDesk — Free AKTU Notes, PYQs & Syllabus',
+    title: 'CampusDeskAKTU — Free AKTU Notes, PYQs & Syllabus',
     description: SITE_DESC,
   },
   robots: {
@@ -76,7 +76,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <meta name="theme-color" content="#2563eb" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="apple-mobile-web-app-title" content="CampusDesk" />
+        <meta name="apple-mobile-web-app-title" content="CampusDeskAKTU" />
         <link rel="manifest" href="/manifest.json" />
         <style>{`
           *, *::before, *::after { box-sizing: border-box; }
@@ -98,7 +98,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {
               "@type": "Organization",
               "@id": `${SITE_URL}/#organization`,
-              "name": "CampusDesk",
+              "name": "CampusDeskAKTU",
               "url": SITE_URL,
               "logo": `${SITE_URL}/favicon.ico`,
               "description": SITE_DESC,
@@ -106,7 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {
               "@type": "WebSite",
               "@id": `${SITE_URL}/#website`,
-              "name": "CampusDesk",
+              "name": "CampusDeskAKTU",
               "url": SITE_URL,
               "description": SITE_DESC,
               "publisher": { "@id": `${SITE_URL}/#organization` },

@@ -247,7 +247,7 @@ export default async function HomePage() {
         <div className="cd-nav-inner">
           <Link href="/" className="cd-logo">
             <div className="cd-logo-icon">🎓</div>
-            <span className="cd-logo-text">CampusDesk</span>
+            <span className="cd-logo-text">CampusDeskAKTU</span>
           </Link>
           <Link href="/search" className="cd-nav-search" aria-label="Search">🔍</Link>
           <div className="cd-nav-links">
@@ -282,7 +282,7 @@ export default async function HomePage() {
           <p className="cd-sub">
             Access curated notes, PYQs, solved papers, and syllabus — all free for every AKTU student.
           </p>
-          <form className="cd-search-wrap" action="/search" method="get" {...({ toolname: 'search_study_materials', tooldescription: 'Search CampusDesk for AKTU study materials — notes, PYQs, syllabus, solved papers — by keyword' } as any)}>
+          <form className="cd-search-wrap" action="/search" method="get" {...({ toolname: 'search_study_materials', tooldescription: 'Search CampusDeskAKTU for AKTU study materials — notes, PYQs, syllabus, solved papers — by keyword' } as any)}>
             <span style={{ padding: '0 8px', fontSize: 18 }} aria-hidden="true">🔍</span>
             <input className="cd-search-input" type="text" name="q" aria-label="Search study materials" placeholder="Search notes, PYQs, subjects…" />
             <button className="cd-search-btn" type="submit">Search</button>
@@ -381,7 +381,7 @@ export default async function HomePage() {
       <section className="cd-section">
         <div className="cd-section-inner">
           <div className="cd-section-head" style={{ marginBottom: 36 }}>
-            <h2 className="cd-section-h2">Why Students Love CampusDesk</h2>
+            <h2 className="cd-section-h2">Why Students Love CampusDeskAKTU</h2>
           </div>
           <LazySection animation="fadeInUp" className="animate-stagger">
           <div className="cd-feat-grid">
@@ -460,7 +460,7 @@ export default async function HomePage() {
               {faqSection?.title || 'Frequently Asked Questions'}
             </h2>
             <p style={{ color: '#64748b', textAlign: 'center', marginBottom: 36, fontSize: 15 }}>
-              Everything you need to know about CampusDesk
+              Everything you need to know about CampusDeskAKTU
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {faqItems.map((item, i) => (
@@ -485,7 +485,7 @@ export default async function HomePage() {
               <div style={{ fontSize: 40, marginBottom: 10 }}>🔎</div>
               <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Can&apos;t Find What You Need?</h2>
               <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
-                Tell us what content you&apos;re looking for and we&apos;ll add it to CampusDesk.
+                Tell us what content you&apos;re looking for and we&apos;ll add it to CampusDeskAKTU.
               </p>
             </div>
             <ContentRequestForm />
@@ -503,7 +503,7 @@ export default async function HomePage() {
             <div>
               <div className="cd-footer-logo">
                 <div className="cd-footer-logo-icon">🎓</div>
-                <span className="cd-footer-logo-text">CampusDesk</span>
+                <span className="cd-footer-logo-text">CampusDeskAKTU</span>
               </div>
               <p className="cd-footer-p">Your complete AKTU academic resource hub. Free for every student.</p>
             </div>
@@ -523,7 +523,7 @@ export default async function HomePage() {
             ))}
           </div>
           <div className="cd-footer-bottom">
-            <span>© {new Date().getFullYear()} CampusDesk. All rights reserved.</span>
+            <span>© {new Date().getFullYear()} CampusDeskAKTU. All rights reserved.</span>
             <span>Built for AKTU students ❤️</span>
           </div>
         </div>

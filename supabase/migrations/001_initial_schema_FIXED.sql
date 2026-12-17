@@ -1,5 +1,5 @@
 -- =====================================================
--- CampusDesk Database Schema - FIXED ORDER
+-- CampusDeskAKTU Database Schema - FIXED ORDER
 -- =====================================================
 
 -- Enable UUID extension

@@ -9,7 +9,7 @@ import JsonLd from '@/components/JsonLd';
 import { AdSlot } from '@/components/AdSlot';
 import type { Metadata } from 'next';
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app';
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online';
 
 // Force dynamic rendering
 export const dynamic = 'force-dynamic'
@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
         description: data.description || `Download ${data.title} — free study material for AKTU students.`,
         alternates: { canonical: `${BASE}/resources/${id}` },
         openGraph: {
-          title: `${data.title} — CampusDesk`,
+          title: `${data.title} — CampusDeskAKTU`,
           description: data.description || `Free AKTU study material: ${data.title}`,
           type: 'article',
         },
@@ -42,7 +42,7 @@ export async function generateMetadata({ params }: { params: Promise<{ id: strin
     }
   } catch {}
   return {
-    title: 'Resource — CampusDesk',
+    title: 'Resource — CampusDeskAKTU',
     description: 'Download study material for AKTU students.',
   }
 }
@@ -172,7 +172,7 @@ export default async function ResourceDetailPage({
           ...(resource.file_url && !String(resource.file_url).startsWith('pending-') ? { contentUrl: resource.file_url } : {}),
           ...(resource.year ? { datePublished: resource.year } : {}),
           about: [subjectName, courseName, semNum ? `Semester ${semNum}` : null, 'AKTU', 'Dr. A.P.J. Abdul Kalam Technical University'].filter(Boolean),
-          isPartOf: { '@type': 'WebSite', name: 'CampusDesk', url: BASE },
+          isPartOf: { '@type': 'WebSite', name: 'CampusDeskAKTU', url: BASE },
         },
         {
           '@context': 'https://schema.org',

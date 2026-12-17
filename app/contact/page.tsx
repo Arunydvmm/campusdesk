@@ -1,10 +1,10 @@
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Contact Us — CampusDesk', description: 'Get in touch with the CampusDesk team for support, feedback or resource requests.' }
+export const metadata = { title: 'Contact Us — CampusDeskAKTU', description: 'Get in touch with the CampusDeskAKTU team for support, feedback or resource requests.' }
 import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
 
 const defaultChannels = [
-  { e: '📧', t: 'Email',            d: 'support@campusdesk.com',              href: 'mailto:support@campusdesk.com' },
+  { e: '📧', t: 'Email',            d: 'support@campusdeskaktu.com',              href: 'mailto:support@campusdeskaktu.com' },
   { e: '💬', t: 'Queries',          d: 'Submit a query from your student dashboard and our admin team will respond.', href: '/student/queries/new' },
   { e: '📚', t: 'Resource Request', d: 'Looking for a specific study material? Browse courses and let us know what is missing.', href: '/courses' },
 ]

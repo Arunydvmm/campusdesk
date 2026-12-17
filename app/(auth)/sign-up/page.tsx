@@ -39,7 +39,7 @@ export default function SignUpPage() {
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <Link href="/" style={{ textDecoration: 'none' }}>
             <div style={{ fontSize: 40, marginBottom: 8 }}>🎓</div>
-            <div style={{ fontSize: 22, fontWeight: 800, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>CampusDesk</div>
+            <div style={{ fontSize: 22, fontWeight: 800, background: 'linear-gradient(135deg,#2563eb,#4f46e5)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>CampusDeskAKTU</div>
           </Link>
           <h1 style={{ fontSize: 20, fontWeight: 700, color: '#0f172a', margin: '12px 0 4px' }}>Create your account</h1>
           <p style={{ fontSize: 14, color: '#64748b' }}>Already have an account? <Link href="/sign-in" style={{ color: '#3b82f6', textDecoration: 'none', fontWeight: 600 }}>Sign in</Link></p>

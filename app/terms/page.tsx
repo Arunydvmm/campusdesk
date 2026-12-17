@@ -1,18 +1,18 @@
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Terms of Service — CampusDesk', description: 'Terms of service for using CampusDesk study resources.' }
+export const metadata = { title: 'Terms of Service — CampusDeskAKTU', description: 'Terms of service for using CampusDeskAKTU study resources.' }
 import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
 
 const fallbackSections = [
-  { t: '1. Acceptance of Terms', c: 'By accessing or using CampusDesk, you agree to be bound by these Terms of Service. If you do not agree, please do not use the platform.' },
-  { t: '2. About CampusDesk', c: 'CampusDesk is a free academic resource platform for students. It provides study materials including notes, previous year questions, syllabus documents and solved papers for various courses.' },
-  { t: '3. Free Access', c: 'All resources on CampusDesk are provided free of charge. We may change, suspend or discontinue any part of the service at any time without notice.' },
+  { t: '1. Acceptance of Terms', c: 'By accessing or using CampusDeskAKTU, you agree to be bound by these Terms of Service. If you do not agree, please do not use the platform.' },
+  { t: '2. About CampusDeskAKTU', c: 'CampusDeskAKTU is a free academic resource platform for students. It provides study materials including notes, previous year questions, syllabus documents and solved papers for various courses.' },
+  { t: '3. Free Access', c: 'All resources on CampusDeskAKTU are provided free of charge. We may change, suspend or discontinue any part of the service at any time without notice.' },
   { t: '4. User Accounts', c: 'You are responsible for maintaining the confidentiality of your account credentials and for all activity under your account. You must provide accurate information when creating an account.' },
   { t: '5. Acceptable Use', c: 'You agree not to: misuse the service, attempt to gain unauthorized access, upload malicious content, scrape or bulk-download resources for redistribution, or use the platform for any unlawful purpose.' },
-  { t: '6. Content & Intellectual Property', c: 'Study materials are uploaded by administrators and contributors. CampusDesk is not affiliated with Dr. A.P.J. Abdul Kalam Technical University (AKTU) or any other institution. All trademarks belong to their respective owners. If you believe content infringes your rights, contact us and we will review and remove it.' },
+  { t: '6. Content & Intellectual Property', c: 'Study materials are uploaded by administrators and contributors. CampusDeskAKTU is not affiliated with Dr. A.P.J. Abdul Kalam Technical University (AKTU) or any other institution. All trademarks belong to their respective owners. If you believe content infringes your rights, contact us and we will review and remove it.' },
   { t: '7. Disclaimer', c: 'Resources are provided "as is" for educational purposes. While we strive for accuracy, we do not guarantee that all materials are complete, correct or up to date. Always verify important information with official sources.' },
-  { t: '8. Limitation of Liability', c: 'CampusDesk shall not be liable for any indirect, incidental or consequential damages arising from your use of the platform or reliance on its content.' },
-  { t: '9. Changes to Terms', c: 'We may update these terms from time to time. Continued use of CampusDesk after changes constitutes acceptance of the updated terms.' },
+  { t: '8. Limitation of Liability', c: 'CampusDeskAKTU shall not be liable for any indirect, incidental or consequential damages arising from your use of the platform or reliance on its content.' },
+  { t: '9. Changes to Terms', c: 'We may update these terms from time to time. Continued use of CampusDeskAKTU after changes constitutes acceptance of the updated terms.' },
   { t: '10. Contact', c: 'For questions about these terms, please visit our Contact page.' },
 ]
 

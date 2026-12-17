@@ -30,7 +30,7 @@ export default function MaintenancePage() {
           We&apos;ll be right back
         </h1>
         <p style={{ color: '#64748b', fontSize: 15, lineHeight: 1.7, margin: '0 0 8px' }}>
-          CampusDesk is currently under scheduled maintenance. We&apos;re making things better for you —
+          CampusDeskAKTU is currently under scheduled maintenance. We&apos;re making things better for you —
           please check back soon.
         </p>
         <p style={{ color: '#94a3b8', fontSize: 13, margin: '0 0 28px' }}>

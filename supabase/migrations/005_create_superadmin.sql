@@ -11,7 +11,7 @@
 DO $$
 DECLARE
   v_user_id UUID;
-  v_email TEXT := 'superadmin@campusdesk.com';  -- CHANGE THIS
+  v_email TEXT := 'superadmin@campusdeskaktu.com';  -- CHANGE THIS
   v_password TEXT := 'SuperAdmin@123456';        -- CHANGE THIS
   v_full_name TEXT := 'Super Administrator';
 BEGIN

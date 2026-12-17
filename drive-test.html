@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Google Drive Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+        .result { margin: 20px 0; padding: 15px; border-radius: 5px; }
+        .success { background: #d4edda; color: #155724; }
+        .error { background: #f8d7da; color: #721c24; }
+        .info { background: #d1ecf1; color: #0c5460; }
+        button { padding: 10px 20px; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; }
+        button:hover { background: #0056b3; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 5px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔍 Google Drive Connection Test</h1>
+    
+    <div class="info">
+        <strong>Service Account Email:</strong> <span id="email">campusdesk-uploder@steel-lacing-516909-k1.iam.gserviceaccount.com</span>
+    </div>
+    
+    <div class="info">
+        <strong>Folder ID:</strong> <span id="folderId">1bwg1GVJ-9BDsGoX9lPMa4CeYwYbhb82V</span>
+    </div>
+    
+    <br>
+    <button onclick="testConnection()">Test Connection</button>
+    <button onclick="testOAuth()">Test OAuth2</button>
+    
+    <div id="results"></div>
+
+    <script>
+        async function testConnection() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="info">Testing Service Account connection...</div>';
+            
+            try {
+                // This would need to call your API endpoint
+                // For now, let's test if we can access the folder via Google Drive API
+                
+                // Get access token using service account
+                const response = await fetch('https://oauth2.googleapis.com/token', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: new URLSearchParams({
+                        grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+                        assertion: 'YOUR_JWT_TOKEN_HERE' // This won't work without proper JWT
+                    })
+                });
+                
+                results.innerHTML = '<div class="error">Direct browser test not possible. Service account auth requires server-side.</div>';
+                
+            } catch (error) {
+                results.innerHTML = `<div class="error">Error: ${error.message}</div>`;
+            }
+        }
+        
+        async function testOAuth() {
+            const results = document.getElementById('results');
+            results.innerHTML = '<div class="info">Testing OAuth2 flow...</div>';
+            
+            // This would redirect to Google OAuth
+            // For now, just show instructions
+            
+            results.innerHTML = `
+                <div class="info">
+                    <strong>OAuth2 Test Instructions:</strong><br><br>
+                    1. Go to <a href="https://developers.google.com/oauthplayground" target="_blank">OAuth2 Playground</a><br>
+                    2. Use your Client ID and Secret<br>
+                    3. Select Drive API scope<br>
+                    4. Authorize and get refresh token<br>
+                    5. Update Vercel env vars<br><br>
+                    <strong>Current Issue:</strong> Service Account private key might be malformed in Vercel.<br>
+                    <strong>Solution:</strong> Re-add the private key with proper newlines.
+                </div>
+            `;
+        }
+        
+        // Auto-test on load
+        window.onload = () => {
+            document.getElementById('results').innerHTML = `
+                <div class="info">
+                    <strong>Quick Checks:</strong><br><br>
+                    ✅ Service Account Email: campusdesk-uploder@steel-lacing-516909-k1.iam.gserviceaccount.com<br>
+                    ✅ Folder ID: 1bwg1GVJ-9BDsGoX9lPMa4CeYwYbhb82V<br>
+                    ⚠️ Private Key: Check Vercel env var format<br><br>
+                    <strong>Most Likely Issue:</strong><br>
+                    The private key in Vercel might have \n instead of actual newlines.<br><br>
+                    <strong>Fix:</strong><br>
+                    1. Go to Vercel Dashboard → Settings → Environment Variables<br>
+                    2. Delete GOOGLE_DRIVE_PRIVATE_KEY<br>
+                    3. Re-add it with actual newlines (press Enter for each line)<br>
+                    4. Redeploy
+                </div>
+            `;
+        };
+    </script>
+</body>
+</html>

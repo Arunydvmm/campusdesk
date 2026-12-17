@@ -83,7 +83,7 @@ export default function AdminLoginPage() {
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
             <label style={lbl}>Email</label>
-            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="admin@campusdesk.com" style={inp} />
+            <input type="email" value={email} onChange={e => setEmail(e.target.value)} required placeholder="admin@campusdeskaktu.com" style={inp} />
           </div>
           <div>
             <label style={lbl}>Password</label>

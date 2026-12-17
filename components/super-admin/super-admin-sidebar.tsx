@@ -33,7 +33,7 @@ export function SuperAdminSidebar() {
       <div className="flex h-16 items-center gap-2 border-b border-indigo-700 px-6">
         <GraduationCap className="h-8 w-8 text-indigo-200" />
         <div>
-          <div className="font-bold">CampusDesk</div>
+          <div className="font-bold">CampusDeskAKTU</div>
           <div className="text-xs text-indigo-300">Super Admin</div>
         </div>
       </div>

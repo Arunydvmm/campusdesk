@@ -114,7 +114,7 @@ export default async function QueryDetailPage({ params }: { params: Promise<{ id
                   <div style={{ width: 32, height: 32, borderRadius: 999, background: 'linear-gradient(135deg,#059669,#10b981)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 800, fontSize: 13 }}>
                     {(r.responder?.full_name || 'A')[0].toUpperCase()}
                   </div>
-                  <span style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{r.responder?.full_name || 'CampusDesk Team'}</span>
+                  <span style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{r.responder?.full_name || 'CampusDeskAKTU Team'}</span>
                 </div>
                 <span style={{ fontSize: 12, color: '#94a3b8' }}>{new Date(r.created_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
               </div>

@@ -3,7 +3,7 @@ import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app'
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
 interface Props {
   slug: string
@@ -73,7 +73,7 @@ export default async function ResourceTypePage({ slug, title, subtitle, color }:
           name: `${title} — AKTU Study Materials`,
           description: subtitle,
           url: `${BASE}/${slug}`,
-          isPartOf: { '@type': 'WebSite', name: 'CampusDesk', url: BASE },
+          isPartOf: { '@type': 'WebSite', name: 'CampusDeskAKTU', url: BASE },
           mainEntity: {
             '@type': 'ItemList',
             itemListElement: resources.slice(0, 50).map((r: any, i: number) => ({

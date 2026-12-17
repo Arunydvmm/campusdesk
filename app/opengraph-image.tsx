@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og'
 
 export const runtime = 'edge'
-export const alt = 'CampusDesk — Free AKTU Study Materials'
+export const alt = 'CampusDeskAKTU — Free AKTU Study Materials'
 export const size = { width: 1200, height: 630 }
 export const contentType = 'image/png'
 
@@ -22,7 +22,7 @@ export default async function Image() {
       >
         <div style={{ fontSize: 72, marginBottom: 20 }}>🎓</div>
         <div style={{ fontSize: 64, fontWeight: 900, color: '#ffffff', marginBottom: 16, textAlign: 'center' }}>
-          CampusDesk
+          CampusDeskAKTU
         </div>
         <div style={{ fontSize: 28, color: 'rgba(255,255,255,0.85)', textAlign: 'center', maxWidth: 800 }}>
           Free AKTU Notes, PYQs & Study Materials

@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
 import { codeToSlug } from '@/lib/course-slug'
 
-const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdesk-uak2.vercel.app'
+const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const now = new Date()

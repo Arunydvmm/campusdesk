@@ -104,7 +104,7 @@ export default function DriveFileMigration() {
       </div>
 
       <div style={{ marginTop: 10, padding: '10px 14px', borderRadius: 10, background: '#f0f9ff', border: '1px solid #bae6fd', fontSize: 12, color: '#0369a1' }}>
-        💡 Files keep the same link — downloads never break. If a file can't be moved, share your <b>old</b> Drive folder with <code>campusdesk-uploder@steel-lacing-516909-k1.iam.gserviceaccount.com</code> (Editor) first.
+        💡 Files keep the same link — downloads never break. If a file can't be moved, share your <b>old</b> Drive folder with <code>campusdeskaktu-uploder@steel-lacing-516909-k1.iam.gserviceaccount.com</code> (Editor) first.
       </div>
 
       {!driveConfigured && items.length > 0 && (

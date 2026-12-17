@@ -1,5 +1,5 @@
 export const dynamic = 'force-dynamic'
-export const metadata = { title: 'Privacy Policy — CampusDesk', description: 'Privacy policy for CampusDesk — how we collect and use data.' }
+export const metadata = { title: 'Privacy Policy — CampusDeskAKTU', description: 'Privacy policy for CampusDeskAKTU — how we collect and use data.' }
 import Link from 'next/link'
 import { createServiceClient } from '@/lib/supabase/server'
 
@@ -11,7 +11,7 @@ const fallbackSections = [
   { t: '5. Third-Party Services', c: 'We use Supabase for database and authentication, and Vercel for hosting. These services have their own privacy policies.' },
   { t: '6. File Storage', c: 'Uploaded resources are stored on Supabase Storage or Google Drive. Files are accessible to all users of the platform.' },
   { t: '7. Your Rights', c: 'You can request deletion of your account and data by contacting us. You can update your profile information from your dashboard.' },
-  { t: '8. Changes to This Policy', c: 'We may update this policy periodically. Continued use of CampusDesk after changes constitutes acceptance of the updated policy.' },
+  { t: '8. Changes to This Policy', c: 'We may update this policy periodically. Continued use of CampusDeskAKTU after changes constitutes acceptance of the updated policy.' },
   { t: '9. Contact Us', c: 'For privacy-related questions, contact us through the Contact page.' },
 ]
 

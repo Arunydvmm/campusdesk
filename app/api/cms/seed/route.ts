@@ -140,7 +140,7 @@ const DEFAULT_CONTENT = [
     section_key: 'channels',
     title: 'Contact Channels',
     content: JSON.stringify([
-      { emoji: '📧', title: 'Email',            description: 'support@campusdesk.com', href: 'mailto:support@campusdesk.com' },
+      { emoji: '📧', title: 'Email',            description: 'support@campusdeskaktu.com', href: 'mailto:support@campusdeskaktu.com' },
       { emoji: '💬', title: 'Queries',          description: 'Submit a query from your student dashboard and our admin team will respond.', href: '/student/queries/new' },
       { emoji: '📚', title: 'Resource Request', description: 'Looking for a specific study material? Browse courses and let us know what is missing.', href: '/courses' },
     ]),
