@@ -52,14 +52,14 @@ SET
   updated_at = NOW()
 WHERE name ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
 
--- Update CMS content table
+-- Update CMS content table (content is jsonb, cast to text)
 UPDATE cms_content 
 SET 
   title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
-  content = REPLACE(content, 'CampusDesk', 'CampusDeskAKTU'),
-  content = REPLACE(content, 'campusdesk', 'campusdeskaktu'),
+  content = REPLACE(content::text, 'CampusDesk', 'CampusDeskAKTU')::jsonb,
+  content = REPLACE(content::text, 'campusdesk', 'campusdeskaktu')::jsonb,
   updated_at = NOW()
-WHERE title ILIKE '%campusdesk%' OR content ILIKE '%campusdesk%';
+WHERE title ILIKE '%campusdesk%' OR content::text ILIKE '%campusdesk%';
 
 -- Update resource types table
 UPDATE resource_types 
@@ -109,4 +109,4 @@ SELECT '✅ Rebrand migration completed!' as status;
 SELECT COUNT(*) as profiles_updated FROM profiles WHERE full_name ILIKE '%campusdeskaktu%' OR email ILIKE '%campusdeskaktu%';
 SELECT COUNT(*) as courses_updated FROM courses WHERE name ILIKE '%campusdeskaktu%' OR code ILIKE '%campusdeskaktu%';
 SELECT COUNT(*) as resources_updated FROM resources WHERE title ILIKE '%campusdeskaktu%' OR description ILIKE '%campusdeskaktu%';
-SELECT COUNT(*) as cms_updated FROM cms_content WHERE title ILIKE '%campusdeskaktu%' OR content ILIKE '%campusdeskaktu%';
+SELECT COUNT(*) as cms_updated FROM cms_content WHERE title ILIKE '%campusdeskaktu%' OR content::text ILIKE '%campusdeskaktu%';
