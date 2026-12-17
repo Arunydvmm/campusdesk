@@ -1,8 +1,8 @@
-# 🎓 CampusDesk
+# 🎓 CampusDeskAKTU
 
 **Your Complete Academic Resource Hub for AKTU Students**
 
-CampusDesk is a comprehensive, production-ready platform providing academic resources including notes, previous year questions, solved papers, assignments, practicals, lab manuals, and university updates for AKTU students.
+CampusDeskAKTU is a comprehensive, production-ready platform providing academic resources including notes, previous year questions, solved papers, assignments, practicals, lab manuals, and university updates for AKTU students.
 
 ---
 
@@ -275,7 +275,7 @@ campusdesk/
 
 ### Automatic Folder Structure
 ```
-CampusDesk/
+CampusDeskAKTU/
 └── Resources/
     └── BCA/
         └── Semester 1/
@@ -440,5 +440,5 @@ Built with:
 
 ---
 
-**CampusDesk** - Empowering Academic Excellence 🎓
+**CampusDeskAKTU** - Empowering Academic Excellence 🎓
 

@@ -1,4 +1,4 @@
-# 🚀 CampusDesk Deployment Instructions
+# 🚀 CampusDeskAKTU Deployment Instructions
 
 ## Current Status
 ✅ Database: Fully set up in Supabase (14 tables, RLS policies, seed data)

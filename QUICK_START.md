@@ -1,6 +1,6 @@
-# 🚀 CampusDesk - Quick Start Checklist
+# 🚀 CampusDeskAKTU - Quick Start Checklist
 
-Follow these steps in order to get CampusDesk running locally.
+Follow these steps in order to get CampusDeskAKTU running locally.
 
 ---
 
@@ -76,7 +76,7 @@ supabase db push
 ### Method A: Service Account (Recommended)
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com)
-2. Create new project: "CampusDesk"
+2. Create new project: "CampusDeskAKTU"
 3. Enable **Google Drive API**
 4. Go to **APIs & Services** → **Credentials**
 5. Click **Create Credentials** → **Service Account**
@@ -96,7 +96,7 @@ supabase db push
 ### Create Root Folder
 
 1. Go to [Google Drive](https://drive.google.com)
-2. Create folder: "CampusDesk"
+2. Create folder: "CampusDeskAKTU"
 3. Right-click → **Share**
 4. If service account: Share with `service-account-email@project.iam.gserviceaccount.com`
 5. Grant **Editor** permission
@@ -206,7 +206,7 @@ Visit: **http://localhost:3000**
 - [ ] Redirects to /super-admin after login
 
 ### Google Drive
-- [ ] "CampusDesk" folder exists in Google Drive
+- [ ] "CampusDeskAKTU" folder exists in Google Drive
 - [ ] Folder is shared with service account (if applicable)
 - [ ] Folder ID is in .env.local
 

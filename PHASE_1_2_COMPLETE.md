@@ -1,4 +1,4 @@
-# CampusDesk - Phase 1 & 2 Implementation Complete
+# CampusDeskAKTU - Phase 1 & 2 Implementation Complete
 
 ## 🎉 MAJOR MILESTONE ACHIEVED
 

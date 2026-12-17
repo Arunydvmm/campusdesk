@@ -121,7 +121,7 @@ export async function POST() {
           },
           media: {
             mimeType: 'text/plain',
-            body: 'Test file created by CampusDesk',
+            body: 'Test file created by CampusDeskAKTU',
           },
           supportsAllDrives: true,
         })

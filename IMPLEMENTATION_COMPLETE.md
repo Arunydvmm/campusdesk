@@ -1,8 +1,8 @@
-# CampusDesk - Implementation Complete! 🎉
+# CampusDeskAKTU - Implementation Complete! 🎉
 
 ## Project Overview
 
-**CampusDesk** is a production-ready, full-stack AKTU student resource management platform featuring:
+**CampusDeskAKTU** is a production-ready, full-stack AKTU student resource management platform featuring:
 - Three complete portals (Admin, Super Admin, Student)
 - Database-enforced approval workflow  
 - 100% dynamic academic structure
@@ -906,7 +906,7 @@ Built with:
 
 <div align="center">
 
-# 🎓 CampusDesk
+# 🎓 CampusDeskAKTU
 
 **A Complete Student Resource Management Platform**
 

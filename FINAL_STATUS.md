@@ -1,4 +1,4 @@
-# CampusDesk - Final Implementation Status
+# CampusDeskAKTU - Final Implementation Status
 
 ## 🎉 Project Status: CODE COMPLETE (95%)
 

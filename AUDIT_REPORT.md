@@ -1,4 +1,4 @@
-# CampusDesk – RBAC Security Audit Report
+# CampusDeskAKTU – RBAC Security Audit Report
 
 **Date:** December 3, 2026  
 **Auditor:** Senior Full-Stack / Security Engineer  
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-CampusDesk has been audited and significantly hardened. The original codebase had no permission system, broken layouts that crashed on missing env vars, and no audit trail. All critical issues have been addressed in this implementation cycle.
+CampusDeskAKTU has been audited and significantly hardened. The original codebase had no permission system, broken layouts that crashed on missing env vars, and no audit trail. All critical issues have been addressed in this implementation cycle.
 
 **Production Readiness Score: 72 / 100**  
 *(Was ~25/100 before this audit)*

@@ -1,8 +1,8 @@
-# CampusDesk
+# CampusDeskAKTU
 
-CampusDesk is a free academic resource platform for students of Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow, India.
+CampusDeskAKTU is a free academic resource platform for students of Dr. A.P.J. Abdul Kalam Technical University (AKTU), Lucknow, India.
 
-## What CampusDesk provides
+## What CampusDeskAKTU provides
 - Free study notes and lecture materials for all AKTU courses
 - Previous year question papers (PYQs) for the last 10 years
 - Complete course syllabus documents
@@ -33,4 +33,4 @@ CampusDesk is a free academic resource platform for students of Dr. A.P.J. Abdul
 - Resources are uploaded by authorized administrators only
 
 ## Note
-CampusDesk is an independent student resource platform and is not officially affiliated with AKTU.
+CampusDeskAKTU is an independent student resource platform and is not officially affiliated with AKTU.

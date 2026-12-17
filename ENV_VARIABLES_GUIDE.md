@@ -39,7 +39,7 @@ SUPER_ADMIN_EMAIL=admin@campusdesk.com
 SUPER_ADMIN_PASSWORD=YourStrongPassword123!
 
 # Super Admin Name (optional, defaults to "Super Administrator")
-SUPER_ADMIN_NAME=CampusDesk Administrator
+SUPER_ADMIN_NAME=CampusDeskAKTU Administrator
 ```
 
 ---
@@ -92,7 +92,7 @@ NODE_ENV=production
 # === SUPER ADMIN (Recommended) ===
 SUPER_ADMIN_EMAIL=admin@campusdesk.com
 SUPER_ADMIN_PASSWORD=ChangeThisToAStrongPassword123!
-SUPER_ADMIN_NAME=CampusDesk Administrator
+SUPER_ADMIN_NAME=CampusDeskAKTU Administrator
 ```
 
 ---

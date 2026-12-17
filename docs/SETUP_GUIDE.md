@@ -1,6 +1,6 @@
-# CampusDesk - Complete Setup Guide
+# CampusDeskAKTU - Complete Setup Guide
 
-This guide will help you set up CampusDesk for local development.
+This guide will help you set up CampusDeskAKTU for local development.
 
 ---
 
@@ -105,7 +105,7 @@ Alternatively, run migrations manually in Supabase SQL Editor:
 ### Create Google Cloud Project
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/)
-2. Create a new project: "CampusDesk"
+2. Create a new project: "CampusDeskAKTU"
 3. Enable **Google Drive API**:
    - Search for "Google Drive API"
    - Click "Enable"
@@ -134,7 +134,7 @@ Alternatively, run migrations manually in Supabase SQL Editor:
 1. Go to **APIs & Services** > **Credentials**
 2. Click **Create Credentials** > **OAuth client ID**
 3. Application type: **Web application**
-4. Name: "CampusDesk"
+4. Name: "CampusDeskAKTU"
 5. Authorized redirect URIs: `http://localhost:3000/api/auth/callback/google`
 6. Click "Create"
 7. Copy **Client ID** and **Client Secret**
@@ -154,7 +154,7 @@ Alternatively, run migrations manually in Supabase SQL Editor:
 ### Create Root Folder in Google Drive
 
 1. Go to [Google Drive](https://drive.google.com/)
-2. Create a folder: "CampusDesk"
+2. Create a folder: "CampusDeskAKTU"
 3. Right-click folder > "Share"
 4. If using service account: Share with service account email
 5. Grant "Editor" permission

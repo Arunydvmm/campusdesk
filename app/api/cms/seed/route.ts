@@ -53,7 +53,7 @@ const DEFAULT_CONTENT = [
     section_key: 'faq',
     title: 'Frequently Asked Questions',
     content: [
-      'Is CampusDesk free?\nYes, completely free for all AKTU students. No subscriptions or paywalls.',
+      'Is CampusDeskAKTU free?\nYes, completely free for all AKTU students. No subscriptions or paywalls.',
       'How do I download resources?\nOpen any resource page and click the Download button. No sign-up needed to browse.',
       'Which courses are covered?\nBCA, B.Tech CSE, B.Tech IT, MCA and other AKTU programmes — every semester.',
       'How do I request a resource?\nYou can submit a request directly using the "Can\'t Find What You Need?" form at the bottom of this page—no sign-up required—or from your student dashboard if you\'re signed in.',
@@ -74,8 +74,8 @@ const DEFAULT_CONTENT = [
   {
     page_type: 'about',
     section_key: 'intro',
-    title: 'About CampusDesk',
-    content: 'CampusDesk is AKTU\'s #1 student resource platform. We provide quality study materials including notes, previous year questions, solved papers, and syllabus — completely free for every student.',
+    title: 'About CampusDeskAKTU',
+    content: 'CampusDeskAKTU is AKTU\'s #1 student resource platform. We provide quality study materials including notes, previous year questions, solved papers, and syllabus — completely free for every student.',
     is_published: true,
   },
   {
@@ -90,7 +90,7 @@ const DEFAULT_CONTENT = [
     section_key: 'general',
     title: 'General FAQs',
     content: JSON.stringify([
-      { q: 'Is CampusDesk free?', a: 'Yes, completely free for all AKTU students.' },
+      { q: 'Is CampusDeskAKTU free?', a: 'Yes, completely free for all AKTU students.' },
       { q: 'How do I download resources?', a: 'Simply click the Download button on any resource page.' },
       { q: 'Can I upload resources?', a: 'Yes, admins can upload resources after approval by the Super Admin.' },
       { q: 'Which courses are covered?', a: 'BCA, B.Tech CSE, B.Tech IT, MCA and more AKTU courses.' },
@@ -101,7 +101,7 @@ const DEFAULT_CONTENT = [
     page_type: 'announcement',
     section_key: 'latest',
     title: 'Latest Announcement',
-    content: 'Welcome to CampusDesk! We are continuously adding more resources. Check back regularly for new notes, PYQs, and study materials.',
+    content: 'Welcome to CampusDeskAKTU! We are continuously adding more resources. Check back regularly for new notes, PYQs, and study materials.',
     is_published: true,
   },
   // ── Privacy Policy page ──
@@ -113,19 +113,19 @@ const DEFAULT_CONTENT = [
   { page_type: 'privacy', section_key: 'third-party', title: '5. Third-Party Services', content: 'We use Supabase for database and authentication, and Vercel for hosting. These services have their own privacy policies.', is_published: true },
   { page_type: 'privacy', section_key: 'file-storage', title: '6. File Storage', content: 'Uploaded resources are stored on Supabase Storage or Google Drive. Files are accessible to all users of the platform.', is_published: true },
   { page_type: 'privacy', section_key: 'your-rights', title: '7. Your Rights', content: 'You can request deletion of your account and data by contacting us. You can update your profile information from your dashboard.', is_published: true },
-  { page_type: 'privacy', section_key: 'changes', title: '8. Changes to This Policy', content: 'We may update this policy periodically. Continued use of CampusDesk after changes constitutes acceptance of the updated policy.', is_published: true },
+  { page_type: 'privacy', section_key: 'changes', title: '8. Changes to This Policy', content: 'We may update this policy periodically. Continued use of CampusDeskAKTU after changes constitutes acceptance of the updated policy.', is_published: true },
   { page_type: 'privacy', section_key: 'contact', title: '9. Contact Us', content: 'For privacy-related questions, contact us through the Contact page.', is_published: true },
   // ── Terms of Service page ──
   { page_type: 'terms', section_key: 'header', title: 'Page Header', content: 'Last updated: December 2026', is_published: true },
-  { page_type: 'terms', section_key: 'acceptance', title: '1. Acceptance of Terms', content: 'By accessing or using CampusDesk, you agree to be bound by these Terms of Service. If you do not agree, please do not use the platform.', is_published: true },
-  { page_type: 'terms', section_key: 'about', title: '2. About CampusDesk', content: 'CampusDesk is a free academic resource platform for students. It provides study materials including notes, previous year questions, syllabus documents and solved papers for various courses.', is_published: true },
-  { page_type: 'terms', section_key: 'free-access', title: '3. Free Access', content: 'All resources on CampusDesk are provided free of charge. We may change, suspend or discontinue any part of the service at any time without notice.', is_published: true },
+  { page_type: 'terms', section_key: 'acceptance', title: '1. Acceptance of Terms', content: 'By accessing or using CampusDeskAKTU, you agree to be bound by these Terms of Service. If you do not agree, please do not use the platform.', is_published: true },
+  { page_type: 'terms', section_key: 'about', title: '2. About CampusDeskAKTU', content: 'CampusDeskAKTU is a free academic resource platform for students. It provides study materials including notes, previous year questions, syllabus documents and solved papers for various courses.', is_published: true },
+  { page_type: 'terms', section_key: 'free-access', title: '3. Free Access', content: 'All resources on CampusDeskAKTU are provided free of charge. We may change, suspend or discontinue any part of the service at any time without notice.', is_published: true },
   { page_type: 'terms', section_key: 'accounts', title: '4. User Accounts', content: 'You are responsible for maintaining the confidentiality of your account credentials and for all activity under your account. You must provide accurate information when creating an account.', is_published: true },
   { page_type: 'terms', section_key: 'acceptable-use', title: '5. Acceptable Use', content: 'You agree not to: misuse the service, attempt to gain unauthorized access, upload malicious content, scrape or bulk-download resources for redistribution, or use the platform for any unlawful purpose.', is_published: true },
-  { page_type: 'terms', section_key: 'content', title: '6. Content & Intellectual Property', content: 'Study materials are uploaded by administrators and contributors. CampusDesk is not affiliated with Dr. A.P.J. Abdul Kalam Technical University (AKTU) or any other institution. All trademarks belong to their respective owners. If you believe content infringes your rights, contact us and we will review and remove it.', is_published: true },
+  { page_type: 'terms', section_key: 'content', title: '6. Content & Intellectual Property', content: 'Study materials are uploaded by administrators and contributors. CampusDeskAKTU is not affiliated with Dr. A.P.J. Abdul Kalam Technical University (AKTU) or any other institution. All trademarks belong to their respective owners. If you believe content infringes your rights, contact us and we will review and remove it.', is_published: true },
   { page_type: 'terms', section_key: 'disclaimer', title: '7. Disclaimer', content: 'Resources are provided "as is" for educational purposes. While we strive for accuracy, we do not guarantee that all materials are complete, correct or up to date. Always verify important information with official sources.', is_published: true },
-  { page_type: 'terms', section_key: 'liability', title: '8. Limitation of Liability', content: 'CampusDesk shall not be liable for any indirect, incidental or consequential damages arising from your use of the platform or reliance on its content.', is_published: true },
-  { page_type: 'terms', section_key: 'changes', title: '9. Changes to Terms', content: 'We may update these terms from time to time. Continued use of CampusDesk after changes constitutes acceptance of the updated terms.', is_published: true },
+  { page_type: 'terms', section_key: 'liability', title: '8. Limitation of Liability', content: 'CampusDeskAKTU shall not be liable for any indirect, incidental or consequential damages arising from your use of the platform or reliance on its content.', is_published: true },
+  { page_type: 'terms', section_key: 'changes', title: '9. Changes to Terms', content: 'We may update these terms from time to time. Continued use of CampusDeskAKTU after changes constitutes acceptance of the updated terms.', is_published: true },
   { page_type: 'terms', section_key: 'contact', title: '10. Contact', content: 'For questions about these terms, please visit our Contact page.', is_published: true },
   // ── Contact page ──
   {

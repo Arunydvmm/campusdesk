@@ -7,7 +7,7 @@
 3. APIs & Services → Credentials
 4. Click "Create Credentials" → "OAuth client ID"
 5. Application type: **Web application**
-6. Name: CampusDesk Drive
+6. Name: CampusDeskAKTUAKTU Drive
 7. Authorized redirect URIs: `https://developers.google.com/oauthplayground`
 8. Click "Create"
 9. **Save the Client ID and Client Secret**

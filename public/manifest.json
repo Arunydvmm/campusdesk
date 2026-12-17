@@ -1,6 +1,6 @@
 {
-  "name": "CampusDesk",
-  "short_name": "CampusDesk",
+  "name": "CampusDeskAKTU",
+  "short_name": "CampusDeskAKTU",
   "description": "Free AKTU study materials - Notes, PYQs, Syllabus",
   "start_url": "/",
   "display": "standalone",

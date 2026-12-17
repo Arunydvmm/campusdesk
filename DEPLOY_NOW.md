@@ -1,4 +1,4 @@
-# 🚀 Deploy CampusDesk to Vercel - Quick Guide
+# 🚀 Deploy CampusDeskAKTU to Vercel - Quick Guide
 
 ## ✅ Prerequisites Complete
 - ✅ Code pushed to GitHub

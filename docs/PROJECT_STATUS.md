@@ -1,4 +1,4 @@
-# CampusDesk - Project Status Report
+# CampusDeskAKTU - Project Status Report
 
 **Date**: Phase 1 Foundation Started  
 **Status**: ~8% Complete  

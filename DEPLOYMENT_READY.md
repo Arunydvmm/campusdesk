@@ -1,4 +1,4 @@
-# 🚀 CampusDesk - Deployment Readiness Checklist
+# 🚀 CampusDeskAKTU - Deployment Readiness Checklist
 
 ## ✅ What's Complete and Pushed to GitHub
 

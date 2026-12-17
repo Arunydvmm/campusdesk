@@ -137,7 +137,7 @@ export async function getOrCreateFolder(
 /**
  * Create folder hierarchy based on academic structure
  * 
- * Example: CampusDesk/Resources/BCA/Semester 1/Mathematics/Notes
+ * Example: CampusDeskAKTU/Resources/BCA/Semester 1/Mathematics/Notes
  */
 export async function createAcademicFolderStructure(params: {
   courseName: string

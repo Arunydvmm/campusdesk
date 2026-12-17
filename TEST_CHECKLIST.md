@@ -1,4 +1,4 @@
-# ✅ CampusDesk - Testing Checklist
+# ✅ CampusDeskAKTU - Testing Checklist
 
 ## Pre-Testing Setup
 

@@ -1,8 +1,8 @@
-# CampusDesk - Complete Development Roadmap
+# CampusDeskAKTU - Complete Development Roadmap
 
 ## Project Status: FOUNDATION PHASE STARTED
 
-This document tracks the complete implementation of CampusDesk - a production-ready AKTU student resource and university management platform.
+This document tracks the complete implementation of CampusDeskAKTU - a production-ready AKTU student resource and university management platform.
 
 ---
 
