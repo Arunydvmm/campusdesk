@@ -39,7 +39,7 @@ function getAuthClient() {
     return new google.auth.JWT({
       email: genv('SERVICE_ACCOUNT_EMAIL')!,
       key: genv('PRIVATE_KEY')!.replace(/\\n/g, '\n'),
-      scopes: ['https://www.googleapis.com/auth/drive.file'],
+      scopes: ['https://www.googleapis.com/auth/drive'], // Broader scope for better access
     })
   }
 
