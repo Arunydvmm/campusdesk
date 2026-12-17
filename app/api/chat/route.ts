@@ -94,6 +94,9 @@ const SEARCH_STOPWORDS = new Set([
 // saving API quota (40 RPM/key) and responding instantly.
 const RESOURCE_INTENT_RE = /\b(notes?|pyqs?|previous\s*year|question\s*papers?|\bqp\b|syllabus|syllabi|solved|solutions?|lab\s*manuals?|practicals?|assignments?|materials?|pdfs?|downloads?|lectures?|units?|chapters?|model\s*papers?|exam\s*papers?|study\s*material|handouts?|modules?)\b/i
 
+// Pure greetings are answered locally — no LLM call.
+const GREETING_RE = /^(hi+|hello+|hey+|heyy+|good\s*(morning|afternoon|evening|day)|namaste|yo|sup|howdy|what'?s up|hola)[\s!.,?a-z]*$/i
+
 function extractTerms(q: string): string[] {
   return q.toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -209,8 +212,18 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid messages' }, { status: 400 })
     }
 
+    const lastUserText = clean[clean.length - 1].content.trim()
+
+    // Greeting-only messages — reply locally, no API call
+    if (GREETING_RE.test(lastUserText)) {
+      return NextResponse.json({
+        reply: `${cfg.welcome_message || 'Hi! How can I help you with your AKTU studies?'} You can ask me about notes, PYQs, syllabus, solved papers or exam tips.`,
+        resources: [],
+        direct: true,
+      })
+    }
+
     // Look up matching catalog resources for the user's latest message
-    const lastUserText = clean[clean.length - 1].content
     const matched = await findResources(service, lastUserText)
     const resourceCards = toResourceCards(matched)
 
