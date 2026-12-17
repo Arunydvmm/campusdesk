@@ -44,15 +44,34 @@ export const metadata: Metadata = {
     googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
   icons: {
-    icon: '/favicon.ico',
+    icon: '/favicon.ico', // Fallback - actual favicon loaded dynamically in head
     apple: '/apple-touch-icon.png',
   },
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  // Fetch favicon URL from CMS (fallback to default)
+  let faviconUrl = '/favicon.ico'
+  try {
+    const { createServiceClient } = await import('@/lib/supabase/server')
+    const supabase = createServiceClient()
+    const { data } = await supabase
+      .from('cms_content')
+      .select('content')
+      .eq('page_type', 'system')
+      .eq('section_key', 'favicon')
+      .eq('is_published', true)
+      .maybeSingle() as any
+    if (data?.content) {
+      faviconUrl = data.content
+    }
+  } catch {}
+
   return (
     <html lang="en" className={inter.variable}>
       <head>
+        <link rel="icon" href={faviconUrl} />
+        <link rel="apple-touch-icon" href={faviconUrl} />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="theme-color" content="#2563eb" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

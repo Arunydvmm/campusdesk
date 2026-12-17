@@ -26,9 +26,12 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
   const [heroLoading, setHeroLoading] = useState(false)
   const [overlay, setOverlay] = useState<number>(0.6)
   const [overlaySaving, setOverlaySaving] = useState(false)
+  const [favicon, setFavicon] = useState<string | null>(null)
+  const [faviconFile, setFaviconFile] = useState<File | null>(null)
+  const [faviconLoading, setFaviconLoading] = useState(false)
   const router = useRouter()
 
-  // Load current hero image + overlay opacity
+  // Load current hero image + overlay opacity + favicon
   useEffect(() => {
     fetch('/api/cms/hero-image')
       .then(r => r.json())
@@ -37,6 +40,10 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
     fetch('/api/cms/hero-overlay')
       .then(r => r.json())
       .then(j => { if (typeof j.opacity === 'number') setOverlay(j.opacity) })
+      .catch(() => {})
+    fetch('/api/cms/favicon')
+      .then(r => r.json())
+      .then(j => { if (j.faviconUrl) setFavicon(j.faviconUrl) })
       .catch(() => {})
   }, [])
 
@@ -79,6 +86,27 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
     } catch (e: any) {
       setMsg({ text: e.message, ok: false })
     } finally { setHeroLoading(false) }
+  }
+
+  async function uploadFavicon() {
+    if (!faviconFile) return
+    setFaviconLoading(true); setMsg(null)
+    try {
+      const fd = new FormData()
+      fd.append('file', faviconFile)
+      const res = await fetch('/api/cms/favicon', { method: 'POST', body: fd })
+      const json = await res.json()
+      if (res.ok) {
+        setFavicon(json.faviconUrl)
+        setFaviconFile(null)
+        setMsg({ text: '✅ Favicon updated!', ok: true })
+        router.refresh()
+      } else {
+        setMsg({ text: json.error || 'Upload failed', ok: false })
+      }
+    } catch (e: any) {
+      setMsg({ text: e.message, ok: false })
+    } finally { setFaviconLoading(false) }
   }
 
   async function addContent() {
@@ -205,6 +233,39 @@ export default function CMSPageClient({ pages: initialPages }: { pages: any[] })
             >
               {overlaySaving ? 'Saving…' : 'Save Opacity'}
             </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Favicon Manager */}
+      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 24, boxShadow: '0 2px 8px rgba(0,0,0,0.04)', marginBottom: 24 }}>
+        <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: '0 0 4px' }}>🖼️ Website Favicon</h2>
+        <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px' }}>
+          Upload a favicon for your website (shown in browser tabs). Recommended: <strong>32×32 or 64×64 px</strong> (ICO, PNG or SVG, max 1MB).
+        </p>
+        <div style={{ display: 'flex', gap: 20, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ width: 80, height: 80, borderRadius: 12, overflow: 'hidden', border: '1.5px solid #e2e8f0', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
+            {favicon ? (
+              <img src={favicon} alt="Current favicon" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+            ) : (
+              <span style={{ fontSize: 12, color: '#94a3b8' }}>Default</span>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap', flex: 1 }}>
+            <input
+              type="file"
+              accept="image/x-icon,image/vnd.microsoft.icon,image/png,image/svg+xml"
+              onChange={e => setFaviconFile(e.target.files?.[0] || null)}
+              style={{ fontSize: 13 }}
+            />
+            <button
+              onClick={uploadFavicon}
+              disabled={!faviconFile || faviconLoading}
+              style={{ padding: '10px 20px', background: faviconFile ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : '#e2e8f0', color: faviconFile ? '#fff' : '#94a3b8', border: 'none', borderRadius: 10, fontWeight: 700, fontSize: 14, cursor: faviconFile ? 'pointer' : 'not-allowed' }}
+            >
+              {faviconLoading ? 'Uploading…' : 'Upload'}
+            </button>
+            {faviconFile && <span style={{ fontSize: 12, color: '#64748b' }}>{faviconFile.name} ({(faviconFile.size / 1024).toFixed(0)} KB)</span>}
           </div>
         </div>
       </div>
