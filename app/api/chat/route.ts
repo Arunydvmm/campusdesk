@@ -89,6 +89,11 @@ const SEARCH_STOPWORDS = new Set([
   'has', 'was', 'were', 'be', 'been', 'at', 'by', 'as', 'it', 'its', 'am',
 ])
 
+// Messages matching this pattern are treated as "find me study material"
+// requests — answered directly from the catalog without calling the LLM,
+// saving API quota (40 RPM/key) and responding instantly.
+const RESOURCE_INTENT_RE = /\b(notes?|pyqs?|previous\s*year|question\s*papers?|\bqp\b|syllabus|syllabi|solved|solutions?|lab\s*manuals?|practicals?|assignments?|materials?|pdfs?|downloads?|lectures?|units?|chapters?|model\s*papers?|exam\s*papers?|study\s*material|handouts?|modules?)\b/i
+
 function extractTerms(q: string): string[] {
   return q.toLowerCase()
     .replace(/[^a-z0-9\s]/g, ' ')
@@ -205,8 +210,27 @@ export async function POST(request: Request) {
     }
 
     // Look up matching catalog resources for the user's latest message
-    const matched = await findResources(service, clean[clean.length - 1].content)
+    const lastUserText = clean[clean.length - 1].content
+    const matched = await findResources(service, lastUserText)
     const resourceCards = toResourceCards(matched)
+
+    // Direct catalog answer — no LLM call for "find me notes/PYQ/..." requests
+    if (RESOURCE_INTENT_RE.test(lastUserText)) {
+      const q = lastUserText.trim().slice(0, 80)
+      const searchUrl = `/search?q=${encodeURIComponent(q)}`
+      if (matched.length > 0) {
+        return NextResponse.json({
+          reply: `Here are study materials matching "${q}" on CampusDeskAKTU — tap any file below to open it, or browse ${searchUrl} for more.`,
+          resources: resourceCards,
+          direct: true,
+        })
+      }
+      return NextResponse.json({
+        reply: `I couldn't find study materials matching "${q}". Try browsing ${searchUrl}, or request the content using the form on the homepage.`,
+        resources: [],
+        direct: true,
+      })
+    }
 
     let systemContent = cfg.system_prompt
       ? `${BASE_PROMPT}\n\nAdditional instructions from the site administrator:\n${cfg.system_prompt}`
