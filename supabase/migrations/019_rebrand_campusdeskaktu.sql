@@ -34,12 +34,15 @@ WHERE tags IS NOT NULL AND array_length(tags, 1) > 0;
 -- Part 5: Update CMS content (jsonb - combine both replacements)
 UPDATE cms_content 
 SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
+    meta_title = REPLACE(meta_title, 'CampusDesk', 'CampusDeskAKTU'),
+    meta_description = REPLACE(meta_description, 'CampusDesk', 'CampusDeskAKTU'),
     content = REPLACE(
       REPLACE(content::text, 'CampusDesk', 'CampusDeskAKTU'),
       'campusdesk', 'campusdeskaktu'
     )::jsonb,
     updated_at = NOW()
-WHERE title ILIKE '%campusdesk%' OR content::text ILIKE '%campusdesk%';
+WHERE title ILIKE '%campusdesk%' OR meta_title ILIKE '%campusdesk%'
+   OR meta_description ILIKE '%campusdesk%' OR content::text ILIKE '%campusdesk%';
 
 -- Part 6: Update subjects
 UPDATE subjects 
@@ -75,18 +78,8 @@ SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
     )
 WHERE title ILIKE '%campusdesk%' OR message ILIKE '%campusdesk%';
 
--- Part 11: Update queries
+-- Part 11: Update queries (columns are title/description, not subject/message)
 UPDATE queries 
-SET subject = REPLACE(subject, 'CampusDesk', 'CampusDeskAKTU'),
-    message = REPLACE(
-      REPLACE(message, 'CampusDesk', 'CampusDeskAKTU'),
-      'campusdesk', 'campusdeskaktu'
-    ),
-    updated_at = NOW()
-WHERE subject ILIKE '%campusdesk%' OR message ILIKE '%campusdesk%';
-
--- Part 12: Update content requests
-UPDATE content_requests 
 SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
     description = REPLACE(
       REPLACE(description, 'CampusDesk', 'CampusDeskAKTU'),
@@ -94,6 +87,15 @@ SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
     ),
     updated_at = NOW()
 WHERE title ILIKE '%campusdesk%' OR description ILIKE '%campusdesk%';
+
+-- Part 12: Update content requests (columns are details, not title/description)
+UPDATE content_requests 
+SET details = REPLACE(
+      REPLACE(details, 'CampusDesk', 'CampusDeskAKTU'),
+      'campusdesk', 'campusdeskaktu'
+    ),
+    updated_at = NOW()
+WHERE details ILIKE '%campusdesk%';
 
 -- Verify the changes
 SELECT '✅ Rebrand migration completed!' as status;
