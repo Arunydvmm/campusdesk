@@ -66,14 +66,13 @@ UPDATE semesters
 SET name = REPLACE(name, 'CampusDesk', 'CampusDeskAKTU')
 WHERE name ILIKE '%campusdesk%';
 
--- Part 10: Update notifications
+-- Part 10: Update notifications (no updated_at column)
 UPDATE notifications 
 SET title = REPLACE(title, 'CampusDesk', 'CampusDeskAKTU'),
     message = REPLACE(
       REPLACE(message, 'CampusDesk', 'CampusDeskAKTU'),
       'campusdesk', 'campusdeskaktu'
-    ),
-    updated_at = NOW()
+    )
 WHERE title ILIKE '%campusdesk%' OR message ILIKE '%campusdesk%';
 
 -- Part 11: Update queries
