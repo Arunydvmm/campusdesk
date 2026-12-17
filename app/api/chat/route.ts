@@ -6,7 +6,7 @@ import { getManifest, manifestSearch, manifestToRow } from '@/lib/manifest'
 import { readChatbotConfig } from '@/app/api/superadmin/chatbot/route'
 
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions'
-const MODEL = process.env.NVIDIA_MODEL || 'meta/llama-3.1-8b-instruct'
+const MODEL = process.env.NVIDIA_MODEL || 'google/gemma-3-12b-it'
 
 // ── API key pool + rate limiting ──────────────────────────────
 // NVIDIA free tier: ~40 requests/minute PER KEY.
