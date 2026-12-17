@@ -154,7 +154,7 @@ const DEFAULT_CONTENT = [
     content: JSON.stringify({
       enabled: true,
       welcome_message: "Hi! I'm the CampusDeskAKTU assistant. Ask me anything about AKTU notes, PYQs, syllabus or study tips.",
-      suggestions: ['Find BCA notes', 'AKTU PYQs for Semester 3', 'How do I download resources?'],
+      suggestions: ['Notes', 'Previous Year Questions', 'Syllabus', 'Solved Papers', 'Lab Manuals', 'Study Material'],
       system_prompt: '',
     }),
     is_published: true,
@@ -196,7 +196,7 @@ export async function POST() {
         await service.from('cms_content').insert({
           ...item,
           updated_by: profile.id,
-        }) as any
+        } as any) as any
         count++
       }
     }
