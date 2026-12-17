@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { google } from 'googleapis'
 
-// GET — diagnostic info about Google Drive configuration
-export async function GET() {
+// POST — detailed Drive connection test
+export async function POST() {
   try {
     const profile = await getUserProfile() as any
     if (!profile || profile.role !== 'super_admin') {
@@ -15,25 +14,16 @@ export async function GET() {
     const privateKey = process.env.GOOGLE_DRIVE_PRIVATE_KEY?.replace(/\\n/g, '\n')
     const folderId = process.env.GOOGLE_DRIVE_FOLDER_ID
 
-    const diagnostics: any = {
-      config: {
-        hasServiceAccountEmail: !!serviceAccountEmail,
-        hasPrivateKey: !!privateKey,
-        hasFolderId: !!folderId,
-        serviceAccountEmail: serviceAccountEmail || 'NOT SET',
-        folderId: folderId || 'NOT SET',
-        privateKeyLength: privateKey?.length || 0,
-        privateKeyStartsWith: privateKey?.substring(0, 30) || 'N/A',
-      },
+    if (!serviceAccountEmail || !privateKey || !folderId) {
+      return NextResponse.json({ error: 'Missing credentials' }, { status: 400 })
+    }
+
+    const results: any = {
+      serviceAccountEmail,
+      folderId,
       tests: {}
     }
 
-    if (!serviceAccountEmail || !privateKey || !folderId) {
-      diagnostics.error = 'Missing required environment variables'
-      return NextResponse.json(diagnostics)
-    }
-
-    // Test 1: Check if we can authenticate
     try {
       const auth = new google.auth.JWT({
         email: serviceAccountEmail,
@@ -43,88 +33,125 @@ export async function GET() {
 
       const drive = google.drive({ version: 'v3', auth })
 
-      // Test 2: Try to get folder metadata
+      // Test 1: Get service account info
+      try {
+        const about = await drive.about.get({ fields: 'user' })
+        results.tests.serviceAccount = {
+          success: true,
+          email: about.data.user?.emailAddress,
+          name: about.data.user?.displayName
+        }
+      } catch (e: any) {
+        results.tests.serviceAccount = { success: false, error: e.message }
+      }
+
+      // Test 2: Try to get folder
       try {
         const folder = await drive.files.get({
           fileId: folderId,
-          fields: 'id,name,mimeType,owners,permissions',
+          fields: 'id,name,mimeType,parents',
           supportsAllDrives: true,
         })
-        
-        diagnostics.tests.folderAccess = {
+        results.tests.folderGet = {
           success: true,
           name: folder.data.name,
-          mimeType: folder.data.mimeType,
-          owners: folder.data.owners?.map(o => o.emailAddress),
-          permissions: folder.data.permissions?.map(p => ({
-            email: p.emailAddress,
-            role: p.role,
-            type: p.type
-          }))
+          type: folder.data.mimeType,
+          parents: folder.data.parents
         }
-      } catch (folderError: any) {
-        diagnostics.tests.folderAccess = {
-          success: false,
-          error: folderError.message,
-          code: folderError.code,
-          status: folderError.status
+      } catch (e: any) {
+        results.tests.folderGet = { 
+          success: false, 
+          error: e.message,
+          code: e.code,
+          status: e.status
         }
       }
 
-      // Test 3: Try to list files
+      // Test 3: Try to list files in folder
       try {
         const files = await drive.files.list({
           q: `'${folderId}' in parents and trashed=false`,
-          fields: 'files(id,name,mimeType)',
-          pageSize: 5,
+          fields: 'files(id,name,mimeType,size)',
+          pageSize: 10,
           supportsAllDrives: true,
           includeItemsFromAllDrives: true,
         })
-        
-        diagnostics.tests.fileList = {
+        results.tests.fileList = {
           success: true,
-          fileCount: files.data.files?.length || 0,
-          files: files.data.files?.slice(0, 3).map(f => ({
+          count: files.data.files?.length || 0,
+          files: files.data.files?.slice(0, 5).map(f => ({
             id: f.id,
             name: f.name,
             type: f.mimeType
           }))
         }
-      } catch (listError: any) {
-        diagnostics.tests.fileList = {
-          success: false,
-          error: listError.message,
-          code: listError.code
+      } catch (e: any) {
+        results.tests.fileList = { 
+          success: false, 
+          error: e.message,
+          code: e.code
         }
       }
 
-      // Test 4: Check service account info
+      // Test 4: Check folder permissions
       try {
-        const about = await drive.about.get({
-          fields: 'user(emailAddress,displayName)',
+        const perms = await drive.permissions.list({
+          fileId: folderId,
+          fields: 'permissions(emailAddress,role,type)',
+          supportsAllDrives: true,
+        })
+        results.tests.permissions = {
+          success: true,
+          permissions: perms.data.permissions?.map(p => ({
+            email: p.emailAddress,
+            role: p.role,
+            type: p.type
+          }))
+        }
+      } catch (e: any) {
+        results.tests.permissions = { success: false, error: e.message }
+      }
+
+      // Test 5: Try to create a test file
+      try {
+        const testFile = await drive.files.create({
+          requestBody: {
+            name: 'test-connection.txt',
+            parents: [folderId],
+          },
+          media: {
+            mimeType: 'text/plain',
+            body: 'Test file created by CampusDesk',
+          },
+          supportsAllDrives: true,
         })
         
-        diagnostics.tests.serviceAccount = {
+        // Clean up test file
+        await drive.files.delete({
+          fileId: testFile.data.id!,
+          supportsAllDrives: true,
+        })
+        
+        results.tests.writeTest = {
           success: true,
-          email: about.data.user?.emailAddress,
-          name: about.data.user?.displayName
+          message: 'Successfully created and deleted test file'
         }
-      } catch (aboutError: any) {
-        diagnostics.tests.serviceAccount = {
-          success: false,
-          error: aboutError.message
+      } catch (e: any) {
+        results.tests.writeTest = { 
+          success: false, 
+          error: e.message,
+          code: e.code
         }
       }
 
     } catch (authError: any) {
-      diagnostics.tests.authentication = {
-        success: false,
+      results.authenticationError = {
         error: authError.message,
         code: authError.code
       }
     }
 
-    return NextResponse.json(diagnostics)
+    return NextResponse.json(results)
 
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })
