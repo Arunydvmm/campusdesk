@@ -1,0 +1,109 @@
+'use client'
+
+import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
+
+type Msg = { role: 'user' | 'assistant'; content: string }
+
+const HIDDEN_PREFIXES = ['/admin', '/superadmin', '/student', '/sign-in', '/sign-up', '/api']
+
+export default function ChatWidget() {
+  const pathname = usePathname()
+  const [open, setOpen] = useState(false)
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [messages, setMessages] = useState<Msg[]>([
+    { role: 'assistant', content: 'Hi! I\'m the CampusDeskAKTU assistant. Ask me anything about AKTU notes, PYQs, syllabus or study tips.' },
+  ])
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  const hidden = HIDDEN_PREFIXES.some(p => pathname?.startsWith(p))
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, loading, open])
+
+  if (hidden) return null
+
+  async function send() {
+    const text = input.trim()
+    if (!text || loading) return
+    const next: Msg[] = [...messages, { role: 'user', content: text }]
+    setMessages(next)
+    setInput('')
+    setLoading(true)
+    try {
+      const res = await fetch('/api/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messages: next }),
+      })
+      const data = await res.json()
+      if (!res.ok) throw new Error(data.error || 'Failed')
+      setMessages(m => [...m, { role: 'assistant', content: data.reply }])
+    } catch {
+      setMessages(m => [...m, { role: 'assistant', content: 'Sorry, I\'m having trouble right now. Please try again in a moment.' }])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return (
+    <>
+      {open && (
+        <div className="fixed bottom-24 right-4 sm:bottom-24 sm:right-6 z-50 w-[calc(100vw-2rem)] max-w-sm h-[480px] max-h-[70vh] bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden">
+          <div className="bg-gradient-to-r from-blue-700 to-indigo-700 text-white px-4 py-3 flex items-center justify-between">
+            <div>
+              <div className="font-bold text-sm">CampusDeskAKTU Assistant</div>
+              <div className="text-[11px] opacity-80">AI study help · BCA, B.Tech, MCA</div>
+            </div>
+            <button onClick={() => setOpen(false)} aria-label="Close chat" className="text-white/80 hover:text-white text-xl leading-none px-1">×</button>
+          </div>
+          <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-gray-50">
+            {messages.map((m, i) => (
+              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'}`}>
+                  {m.content}
+                </div>
+              </div>
+            ))}
+            {loading && (
+              <div className="flex justify-start">
+                <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-sm px-3 py-2 text-sm text-gray-500">Thinking…</div>
+              </div>
+            )}
+            <div ref={bottomRef} />
+          </div>
+          <div className="border-t border-gray-200 p-2 flex gap-2 bg-white">
+            <input
+              value={input}
+              onChange={e => setInput(e.target.value)}
+              onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send() } }}
+              placeholder="Ask about notes, PYQs, syllabus…"
+              className="flex-1 text-sm rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              disabled={loading}
+            />
+            <button
+              onClick={send}
+              disabled={loading || !input.trim()}
+              className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl px-4 py-2 transition-colors"
+            >
+              Send
+            </button>
+          </div>
+        </div>
+      )}
+      <button
+        onClick={() => setOpen(o => !o)}
+        aria-label={open ? 'Close assistant' : 'Open AI assistant'}
+        className="fixed bottom-6 right-4 sm:bottom-6 sm:right-6 z-50 w-14 h-14 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-lg hover:scale-105 transition-transform flex items-center justify-center"
+      >
+        {open ? (
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        ) : (
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        )}
+      </button>
+    </>
+  )
+}
