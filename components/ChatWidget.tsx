@@ -2,10 +2,40 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
+import Link from 'next/link'
 
-type Msg = { role: 'user' | 'assistant'; content: string }
+type ResourceCard = {
+  id: string
+  title: string
+  icon: string
+  type: string
+  subject: string | null
+  course: string | null
+  semester: string | null
+  url: string
+}
+
+type Msg = { role: 'user' | 'assistant'; content: string; resources?: ResourceCard[] }
 
 const HIDDEN_PREFIXES = ['/admin', '/superadmin', '/student', '/sign-in', '/sign-up', '/api']
+
+// Render text with clickable links for /paths and https:// URLs
+function Linkified({ text }: { text: string }) {
+  const parts = text.split(/(https?:\/\/[^\s]+|\/[a-zA-Z0-9][a-zA-Z0-9\-_/?.=&%#]*)/g)
+  return (
+    <>
+      {parts.map((p, i) => {
+        if (/^https?:\/\//.test(p)) {
+          return <a key={i} href={p} target="_blank" rel="noopener noreferrer" className="text-blue-600 underline break-all">{p}</a>
+        }
+        if (p.startsWith('/') && p.length > 1 && !p.startsWith('//')) {
+          return <Link key={i} href={p} className="text-blue-600 underline">{p}</Link>
+        }
+        return <span key={i}>{p}</span>
+      })}
+    </>
+  )
+}
 
 export default function ChatWidget() {
   const pathname = usePathname()
@@ -53,7 +83,7 @@ export default function ChatWidget() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed')
-      setMessages(m => [...m, { role: 'assistant', content: data.reply }])
+      setMessages(m => [...m, { role: 'assistant', content: data.reply, resources: data.resources }])
     } catch (e: any) {
       setMessages(m => [...m, { role: 'assistant', content: e?.message && e.message !== 'Failed' ? e.message : 'Sorry, I\'m having trouble right now. Please try again in a moment.' }])
     } finally {
@@ -76,10 +106,32 @@ export default function ChatWidget() {
           </div>
           <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-gray-50">
             {messages.map((m, i) => (
-              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
-                <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'}`}>
-                  {m.content}
+              <div key={i}>
+                <div className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                  <div className={`max-w-[85%] rounded-2xl px-3 py-2 text-sm whitespace-pre-wrap ${m.role === 'user' ? 'bg-blue-600 text-white rounded-br-sm' : 'bg-white border border-gray-200 text-gray-800 rounded-bl-sm'}`}>
+                    {m.role === 'assistant' ? <Linkified text={m.content} /> : m.content}
+                  </div>
                 </div>
+                {m.resources && m.resources.length > 0 && (
+                  <div className="mt-2 space-y-1.5 max-w-[92%]">
+                    {m.resources.map(r => (
+                      <Link
+                        key={r.id}
+                        href={r.url}
+                        className="flex items-center gap-2.5 bg-white border border-gray-200 hover:border-blue-300 hover:shadow-sm rounded-xl px-3 py-2 transition-all"
+                      >
+                        <span className="text-lg">{r.icon}</span>
+                        <span className="flex-1 min-w-0">
+                          <span className="block text-[13px] font-semibold text-gray-800 truncate">{r.title}</span>
+                          <span className="block text-[11px] text-gray-500 truncate">
+                            {[r.type, r.subject, r.course, r.semester].filter(Boolean).join(' · ')}
+                          </span>
+                        </span>
+                        <span className="text-blue-600 text-xs font-bold shrink-0">Open →</span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
             {showSuggestions && (
