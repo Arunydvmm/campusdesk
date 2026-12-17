@@ -54,8 +54,8 @@ export default function ChatWidget() {
       const data = await res.json()
       if (!res.ok) throw new Error(data.error || 'Failed')
       setMessages(m => [...m, { role: 'assistant', content: data.reply }])
-    } catch {
-      setMessages(m => [...m, { role: 'assistant', content: 'Sorry, I\'m having trouble right now. Please try again in a moment.' }])
+    } catch (e: any) {
+      setMessages(m => [...m, { role: 'assistant', content: e?.message && e.message !== 'Failed' ? e.message : 'Sorry, I\'m having trouble right now. Please try again in a moment.' }])
     } finally {
       setLoading(false)
     }

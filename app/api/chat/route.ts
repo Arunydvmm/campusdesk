@@ -7,6 +7,55 @@ import { readChatbotConfig } from '@/app/api/superadmin/chatbot/route'
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions'
 const MODEL = process.env.NVIDIA_MODEL || 'meta/llama-3.1-8b-instruct'
 
+// ── API key pool + rate limiting ──────────────────────────────
+// NVIDIA free tier: ~40 requests/minute PER KEY.
+// Add more keys via env: NVIDIA_API_KEY, NVIDIA_API_KEY_2, NVIDIA_API_KEY_3
+// Each key gets its own 40 RPM bucket → 3 keys ≈ 120 RPM total.
+const API_KEYS = [
+  process.env.NVIDIA_API_KEY,
+  process.env.NVIDIA_API_KEY_2,
+  process.env.NVIDIA_API_KEY_3,
+].filter((k): k is string => !!k && k.trim().length > 0)
+
+const RPM_PER_KEY = 40
+const WINDOW_MS = 60_000
+
+// Module-scope state — persists across requests in warm serverless
+// instances. Not globally exact on Vercel (each instance has its own
+// counters), but combined with 429 failover it stays safely under limits.
+const keyHits: number[][] = API_KEYS.map(() => [])
+const keyCooldownUntil: number[] = API_KEYS.map(() => 0)
+let rrCounter = 0
+
+function acquireKey(): number | null {
+  const now = Date.now()
+  for (let attempt = 0; attempt < API_KEYS.length; attempt++) {
+    const idx = rrCounter % API_KEYS.length
+    rrCounter = (rrCounter + 1) % API_KEYS.length
+
+    if (now < keyCooldownUntil[idx]) continue
+
+    // prune hits older than the window
+    keyHits[idx] = keyHits[idx].filter(t => now - t < WINDOW_MS)
+    if (keyHits[idx].length >= RPM_PER_KEY) continue
+
+    keyHits[idx].push(now)
+    return idx
+  }
+  return null
+}
+
+function releaseKey(idx: number) {
+  // remove the most recent hit so a failed request doesn't burn quota
+  keyHits[idx].pop()
+}
+
+function cooldownKey(idx: number, ms: number) {
+  keyCooldownUntil[idx] = Date.now() + ms
+}
+
+// ── Chatbot config ────────────────────────────────────────────
+
 // Base guardrails — always enforced regardless of admin custom prompt.
 // Keeps the assistant strictly inside CampusDeskAKTU / AKTU study topics.
 const BASE_PROMPT = `You are CampusDeskAKTU Assistant, the official AI helper for CampusDeskAKTU — a free platform providing AKTU (Dr. A.P.J. Abdul Kalam Technical University, Lucknow) study materials.
@@ -44,8 +93,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   try {
-    const apiKey = process.env.NVIDIA_API_KEY
-    if (!apiKey) {
+    if (API_KEYS.length === 0) {
       return NextResponse.json({ error: 'Chat is not configured' }, { status: 503 })
     }
 
@@ -71,34 +119,64 @@ export async function POST(request: Request) {
       ? `${BASE_PROMPT}\n\nAdditional instructions from the site administrator:\n${cfg.system_prompt}`
       : BASE_PROMPT
 
-    const res = await fetch(NVIDIA_URL, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        messages: [{ role: 'system', content: systemContent }, ...clean],
-        temperature: 0.7,
-        max_tokens: 800,
-        stream: false,
-      }),
+    const payload = JSON.stringify({
+      model: MODEL,
+      messages: [{ role: 'system', content: systemContent }, ...clean],
+      temperature: 0.7,
+      max_tokens: 800,
+      stream: false,
     })
 
-    if (!res.ok) {
-      const text = await res.text().catch(() => '')
-      console.error('NVIDIA chat error', res.status, text.slice(0, 300))
-      return NextResponse.json({ error: 'Assistant is unavailable right now' }, { status: 502 })
+    // Try keys round-robin until one succeeds or all are exhausted
+    let lastError = 'Assistant is unavailable right now'
+    for (let attempt = 0; attempt < API_KEYS.length; attempt++) {
+      const keyIdx = acquireKey()
+      if (keyIdx === null) break // all keys rate-limited or cooling down
+
+      try {
+        const res = await fetch(NVIDIA_URL, {
+          method: 'POST',
+          headers: {
+            Authorization: `Bearer ${API_KEYS[keyIdx]}`,
+            'Content-Type': 'application/json',
+          },
+          body: payload,
+        })
+
+        if (res.status === 429) {
+          releaseKey(keyIdx)
+          const retryAfter = Number(res.headers.get('retry-after'))
+          cooldownKey(keyIdx, (Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : 60) * 1000)
+          lastError = 'Assistant is busy — too many requests. Please try again in a moment.'
+          continue
+        }
+
+        if (!res.ok) {
+          releaseKey(keyIdx)
+          const text = await res.text().catch(() => '')
+          console.error('NVIDIA chat error', res.status, 'key#', keyIdx + 1, text.slice(0, 300))
+          lastError = 'Assistant is unavailable right now'
+          continue
+        }
+
+        const data = await res.json()
+        const reply = data?.choices?.[0]?.message?.content
+        if (typeof reply !== 'string' || !reply.trim()) {
+          releaseKey(keyIdx)
+          lastError = 'Empty response'
+          continue
+        }
+
+        return NextResponse.json({ reply: reply.trim() })
+      } catch (e: any) {
+        releaseKey(keyIdx)
+        console.error('NVIDIA chat fetch error', e?.message)
+        lastError = 'Assistant is unavailable right now'
+        continue
+      }
     }
 
-    const data = await res.json()
-    const reply = data?.choices?.[0]?.message?.content
-    if (typeof reply !== 'string' || !reply.trim()) {
-      return NextResponse.json({ error: 'Empty response' }, { status: 502 })
-    }
-
-    return NextResponse.json({ reply: reply.trim() })
+    return NextResponse.json({ error: lastError }, { status: 429 })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Internal error' }, { status: 500 })
   }
