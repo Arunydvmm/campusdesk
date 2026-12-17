@@ -146,6 +146,19 @@ const DEFAULT_CONTENT = [
     ]),
     is_published: true,
   },
+  // ── AI Chatbot settings (system) ──
+  {
+    page_type: 'system',
+    section_key: 'chatbot',
+    title: 'AI Chatbot Settings',
+    content: JSON.stringify({
+      enabled: true,
+      welcome_message: "Hi! I'm the CampusDeskAKTU assistant. Ask me anything about AKTU notes, PYQs, syllabus or study tips.",
+      suggestions: ['Find BCA notes', 'AKTU PYQs for Semester 3', 'How do I download resources?'],
+      system_prompt: '',
+    }),
+    is_published: true,
+  },
   // ── Contact page FAQ ──
   {
     page_type: 'contact',

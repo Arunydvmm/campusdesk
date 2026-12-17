@@ -12,23 +12,36 @@ export default function ChatWidget() {
   const [open, setOpen] = useState(false)
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
-  const [messages, setMessages] = useState<Msg[]>([
-    { role: 'assistant', content: 'Hi! I\'m the CampusDeskAKTU assistant. Ask me anything about AKTU notes, PYQs, syllabus or study tips.' },
-  ])
+  const [ready, setReady] = useState(false)
+  const [enabled, setEnabled] = useState(true)
+  const [suggestions, setSuggestions] = useState<string[]>([])
+  const [messages, setMessages] = useState<Msg[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const hidden = HIDDEN_PREFIXES.some(p => pathname?.startsWith(p))
 
   useEffect(() => {
+    fetch('/api/chat')
+      .then(r => r.json())
+      .then(d => {
+        setEnabled(d.enabled !== false)
+        setSuggestions(Array.isArray(d.suggestions) ? d.suggestions.slice(0, 4) : [])
+        setMessages([{ role: 'assistant', content: d.welcome_message || 'Hi! How can I help you with your AKTU studies?' }])
+        setReady(true)
+      })
+      .catch(() => { setEnabled(true); setReady(true); setMessages([{ role: 'assistant', content: 'Hi! How can I help you with your AKTU studies?' }]) })
+  }, [])
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading, open])
 
-  if (hidden) return null
+  if (hidden || !ready || !enabled) return null
 
-  async function send() {
-    const text = input.trim()
-    if (!text || loading) return
-    const next: Msg[] = [...messages, { role: 'user', content: text }]
+  async function send(text?: string) {
+    const msg = (text ?? input).trim()
+    if (!msg || loading) return
+    const next: Msg[] = [...messages, { role: 'user', content: msg }]
     setMessages(next)
     setInput('')
     setLoading(true)
@@ -48,6 +61,8 @@ export default function ChatWidget() {
     }
   }
 
+  const showSuggestions = messages.length === 1 && suggestions.length > 0
+
   return (
     <>
       {open && (
@@ -55,7 +70,7 @@ export default function ChatWidget() {
           <div className="bg-gradient-to-r from-blue-700 to-indigo-700 text-white px-4 py-3 flex items-center justify-between">
             <div>
               <div className="font-bold text-sm">CampusDeskAKTU Assistant</div>
-              <div className="text-[11px] opacity-80">AI study help · BCA, B.Tech, MCA</div>
+              <div className="text-[11px] opacity-80">AKTU study help only</div>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close chat" className="text-white/80 hover:text-white text-xl leading-none px-1">×</button>
           </div>
@@ -67,6 +82,19 @@ export default function ChatWidget() {
                 </div>
               </div>
             ))}
+            {showSuggestions && (
+              <div className="flex flex-wrap gap-1.5 pl-1">
+                {suggestions.map(s => (
+                  <button
+                    key={s}
+                    onClick={() => send(s)}
+                    className="text-xs bg-white border border-blue-200 text-blue-700 rounded-full px-3 py-1.5 hover:bg-blue-50 transition-colors"
+                  >
+                    {s}
+                  </button>
+                ))}
+              </div>
+            )}
             {loading && (
               <div className="flex justify-start">
                 <div className="bg-white border border-gray-200 rounded-2xl rounded-bl-sm px-3 py-2 text-sm text-gray-500">Thinking…</div>
@@ -84,7 +112,7 @@ export default function ChatWidget() {
               disabled={loading}
             />
             <button
-              onClick={send}
+              onClick={() => send()}
               disabled={loading || !input.trim()}
               className="bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white text-sm font-semibold rounded-xl px-4 py-2 transition-colors"
             >

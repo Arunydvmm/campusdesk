@@ -20,6 +20,7 @@ const navItems = [
   { href: '/superadmin/courses',            label: '📚 Courses' },
   { href: '/superadmin/subjects',           label: '📖 Subjects' },
   { href: '/superadmin/cms',                label: '📝 CMS' },
+  { href: '/superadmin/chatbot',            label: '🤖 Chatbot' },
   { href: '/superadmin/storage',            label: '☁️ Storage' },
 ]
 
