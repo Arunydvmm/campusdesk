@@ -6,7 +6,7 @@ import { getManifest, manifestSearch, manifestToRow } from '@/lib/manifest'
 import { readChatbotConfig } from '@/app/api/superadmin/chatbot/route'
 
 const NVIDIA_URL = 'https://integrate.api.nvidia.com/v1/chat/completions'
-const MODEL = process.env.NVIDIA_MODEL || 'google/gemma-3-12b-it'
+const MODEL = process.env.NVIDIA_MODEL || 'nvidia/nemotron-3.5-lightning-30b-a3b'
 
 // ── API key pool + rate limiting ──────────────────────────────
 // NVIDIA free tier: ~40 requests/minute PER KEY.
@@ -263,6 +263,8 @@ export async function POST(request: Request) {
       temperature: 0.7,
       max_tokens: 800,
       stream: false,
+      // Nemotron models reason by default — disable for fast, cheap replies
+      chat_template_kwargs: { enable_thinking: false },
     })
 
     // Try keys round-robin until one succeeds or all are exhausted
