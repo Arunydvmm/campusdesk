@@ -36,15 +36,20 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
     try {
       const session = await getSession()
       if (session?.user?.id) {
-        await service.from('downloads').insert({
+        await (service.from('downloads') as any).insert({
           resource_id: id,
           user_id: session.user.id
         }) as any
       }
-      // Increment download count
-      await service.from('resources')
-        .update({ download_count: (resource.download_count || 0) + 1 })
-        .eq('id', id) as any
+      // Increment download count atomically (avoids lost updates from
+      // concurrent read-then-write). Falls back to manual update if the
+      // RPC function isn't deployed yet.
+      const { error: rpcErr } = await (service as any).rpc('increment_download_count', { resource_id: id })
+      if (rpcErr) {
+        await (service.from('resources') as any)
+          .update({ download_count: (resource.download_count || 0) + 1 })
+          .eq('id', id) as any
+      }
     } catch {}
 
     // Redirect directly to the file URL

@@ -26,13 +26,16 @@ export default async function AnalyticsPage() {
     stats.admins    = a.count || 0
     stats.queries   = q.count || 0
 
-    const { data: dlData } = await service.from('resources').select('download_count,view_count') as any
+    const { data: dlData } = await service.from('resources')
+      .select('download_count,view_count')
+      .eq('is_published', true).eq('status', 'approved') as any
     stats.downloads = (dlData || []).reduce((acc: number, r: any) => acc + (r.download_count || 0), 0)
     stats.views     = (dlData || []).reduce((acc: number, r: any) => acc + (r.view_count || 0), 0)
 
     const { data: top } = await service
       .from('resources')
       .select('id, title, download_count, view_count, resource_types(name), subjects(name)')
+      .eq('is_published', true).eq('status', 'approved')
       .order('download_count', { ascending: false })
       .limit(10) as any
     topResources = top || []
