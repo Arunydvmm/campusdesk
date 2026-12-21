@@ -6,6 +6,7 @@ import ReportIssueButton from '@/components/ReportIssueButton';
 import { getManifest, manifestResourceById, manifestResources } from '@/lib/manifest';
 import { getPreviewUrl } from '@/lib/utils';
 import JsonLd from '@/components/JsonLd';
+import ShareButtons from '@/components/ShareButtons';
 import { AdSlot } from '@/components/AdSlot';
 import type { Metadata } from 'next';
 
@@ -269,6 +270,11 @@ export default async function ResourceDetailPage({
                   </button>
                 </form>
               )}
+            </div>
+
+            {/* Share */}
+            <div style={{ marginTop: 20, paddingTop: 20, borderTop: '1px solid #f1f5f9' }}>
+              <ShareButtons url={`/resources/${resource.id}`} title={resource.title} />
             </div>
           </div>
 

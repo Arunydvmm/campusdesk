@@ -7,6 +7,7 @@ import { getNoticeBySlug, getLatestResources, NOTICE_CATEGORIES } from '@/lib/no
 import { sanitizeHtml } from '@/lib/sanitize'
 import { createServiceClient } from '@/lib/supabase/server'
 import JsonLd from '@/components/JsonLd'
+import ShareButtons from '@/components/ShareButtons'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
@@ -72,7 +73,11 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ s
             )}
           </div>
 
-          <h1 style={{ fontSize: 30, fontWeight: 900, color: '#0f172a', lineHeight: 1.25, margin: '0 0 24px' }}>{notice.title}</h1>
+          <h1 style={{ fontSize: 30, fontWeight: 900, color: '#0f172a', lineHeight: 1.25, margin: '0 0 16px' }}>{notice.title}</h1>
+
+          <div style={{ marginBottom: 24, paddingBottom: 20, borderBottom: '1px solid #f1f5f9' }}>
+            <ShareButtons url={`/notices/${notice.slug}`} title={notice.title} text={notice.excerpt || notice.title} />
+          </div>
 
           {/* Sanitized rich HTML content — tables, colors, charts */}
           <div
