@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     } catch {}
 
     const service: any = createServiceClient()
-    await service.from('page_views').insert({
+    const { error } = await service.from('page_views').insert({
       user_id: userId,
       session_id: sessionId,
       path,
@@ -32,6 +32,10 @@ export async function POST(request: Request) {
       user_agent: (request.headers.get('user-agent') || '').slice(0, 300),
     }) as any
 
+    if (error) {
+      console.error('[track] insert failed:', error.message)
+      return NextResponse.json({ ok: false, error: error.message }, { status: 500 })
+    }
     return NextResponse.json({ ok: true })
   } catch {
     return NextResponse.json({ ok: false }, { status: 500 })
