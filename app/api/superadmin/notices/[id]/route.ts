@@ -11,7 +11,7 @@ const CATEGORIES = ['notice', 'exam', 'results', 'scholarship'] as const
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const profile = await getUserProfile() as any
-    if (!profile || profile.role !== 'super_admin') {
+    if (!(profile && (profile.role === 'super_admin' || profile.role === 'admin'))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
     const { id } = await params
@@ -52,7 +52,7 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
 export async function DELETE(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const profile = await getUserProfile() as any
-    if (!profile || profile.role !== 'super_admin') {
+    if (!(profile && (profile.role === 'super_admin' || profile.role === 'admin'))) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
     const { id } = await params

@@ -19,6 +19,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: '/admin/resources',         label: '📚 My Resources' },
     { href: '/admin/submissions',       label: '📋 My Submissions' },
     { href: '/admin/content-status',    label: '📊 Content Status' },
+    { href: '/admin/notices',           label: '📢 Notices' },
     ...(permissions.includes('upload_resources') || profile.role === 'super_admin'
       ? [{ href: '/admin/resources/upload', label: '⬆️ Upload' }]
       : []),

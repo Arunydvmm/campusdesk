@@ -7,6 +7,10 @@ import { logActivity } from '@/lib/permissions'
 
 const CATEGORIES = ['notice', 'exam', 'results', 'scholarship'] as const
 
+function canManageNotices(profile: any) {
+  return profile && (profile.role === 'super_admin' || profile.role === 'admin')
+}
+
 function slugify(text: string): string {
   return text.toLowerCase().trim()
     .replace(/[^a-z0-9\s-]/g, '')
@@ -20,7 +24,7 @@ function slugify(text: string): string {
 export async function GET() {
   try {
     const profile = await getUserProfile() as any
-    if (!profile || profile.role !== 'super_admin') {
+    if (!canManageNotices(profile)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
     const service: any = createServiceClient()
@@ -40,7 +44,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const profile = await getUserProfile() as any
-    if (!profile || profile.role !== 'super_admin') {
+    if (!canManageNotices(profile)) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
     const body = await request.json()
