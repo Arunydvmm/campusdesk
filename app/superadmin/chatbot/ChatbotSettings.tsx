@@ -10,6 +10,7 @@ const inp: React.CSSProperties = {
 export default function ChatbotSettings() {
   const [enabled, setEnabled] = useState<boolean | null>(null)
   const [welcome, setWelcome] = useState('')
+  const [disabledMsg, setDisabledMsg] = useState('')
   const [systemPrompt, setSystemPrompt] = useState('')
   const [suggestions, setSuggestions] = useState('')
   const [saving, setSaving] = useState(false)
@@ -21,6 +22,7 @@ export default function ChatbotSettings() {
       .then(d => {
         setEnabled(d.enabled !== false)
         setWelcome(d.welcome_message || '')
+        setDisabledMsg(d.disabled_message || '')
         setSystemPrompt(d.system_prompt || '')
         setSuggestions((d.suggestions || []).join('\n'))
       })
@@ -36,6 +38,7 @@ export default function ChatbotSettings() {
         body: JSON.stringify({
           enabled: !!enabled,
           welcome_message: welcome,
+          disabled_message: disabledMsg,
           system_prompt: systemPrompt,
           suggestions: suggestions.split('\n').map(s => s.trim()).filter(Boolean),
         }),
@@ -100,6 +103,24 @@ export default function ChatbotSettings() {
           maxLength={500}
           style={{ ...inp, resize: 'vertical' }}
           placeholder="Hi! I'm the CampusDeskAKTU assistant…"
+        />
+      </div>
+
+      {/* Disabled message */}
+      <div style={{ background: '#fff', border: '1px solid #e2e8f0', borderRadius: 16, padding: '20px 24px', marginBottom: 24, opacity: enabled ? 0.5 : 1 }}>
+        <label style={{ display: 'block', fontWeight: 700, fontSize: 14, color: '#0f172a', marginBottom: 4 }}>
+          Disabled message
+        </label>
+        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 8 }}>
+          Shown to visitors when the chatbot is disabled — the chat bubble stays visible and opens this message.
+        </div>
+        <textarea
+          value={disabledMsg}
+          onChange={e => setDisabledMsg(e.target.value)}
+          rows={2}
+          maxLength={500}
+          style={{ ...inp, resize: 'vertical' }}
+          placeholder="The AI assistant is currently unavailable…"
         />
       </div>
 

@@ -10,6 +10,7 @@ const SECTION = { page_type: 'system', section_key: 'chatbot' }
 export const DEFAULT_CHATBOT = {
   enabled: true,
   welcome_message: "Hi! I'm the CampusDeskAKTU assistant. Ask me anything about AKTU notes, PYQs, syllabus or study tips.",
+  disabled_message: 'The AI assistant is currently unavailable. Please browse our study materials or check back later.',
   suggestions: ['Notes', 'Previous Year Questions', 'Syllabus', 'Solved Papers', 'Lab Manuals', 'Study Material'],
   system_prompt: '',
 }
@@ -27,6 +28,8 @@ export async function readChatbotConfig(service: any) {
       enabled: parsed.enabled !== false,
       welcome_message: typeof parsed.welcome_message === 'string' && parsed.welcome_message.trim()
         ? parsed.welcome_message.slice(0, 500) : DEFAULT_CHATBOT.welcome_message,
+      disabled_message: typeof parsed.disabled_message === 'string' && parsed.disabled_message.trim()
+        ? parsed.disabled_message.slice(0, 500) : DEFAULT_CHATBOT.disabled_message,
       suggestions: Array.isArray(parsed.suggestions)
         ? parsed.suggestions.filter((s: any) => typeof s === 'string' && s.trim()).slice(0, 6).map((s: string) => s.slice(0, 120))
         : DEFAULT_CHATBOT.suggestions,
@@ -61,6 +64,7 @@ export async function POST(request: Request) {
     const body = await request.json()
     const enabled = body.enabled !== false
     const welcome_message = String(body.welcome_message || '').trim().slice(0, 500)
+    const disabled_message = String(body.disabled_message || '').trim().slice(0, 500)
     const system_prompt = String(body.system_prompt || '').trim().slice(0, 4000)
     const suggestions = Array.isArray(body.suggestions)
       ? body.suggestions.filter((s: any) => typeof s === 'string' && s.trim()).slice(0, 6).map((s: string) => s.slice(0, 120))
@@ -71,7 +75,7 @@ export async function POST(request: Request) {
       page_type: SECTION.page_type,
       section_key: SECTION.section_key,
       title: 'AI Chatbot Settings',
-      content: JSON.stringify({ enabled, welcome_message, system_prompt, suggestions }),
+      content: JSON.stringify({ enabled, welcome_message, disabled_message, system_prompt, suggestions }),
       is_published: true,
       updated_by: profile.id,
       updated_at: new Date().toISOString(),

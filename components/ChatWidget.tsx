@@ -44,6 +44,7 @@ export default function ChatWidget() {
   const [loading, setLoading] = useState(false)
   const [ready, setReady] = useState(false)
   const [enabled, setEnabled] = useState(true)
+  const [disabledMsg, setDisabledMsg] = useState('The AI assistant is currently unavailable. Please browse our study materials or check back later.')
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [messages, setMessages] = useState<Msg[]>([])
   const bottomRef = useRef<HTMLDivElement>(null)
@@ -55,6 +56,7 @@ export default function ChatWidget() {
       .then(r => r.json())
       .then(d => {
         setEnabled(d.enabled !== false)
+        if (d.disabled_message) setDisabledMsg(d.disabled_message)
         setSuggestions(Array.isArray(d.suggestions) ? d.suggestions.slice(0, 4) : [])
         setMessages([{ role: 'assistant', content: d.welcome_message || 'Hi! How can I help you with your AKTU studies?' }])
         setReady(true)
@@ -78,7 +80,7 @@ export default function ChatWidget() {
     } catch {}
   }, [ready, enabled, pathname])
 
-  if (hidden || !ready || !enabled) return null
+  if (hidden || !ready) return null
 
   async function send(text?: string) {
     const msg = (text ?? input).trim()
@@ -112,10 +114,18 @@ export default function ChatWidget() {
           <div className="bg-gradient-to-r from-blue-700 to-indigo-700 text-white px-4 py-3 flex items-center justify-between">
             <div>
               <div className="font-bold text-sm">CampusDeskAKTU Assistant</div>
-              <div className="text-[11px] opacity-80">AKTU study help only</div>
+              <div className="text-[11px] opacity-80">{enabled ? 'AKTU study help only' : 'Currently unavailable'}</div>
             </div>
             <button onClick={() => setOpen(false)} aria-label="Close chat" className="text-white/80 hover:text-white text-xl leading-none px-1">×</button>
           </div>
+          {!enabled ? (
+            <div className="flex-1 flex flex-col items-center justify-center px-6 text-center bg-gray-50">
+              <div className="text-4xl mb-3">🤖</div>
+              <p className="text-sm text-gray-600 leading-relaxed">{disabledMsg}</p>
+              <Link href="/notes" className="mt-4 text-sm font-semibold text-blue-600 hover:underline">Browse study materials →</Link>
+            </div>
+          ) : (
+          <>
           <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3 bg-gray-50">
             {messages.map((m, i) => (
               <div key={i}>
@@ -183,6 +193,8 @@ export default function ChatWidget() {
               Send
             </button>
           </div>
+          </>
+          )}
         </div>
       )}
       <button

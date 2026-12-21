@@ -181,10 +181,11 @@ export async function GET() {
     return NextResponse.json({
       enabled: cfg.enabled,
       welcome_message: cfg.welcome_message,
+      disabled_message: cfg.disabled_message,
       suggestions: cfg.suggestions,
     })
   } catch {
-    return NextResponse.json({ enabled: true, welcome_message: '', suggestions: [] })
+    return NextResponse.json({ enabled: true, welcome_message: '', disabled_message: '', suggestions: [] })
   }
 }
 
