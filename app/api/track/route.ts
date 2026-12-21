@@ -18,10 +18,21 @@ export async function POST(request: Request) {
     }
 
     let userId: string | null = null
+    let role: string | null = null
     try {
       const session = await getSession()
       userId = session?.user?.id || null
+      if (userId) {
+        const service0: any = createServiceClient()
+        const { data: prof } = await service0.from('profiles').select('role').eq('id', userId).maybeSingle() as any
+        role = prof?.role || null
+      }
     } catch {}
+
+    // Never track admins/super admins — staff browsing shouldn't pollute visitor stats
+    if (role === 'admin' || role === 'super_admin') {
+      return NextResponse.json({ ok: true, skipped: 'staff' })
+    }
 
     const service: any = createServiceClient()
     const { error } = await service.from('page_views').insert({

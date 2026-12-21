@@ -58,12 +58,15 @@ export default async function AnalyticsPage() {
 
     const { data: views } = await service
       .from('page_views')
-      .select('id, path, session_id, user_id, created_at, profiles(email, full_name)')
+      .select('id, path, session_id, user_id, created_at, profiles(email, full_name, role)')
       .gte('created_at', since30)
       .order('created_at', { ascending: false })
       .limit(10000) as any
 
-    const pv = views || []
+    // Exclude admin/super_admin activity from visitor stats
+    const pv = (views || []).filter((v: any) =>
+      v.profiles?.role !== 'admin' && v.profiles?.role !== 'super_admin'
+    )
     vStats.pageViews = pv.length
     vStats.uniqueVisitors = new Set(pv.map((v: any) => v.session_id).filter(Boolean)).size
     vStats.avgPerVisitor = vStats.uniqueVisitors > 0
