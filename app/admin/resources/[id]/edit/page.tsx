@@ -59,19 +59,7 @@ export default async function EditResourcePage({ params }: { params: Promise<{ i
     )
   }
 
-  // Status check
-  if (resource.status === 'approved' || resource.status === 'published') {
-    return (
-      <div style={{ padding: 40, maxWidth: 480, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
-        <div style={{ background: '#fefce8', border: '1px solid #fde68a', borderRadius: 12, padding: 24, textAlign: 'center' }}>
-          <div style={{ fontSize: 48, marginBottom: 12 }}>✅</div>
-          <h3 style={{ color: '#854d0e', margin: '0 0 8px' }}>Cannot Edit Approved Resource</h3>
-          <p style={{ color: '#64748b', fontSize: 14 }}>This resource has been approved or published and can no longer be edited.</p>
-          <Link href="/admin/resources" style={{ display: 'inline-block', marginTop: 16, color: '#3b82f6', fontWeight: 700, textDecoration: 'none' }}>← Back to Resources</Link>
-        </div>
-      </div>
-    )
-  }
+  // Admins and super admins can edit resources at any time, including after publish
 
   return (
     <div style={{ padding: '32px 24px', maxWidth: 720, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
@@ -79,7 +67,7 @@ export default async function EditResourcePage({ params }: { params: Promise<{ i
 
       <div style={{ margin: '24px 0 32px' }}>
         <h1 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: 0 }}>✏️ Edit Resource</h1>
-        <p style={{ color: '#64748b', marginTop: 4 }}>Changes will be submitted for re-approval</p>
+        <p style={{ color: '#64748b', marginTop: 4 }}>Edits to published resources apply immediately</p>
       </div>
 
       <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 32, boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>

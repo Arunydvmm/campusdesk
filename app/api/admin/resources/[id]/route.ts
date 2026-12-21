@@ -21,7 +21,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // Verify ownership and status
     const { data: resource } = await service
       .from('resources')
-      .select('id, status, uploaded_by, file_url')
+      .select('id, status, is_published, uploaded_by, file_url')
       .eq('id', id)
       .single() as any
 
@@ -32,10 +32,9 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ error: 'You can only edit your own resources' }, { status: 403 })
     }
 
-    // Cannot edit approved/published resources (unless super admin)
-    if (profile.role !== 'super_admin' && (resource.status === 'approved')) {
-      return NextResponse.json({ error: 'Approved resources cannot be edited. Contact Super Admin.' }, { status: 403 })
-    }
+    // Admins and super admins can edit resources at any time, including after publish.
+    // Edits to already-published resources apply in place (stay live, no re-approval).
+    const wasPublished = resource.status === 'approved' || resource.status === 'published' || resource.is_published === true
 
     const body = await request.json()
     const { title, description, year, tags, resource_type_id, subject_id, semester_id, course_id, university_id } = body
@@ -52,10 +51,13 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         semester_id:     semester_id || null,
         course_id:       course_id || null,
         university_id:   university_id || null,
-        status:          directPublish ? 'approved' : 'pending',
-        is_published:    directPublish,
-        published_at:    directPublish ? new Date().toISOString() : null,
-        published_by:    directPublish ? profile.id : null,
+        // Already-live resources stay live — edits apply immediately without re-approval
+        ...(wasPublished ? {} : {
+          status:          directPublish ? 'approved' : 'pending',
+          is_published:    directPublish,
+          published_at:    directPublish ? new Date().toISOString() : null,
+          published_by:    directPublish ? profile.id : null,
+        }),
         updated_at:      new Date().toISOString(),
       })
       .eq('id', id)
@@ -64,8 +66,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
-    // Create new approval request (auto-approved for direct_publish admins)
-    await service.from('approvals').insert({
+    // Create new approval request — skipped for already-published resources (edits apply directly)
+    if (!wasPublished) await service.from('approvals').insert({
       entity_type:    'resource',
       entity_id:      id,
       requested_by:   profile.id,

@@ -30,7 +30,7 @@ export async function GET() {
     const service: any = createServiceClient()
     const { data, error } = await service
       .from('notices')
-      .select('id, title, slug, category, excerpt, is_published, published_at, views, created_at, updated_at')
+      .select('id, title, slug, category, excerpt, content_html, is_published, published_at, views, created_at, updated_at')
       .order('created_at', { ascending: false })
       .limit(500) as any
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })

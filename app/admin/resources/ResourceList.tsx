@@ -81,7 +81,7 @@ export default function ResourceList({ resources: initialResources, statusFilter
 
       {filtered.map(r => {
         const badge = statusBadge(r.status)
-        const canEdit   = r.status === 'pending' || r.status === 'rejected'
+        const canEdit   = true // admins can edit at any time, including after publish
         const canDelete = r.status === 'pending' || r.status === 'rejected'
         const isLive    = r.status === 'approved'
 
