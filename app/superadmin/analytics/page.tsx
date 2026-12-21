@@ -20,12 +20,10 @@ export default async function AnalyticsPage() {
   let topResources: any[] = []
 
   // Visitor analytics
-  let vStats = { pageViews: 0, uniqueVisitors: 0, newUsers: 0, avgPerVisitor: 0 }
+  let vStats = { pageViews: 0, uniqueVisitors: 0, avgPerVisitor: 0 }
   let topPages: { path: string; views: number; visitors: number }[] = []
   let dailyViews: { day: string; views: number }[] = []
   let recentVisits: any[] = []
-  let latestUsers: any[] = []
-  let signupsDaily: { day: string; count: number }[] = []
 
   try {
     const service = createServiceClient()
@@ -96,26 +94,6 @@ export default async function AnalyticsPage() {
     dailyViews = [...dayCounts.entries()].map(([day, views]) => ({ day, views }))
 
     recentVisits = pv.slice(0, 20)
-
-    // ── New users (last 30 days) ──
-    const { count: newUserCount, data: users } = await service
-      .from('profiles')
-      .select('id, email, full_name, role, created_at', { count: 'exact' })
-      .gte('created_at', since30)
-      .order('created_at', { ascending: false })
-      .limit(5000) as any
-    vStats.newUsers = newUserCount || 0
-    latestUsers = (users || []).slice(0, 10)
-
-    const signupCounts = new Map<string, number>()
-    for (let i = 13; i >= 0; i--) signupCounts.set(dayKey(new Date(Date.now() - i * DAY)), 0)
-    for (const u of users || []) {
-      if (u.created_at >= since14) {
-        const k = dayKey(new Date(u.created_at))
-        signupCounts.set(k, (signupCounts.get(k) || 0) + 1)
-      }
-    }
-    signupsDaily = [...signupCounts.entries()].map(([day, count]) => ({ day, count }))
   } catch {}
 
   const cards = [
@@ -130,12 +108,10 @@ export default async function AnalyticsPage() {
   const vCards = [
     { label: 'Page Views (30d)',   value: vStats.pageViews,      e: '👣', color: '#2563eb', bg: '#eff6ff' },
     { label: 'Unique Visitors',    value: vStats.uniqueVisitors, e: '🧑‍🤝‍🧑', color: '#059669', bg: '#ecfdf5' },
-    { label: 'New Users (30d)',    value: vStats.newUsers,       e: '🆕', color: '#7c3aed', bg: '#f5f3ff' },
     { label: 'Avg Pages / Visitor',value: vStats.avgPerVisitor,  e: '📈', color: '#d97706', bg: '#fffbeb' },
   ]
 
   const maxDayViews = Math.max(1, ...dailyViews.map(d => d.views))
-  const maxDaySignups = Math.max(1, ...signupsDaily.map(d => d.count))
   const maxPageViews = Math.max(1, ...topPages.map(p => p.views))
 
   const th: React.CSSProperties = { textAlign: 'left', padding: '10px 14px', fontSize: 12, color: '#64748b', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', borderBottom: '1px solid #f1f5f9' }
@@ -191,23 +167,6 @@ export default async function AnalyticsPage() {
             <span>{dailyViews[dailyViews.length - 1]?.day.slice(5)}</span>
           </div>
         </div>
-
-        {/* Daily signups */}
-        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: '20px 24px' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: '0 0 16px' }}>New signups — last 14 days</h3>
-          <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 120 }}>
-            {signupsDaily.map(d => (
-              <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }} title={`${d.day}: ${d.count} signups`}>
-                <div style={{ fontSize: 10, color: '#94a3b8' }}>{d.count || ''}</div>
-                <div style={{ width: '100%', height: `${Math.max(4, (d.count / maxDaySignups) * 80)}px`, background: 'linear-gradient(180deg,#8b5cf6,#7c3aed)', borderRadius: '4px 4px 0 0' }} />
-              </div>
-            ))}
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#94a3b8', marginTop: 6 }}>
-            <span>{signupsDaily[0]?.day.slice(5)}</span>
-            <span>{signupsDaily[signupsDaily.length - 1]?.day.slice(5)}</span>
-          </div>
-        </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 20, marginBottom: 32 }}>
@@ -259,29 +218,6 @@ export default async function AnalyticsPage() {
             </tbody>
           </table>
         </div>
-      </div>
-
-      {/* New users */}
-      <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', marginBottom: 32 }}>
-        <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: 0 }}>🆕 Latest New Users (30d)</h3>
-        </div>
-        <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-          <thead><tr><th style={th}>Name</th><th style={th}>Email</th><th style={th}>Role</th><th style={{ ...th, textAlign: 'right' }}>Joined</th></tr></thead>
-          <tbody>
-            {latestUsers.map((u: any) => (
-              <tr key={u.id}>
-                <td style={{ ...td, fontWeight: 600 }}>{u.full_name || '—'}</td>
-                <td style={td}>{u.email}</td>
-                <td style={td}><span style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: u.role === 'admin' ? '#f5f3ff' : u.role === 'super_admin' ? '#fef2f2' : '#eff6ff', color: u.role === 'admin' ? '#7c3aed' : u.role === 'super_admin' ? '#dc2626' : '#2563eb' }}>{u.role}</span></td>
-                <td style={{ ...td, textAlign: 'right', fontSize: 12, color: '#94a3b8' }}>
-                  {u.created_at ? new Date(u.created_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
-                </td>
-              </tr>
-            ))}
-            {latestUsers.length === 0 && <tr><td style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 30 }} colSpan={4}>No new users in the last 30 days</td></tr>}
-          </tbody>
-        </table>
       </div>
 
       {topResources.length > 0 && (
