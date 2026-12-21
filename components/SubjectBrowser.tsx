@@ -35,18 +35,20 @@ export default function SubjectBrowser({ subjects }: { subjects: Subject[] }) {
     name: s.semesters?.courses?.name || 'Course',
   }])).values()].filter(c => c.id)
 
+  // Semester options — labeled with course code, filtered by chosen course
   const semesters = [...new Map(
-    subjects.filter(s => !courseId || s.semesters?.course_id === courseId)
-      .map(s => [s.semesters?.id, {
-        id: s.semesters?.id || '',
-        label: `Sem ${s.semesters?.semester_number}`,
+    subjects
+      .filter(s => s.semesters?.id && (!courseId || s.semesters?.course_id === courseId))
+      .map(s => [s.semesters!.id, {
+        id: s.semesters!.id,
+        label: `${s.semesters!.courses?.code || 'Course'} — Sem ${s.semesters!.semester_number}`,
       }])
   ).values()]
 
-  const filteredSubjects = subjects.filter(s =>
-    (!courseId || s.semesters?.course_id === courseId) &&
-    (!semId || s.semesters?.id === semId)
-  )
+  // Subjects of the chosen semester only
+  const semSubjects = semId
+    ? subjects.filter(s => s.semesters?.id === semId)
+    : []
 
   const selected = subjects.find(s => s.id === subjectId)
 
@@ -62,7 +64,7 @@ export default function SubjectBrowser({ subjects }: { subjects: Subject[] }) {
 
   return (
     <div>
-      {/* Cascading picker */}
+      {/* Cascading picker: Course → Semester → Subject */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 28 }}>
         <div>
           <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>1. Course</label>
@@ -73,16 +75,16 @@ export default function SubjectBrowser({ subjects }: { subjects: Subject[] }) {
         </div>
         <div>
           <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>2. Semester</label>
-          <select style={sel} value={semId} onChange={e => { setSemId(e.target.value); setSubjectId(''); setResults(null) }} disabled={!courseId}>
-            <option value="">All semesters</option>
+          <select style={sel} value={semId} onChange={e => { setSemId(e.target.value); setSubjectId(''); setResults(null) }}>
+            <option value="">Select semester…</option>
             {semesters.map(s => <option key={s.id} value={s.id}>{s.label}</option>)}
           </select>
         </div>
         <div>
           <label style={{ fontSize: 12, fontWeight: 700, color: '#64748b', display: 'block', marginBottom: 6 }}>3. Subject</label>
-          <select style={sel} value={subjectId} onChange={e => setSubjectId(e.target.value)} disabled={filteredSubjects.length === 0}>
-            <option value="">Choose a subject…</option>
-            {filteredSubjects.map(s => (
+          <select style={sel} value={subjectId} onChange={e => setSubjectId(e.target.value)} disabled={!semId}>
+            <option value="">{semId ? 'Select subject…' : 'Pick a semester first'}</option>
+            {semSubjects.map(s => (
               <option key={s.id} value={s.id}>{s.name} ({s.code}){s.resource_count ? ` — ${s.resource_count} files` : ''}</option>
             ))}
           </select>
