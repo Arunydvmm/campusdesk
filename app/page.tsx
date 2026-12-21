@@ -511,7 +511,7 @@ export default async function HomePage() {
               <div style={{ fontSize: 40, marginBottom: 10 }}>🔎</div>
               <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Can&apos;t Find What You Need?</h2>
               <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
-                Tell us what content you&apos;re looking for and we&apos;ll add it to CampusDeskAKTU.
+                Tell us what content you&apos;re looking for — we aim to add it within <strong style={{ color: '#0f172a' }}>24 hours</strong> and will notify you when it&apos;s live.
               </p>
             </div>
             <ContentRequestForm />

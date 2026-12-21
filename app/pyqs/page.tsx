@@ -10,6 +10,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
+import EmptyResourceState from '@/components/EmptyResourceState'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
@@ -81,11 +82,7 @@ export default async function PYQsPage() {
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 24px' }}>
         {pyqs.length === 0 ? (
-          <div style={{ background: '#fff', borderRadius: 16, padding: 48, textAlign: 'center', border: '1.5px solid #f1f5f9' }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>❓</div>
-            <h3 style={{ color: '#0f172a', margin: '0 0 8px' }}>No PYQs available yet</h3>
-            <p style={{ color: '#64748b', fontSize: 15 }}>Previous year papers will appear here once uploaded and approved</p>
-          </div>
+          <EmptyResourceState label="PYQs" context="previous year question papers" />
         ) : (
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 20 }}>
             {pyqs.map((pyq, i) => (

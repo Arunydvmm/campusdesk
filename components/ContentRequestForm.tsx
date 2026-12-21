@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 
-export default function ContentRequestForm() {
+export default function ContentRequestForm({ defaultDetails }: { defaultDetails?: string }) {
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
@@ -62,7 +62,7 @@ export default function ContentRequestForm() {
       </div>
       <div style={{ marginTop: 8 }}>
         <label htmlFor="cr-details" style={lbl}>What content are you looking for? *</label>
-        <textarea id="cr-details" name="details" required rows={4} placeholder="e.g. BCA Sem 3 Database Management System notes, or last year's PYQs with solutions…" style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
+        <textarea id="cr-details" name="details" required rows={4} defaultValue={defaultDetails} placeholder="e.g. BCA Sem 3 Database Management System notes, or last year's PYQs with solutions…" style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
       </div>
       <button type="submit" disabled={loading} style={{ padding: '14px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 12, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
         {loading ? 'Submitting…' : (

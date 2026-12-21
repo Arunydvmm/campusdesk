@@ -10,6 +10,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
+import EmptyResourceState from '@/components/EmptyResourceState'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
@@ -135,11 +136,7 @@ export default async function NotesPage() {
 
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 24px' }}>
         {notes.length === 0 ? (
-          <div style={{ background: '#fff', borderRadius: 16, padding: 48, textAlign: 'center', border: '1.5px solid #f1f5f9' }}>
-            <div style={{ fontSize: 48, marginBottom: 12 }}>📝</div>
-            <h3 style={{ color: '#0f172a', margin: '0 0 8px' }}>No notes available yet</h3>
-            <p style={{ color: '#64748b', fontSize: 15 }}>Resources will appear here once approved by the Super Admin</p>
-          </div>
+          <EmptyResourceState label="Notes" context="study notes for AKTU subjects" />
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 48 }}>
             {unitWiseNotes.length > 0 && (

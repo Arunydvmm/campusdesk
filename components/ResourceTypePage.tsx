@@ -2,6 +2,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getManifest, manifestByTypeSlug, manifestToRow } from '@/lib/manifest'
 import Link from 'next/link'
 import JsonLd from '@/components/JsonLd'
+import EmptyResourceState from '@/components/EmptyResourceState'
 
 const BASE = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
@@ -97,21 +98,10 @@ export default async function ResourceTypePage({ slug, title, subtitle, color }:
       {/* Content */}
       <div style={{ maxWidth: 1100, margin: '0 auto', padding: '32px 24px' }}>
         {resources.length === 0 ? (
-          <div style={{ background: '#fff', borderRadius: 16, padding: 56, textAlign: 'center', border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-            <div style={{ fontSize: 56, marginBottom: 16 }}>📂</div>
-            <h3 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', margin: '0 0 8px' }}>No resources yet</h3>
-            <p style={{ color: '#64748b', fontSize: 15, marginBottom: 24 }}>
-              Resources will appear here once they are uploaded and approved by the Super Admin.
-            </p>
-            <div style={{ display: 'flex', gap: 12, justifyContent: 'center', flexWrap: 'wrap' as any }}>
-              <Link href="/notes" style={{ padding: '10px 20px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
-                Browse Notes
-              </Link>
-              <Link href="/pyqs" style={{ padding: '10px 20px', background: '#f1f5f9', color: '#374151', borderRadius: 10, fontWeight: 700, textDecoration: 'none', fontSize: 14 }}>
-                Browse PYQs
-              </Link>
-            </div>
-          </div>
+          <EmptyResourceState
+            label={title.replace(/[^\p{L}\p{N}\s]/gu, '').trim()}
+            context={title.replace(/[^\p{L}\p{N}\s]/gu, '').trim().toLowerCase()}
+          />
         ) : (
           <>
             <p style={{ color: '#64748b', fontSize: 15, marginBottom: 24, fontWeight: 500 }}>
