@@ -26,7 +26,7 @@ export default async function EditResourcePage({ params }: { params: Promise<{ i
   try {
     const service = createServiceClient()
     const [resourceRes, typesRes, subjectsRes] = await Promise.all([
-      service.from('resources').select('id, title, description, year, tags, status, resource_type_id, subject_id, uploaded_by, file_path').eq('id', id).single(),
+      service.from('resources').select('id, title, description, year, tags, status, resource_type_id, subject_id, uploaded_by, file_url').eq('id', id).single(),
       service.from('resource_types').select('id, name').eq('is_active', true).order('name'),
       service.from('subjects').select('id, name').eq('is_active', true).order('name'),
     ]) as any[]

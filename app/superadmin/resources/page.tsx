@@ -22,12 +22,22 @@ export default async function SuperAdminResourcesPage({
 
   try {
     const service = createServiceClient()
-    const { data } = await service
+    const fullSelect = 'id, title, description, year, tags, status, is_published, created_at, file_url, storage_backend, file_size, uploaded_by, subject_id, semester_id, course_id, university_id, resource_type_id, course:courses(name,code), semester:semesters(name,semester_number), subject:subjects(name,code), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)'
+    const { data, error } = await service
       .from('resources')
-      .select('id, title, description, year, tags, status, is_published, created_at, file_url, storage_backend, file_size, uploaded_by, subject_id, semester_id, course_id, university_id, resource_type_id, course:courses(name,code), semester:semesters(name,semester_number), subject:subjects(name,code), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
+      .select(fullSelect)
       .order('created_at', { ascending: false }) as any
 
-    const all = data || []
+    let all = data || []
+    if (error || all.length === 0) {
+      // Fallback: a missing column/relationship in the embed select must not blank the page
+      console.error('[superadmin/resources] full select failed, retrying plain:', error?.message)
+      const { data: plain } = await service
+        .from('resources')
+        .select('id, title, description, year, tags, status, is_published, created_at, file_url, file_size, uploaded_by, subject_id, semester_id, course_id, university_id, resource_type_id')
+        .order('created_at', { ascending: false }) as any
+      all = plain || []
+    }
     counts.all      = all.length
     counts.pending  = all.filter((r: any) => r.status === 'pending').length
     counts.approved = all.filter((r: any) => r.status === 'approved').length

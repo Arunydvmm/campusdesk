@@ -21,12 +21,22 @@ export default async function AdminResourcesPage({
   try {
     const service = createServiceClient()
     // ALWAYS filter by this admin's uploads — no admin sees another admin's content
-    const { data } = await service
+    const { data, error } = await service
       .from('resources')
       .select('id, title, status, created_at, file_url, storage_backend, subjects(name), resource_types(name)')
       .eq('uploaded_by', profile.id)
       .order('created_at', { ascending: false }) as any
-    resources = data || []
+    if (error) {
+      console.error('[admin/resources] select failed, retrying plain:', error.message)
+      const { data: plain } = await service
+        .from('resources')
+        .select('id, title, status, created_at, file_url')
+        .eq('uploaded_by', profile.id)
+        .order('created_at', { ascending: false }) as any
+      resources = plain || []
+    } else {
+      resources = data || []
+    }
   } catch {}
 
   const tabs = [
