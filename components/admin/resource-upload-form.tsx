@@ -55,11 +55,27 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       .then(({ data }) => setSemesters(data || []))
   }, [courseId])
 
+  // Subjects are course-level: load every subject across the course's semesters
   useEffect(() => {
-    if (!semesterId) { setSubjects([]); setSubjectId(''); return }
-    supabase.from('subjects').select('id,name,code').eq('semester_id', semesterId).eq('is_active', true).order('name')
-      .then(({ data }) => setSubjects(data || []))
-  }, [semesterId])
+    if (!courseId) { setSubjects([]); setSubjectId(''); return }
+    supabase.from('subjects')
+      .select('id,name,code,semesters!inner(course_id,semester_number)')
+      .eq('semesters.course_id', courseId)
+      .eq('is_active', true)
+      .order('name')
+      .then(({ data }) => {
+        const seen = new Set<string>()
+        const list = (data || []).filter((s: any) => {
+          if (seen.has(s.id)) return false
+          seen.add(s.id)
+          return true
+        }).map((s: any) => ({ ...s, semester_number: s.semesters?.semester_number }))
+        setSubjects(list)
+      })
+  }, [courseId])
+
+  // "__syllabus__" is a pseudo-option meaning course-wide syllabus (no subject_id)
+  const effectiveSubjectId = subjectId === '__syllabus__' ? '' : subjectId
 
   function addFiles(list: FileList | File[] | null) {
     if (!list) return
@@ -102,7 +118,7 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       universityId: universityId || null,
       courseId: courseId || null,
       semesterId: semesterId || null,
-      subjectId: subjectId || null,
+      subjectId: effectiveSubjectId || null,
       year: String(fd.get('year') || '') || null,
       tags: String(fd.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean),
       fileName: f.name,
@@ -171,7 +187,7 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
     up.set('universityId', universityId || '')
     up.set('courseId', courseId || '')
     up.set('semesterId', semesterId || '')
-    up.set('subjectId', subjectId || '')
+    up.set('subjectId', effectiveSubjectId || '')
     up.set('storage', storage)
     up.set('year', meta.year || '')
     up.set('tags', meta.tags.join(','))
@@ -395,17 +411,18 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
             </select>
           </div>
           <div>
-            <label style={optional}>Semester</label>
-            <select value={semesterId} onChange={e => { setSemesterId(e.target.value); setSubjectId('') }} style={{ ...sel, fontSize: 16 }} disabled={loading}>
-              <option value="">Any semester</option>
-              {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
+            <label style={optional}>Subject</label>
+            <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={{ ...sel, fontSize: 16 }} disabled={loading || !courseId}>
+              <option value="">Any subject</option>
+              <option value="__syllabus__">📋 Syllabus — full course</option>
+              {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code}){s.semester_number ? ` — Sem ${s.semester_number}` : ''}</option>)}
             </select>
           </div>
           <div>
-            <label style={optional}>Subject</label>
-            <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={{ ...sel, fontSize: 16 }} disabled={loading}>
-              <option value="">Any subject</option>
-              {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
+            <label style={optional}>Semester</label>
+            <select value={semesterId} onChange={e => setSemesterId(e.target.value)} style={{ ...sel, fontSize: 16 }} disabled={loading}>
+              <option value="">Any semester</option>
+              {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
             </select>
           </div>
         </div>
