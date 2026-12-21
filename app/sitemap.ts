@@ -18,6 +18,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE}/lab-manuals`,    lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE}/study-material`, lastModified: now, changeFrequency: 'weekly', priority: 0.7 },
     { url: `${BASE}/notices`,   lastModified: now, changeFrequency: 'daily',   priority: 0.9 },
+    { url: `${BASE}/subjects`,  lastModified: now, changeFrequency: 'weekly',  priority: 0.85 },
     { url: `${BASE}/about`,     lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE}/contact`,   lastModified: now, changeFrequency: 'monthly', priority: 0.4 },
     { url: `${BASE}/privacy`,   lastModified: now, changeFrequency: 'yearly',  priority: 0.2 },
@@ -79,7 +80,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }))
 
-    return [...staticRoutes, ...courseRoutes, ...semesterRoutes, ...resourceRoutes, ...noticeRoutes]
+    // Subject pages
+    const { data: subjectRows } = await service
+      .from('subjects')
+      .select('id, updated_at')
+      .eq('is_active', true)
+      .limit(500) as any
+    const subjectRoutes: MetadataRoute.Sitemap = (subjectRows || []).map((s: any) => ({
+      url: `${BASE}/subjects/${s.id}`,
+      lastModified: s.updated_at ? new Date(s.updated_at) : now,
+      changeFrequency: 'weekly' as const,
+      priority: 0.7,
+    }))
+
+    return [...staticRoutes, ...courseRoutes, ...semesterRoutes, ...resourceRoutes, ...noticeRoutes, ...subjectRoutes]
   } catch {
     return staticRoutes
   }

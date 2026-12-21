@@ -257,6 +257,7 @@ export default async function HomePage() {
             <Link href="/notes"    className="cd-nav-link">Notes</Link>
             <Link href="/pyqs"     className="cd-nav-link">PYQs</Link>
             <Link href="/syllabus" className="cd-nav-link">Syllabus</Link>
+            <Link href="/subjects" className="cd-nav-link">Subjects</Link>
             <Link href="/notices" className="cd-nav-link">Notices</Link>
             <Link href="/sign-in"  className="cd-nav-link">Sign In</Link>
             <Link href="/sign-up"  className="cd-btn-primary">Get Started</Link>
@@ -534,7 +535,7 @@ export default async function HomePage() {
               <p className="cd-footer-p">Your complete AKTU academic resource hub. Free for every student.</p>
             </div>
             {[
-              { title: 'Resources', links: [['Notes','/notes'],['PYQs','/pyqs'],['Syllabus','/syllabus'],['Solved Papers','/solved-papers'],['Notices & Updates','/notices']] as [string,string][] },
+              { title: 'Resources', links: [['Notes','/notes'],['PYQs','/pyqs'],['Syllabus','/syllabus'],['Solved Papers','/solved-papers'],['Subjects','/subjects'],['Notices & Updates','/notices']] as [string,string][] },
               { title: 'Company',   links: [['About','/about'],['Contact','/contact'],['Privacy','/privacy'],['Terms','/terms']] as [string,string][] },
               { title: 'Account',   links: [['Sign In','/sign-in'],['Sign Up','/sign-up'],['Dashboard','/student']] as [string,string][] },
             ].map(col => (
