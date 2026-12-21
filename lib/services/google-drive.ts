@@ -75,6 +75,7 @@ export async function createFolder(
 
     const response = await drive.files.create({
       auth,
+      supportsAllDrives: true,
       requestBody: fileMetadata,
       fields: 'id',
     })
@@ -104,6 +105,7 @@ export async function folderExists(
 
     const response = await drive.files.list({
       auth,
+      supportsAllDrives: true,
       q: query,
       fields: 'files(id, name)',
       spaces: 'drive',
@@ -209,6 +211,7 @@ export async function uploadFile(params: {
 
     const response = await drive.files.create({
       auth,
+      supportsAllDrives: true,
       requestBody: fileMetadata,
       media: media,
       fields: 'id, webViewLink, webContentLink',
@@ -220,6 +223,7 @@ export async function uploadFile(params: {
     // Make file accessible
     await drive.permissions.create({
       auth,
+      supportsAllDrives: true,
       fileId: fileId,
       requestBody: {
         role: 'reader',
@@ -243,6 +247,7 @@ export async function deleteFile(fileId: string): Promise<void> {
   try {
     await drive.files.delete({
       auth,
+      supportsAllDrives: true,
       fileId: fileId,
     })
   } catch (error: any) {
@@ -260,6 +265,7 @@ export async function getFileMetadata(fileId: string) {
   try {
     const response = await drive.files.get({
       auth,
+      supportsAllDrives: true,
       fileId: fileId,
       fields: 'id, name, mimeType, size, createdTime, modifiedTime, webViewLink, webContentLink',
     })
@@ -283,6 +289,7 @@ export async function updateFilePermissions(
   try {
     await drive.permissions.create({
       auth,
+      supportsAllDrives: true,
       fileId: fileId,
       requestBody: permissions,
     })
@@ -301,6 +308,7 @@ export async function getDownloadUrl(fileId: string): Promise<string> {
   try {
     const response = await drive.files.get({
       auth,
+      supportsAllDrives: true,
       fileId: fileId,
       fields: 'webContentLink',
     })
@@ -328,6 +336,7 @@ export async function listFiles(
   try {
     const response = await drive.files.list({
       auth,
+      supportsAllDrives: true,
       q: `'${folderId}' in parents and trashed=false`,
       fields: 'nextPageToken, files(id, name, mimeType, size, createdTime, modifiedTime)',
       pageSize: options?.pageSize || 100,
@@ -360,6 +369,7 @@ export async function searchFiles(query: string, folderId?: string) {
 
     const response = await drive.files.list({
       auth,
+      supportsAllDrives: true,
       q: searchQuery,
       fields: 'files(id, name, mimeType, size, createdTime, modifiedTime, webViewLink)',
       pageSize: 20,
@@ -381,6 +391,7 @@ export async function moveFile(fileId: string, newParentFolderId: string, oldPar
   try {
     const updateParams: any = {
       auth,
+      supportsAllDrives: true,
       fileId: fileId,
       addParents: newParentFolderId,
       fields: 'id, parents',
@@ -404,6 +415,7 @@ export async function getFileParents(fileId: string): Promise<{ id: string; name
   const auth = getAuthClient()
   const res = await drive.files.get({
     auth,
+    supportsAllDrives: true,
     fileId,
     fields: 'parents, name, trashed',
   })
@@ -413,7 +425,7 @@ export async function getFileParents(fileId: string): Promise<{ id: string; name
   const parents = await Promise.all(
     parentIds.map(async (id) => {
       try {
-        const p = await drive.files.get({ auth, fileId: id, fields: 'id, name' })
+        const p = await drive.files.get({ auth, fileId: id, fields: 'id, name', supportsAllDrives: true })
         return { id, name: (p.data as any).name || id }
       } catch {
         return { id, name: id }
@@ -434,6 +446,7 @@ export async function moveFileToParents(
   const auth = getAuthClient()
   await drive.files.update({
     auth,
+    supportsAllDrives: true,
     fileId,
     addParents: newParentFolderId,
     removeParents: removeParentIds.join(','),
@@ -449,6 +462,7 @@ export async function ensureAnyoneCanRead(fileId: string): Promise<void> {
   try {
     await drive.permissions.create({
       auth,
+      supportsAllDrives: true,
       fileId,
       requestBody: { role: 'reader', type: 'anyone' },
     })
@@ -477,6 +491,7 @@ export async function copyFile(fileId: string, newName: string, parentFolderId?:
 
     const response = await drive.files.copy({
       auth,
+      supportsAllDrives: true,
       fileId: fileId,
       requestBody: requestBody,
       fields: 'id',
@@ -534,6 +549,7 @@ export async function uploadResourceFile(params: {
 
   const response = await drive.files.create({
     auth,
+    supportsAllDrives: true,
     requestBody: { name: safeName, parents: [folderId] },
     media: {
       mimeType: 'application/pdf',
@@ -548,6 +564,7 @@ export async function uploadResourceFile(params: {
   try {
     await drive.permissions.create({
       auth,
+      supportsAllDrives: true,
       fileId,
       requestBody: { role: 'reader', type: 'anyone' },
     })
@@ -676,7 +693,7 @@ export async function testDriveConnection(): Promise<{
 
     // 2) Verify the target folder exists and is accessible
     try {
-      const folder = await drive.files.get({ auth, fileId: folderId!, fields: 'id, name, mimeType' } as any)
+      const folder = await drive.files.get({ auth, fileId: folderId!, fields: 'id, name, mimeType', supportsAllDrives: true } as any)
       const data = folder.data as any
       if (data.mimeType !== 'application/vnd.google-apps.folder') {
         return { ok: false, authType, folderId, account, missingVars: [], error: 'GOOGLE_DRIVE_FOLDER_ID points to a file, not a folder' }
