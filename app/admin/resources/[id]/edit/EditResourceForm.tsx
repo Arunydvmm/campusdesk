@@ -59,24 +59,12 @@ export default function EditResourceForm({ resource, resourceTypes, universities
       .then(({ data }) => setSemesters(data || []))
   }, [courseId])
 
-  // Subjects are course-level: load every subject across the course's semesters
+  // Subjects belong to a semester — load them once a semester is chosen
   useEffect(() => {
-    if (!courseId) { setSubjects([]); return }
-    supabase.from('subjects')
-      .select('id,name,code,semesters!inner(course_id,semester_number)')
-      .eq('semesters.course_id', courseId)
-      .eq('is_active', true)
-      .order('name')
-      .then(({ data }) => {
-        const seen = new Set<string>()
-        const list = (data || []).filter((s: any) => {
-          if (seen.has(s.id)) return false
-          seen.add(s.id)
-          return true
-        }).map((s: any) => ({ ...s, semester_number: s.semesters?.semester_number }))
-        setSubjects(list)
-      })
-  }, [courseId])
+    if (!semesterId) { setSubjects([]); return }
+    supabase.from('subjects').select('id,name,code').eq('semester_id', semesterId).eq('is_active', true).order('name')
+      .then(({ data }) => setSubjects(data || []))
+  }, [semesterId])
 
   const effectiveSubjectId = subjectId === '__syllabus__' ? '' : subjectId
 
@@ -159,18 +147,18 @@ export default function EditResourceForm({ resource, resourceTypes, universities
           </select>
         </div>
         <div>
-          <label style={lbl}>Subject</label>
-          <select style={sel} value={subjectId} onChange={e => setSubjectId(e.target.value)} disabled={!courseId}>
-            <option value="">Any subject</option>
-            <option value="__syllabus__">📋 Syllabus — full course</option>
-            {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code}){s.semester_number ? ` — Sem ${s.semester_number}` : ''}</option>)}
+          <label style={lbl}>Semester</label>
+          <select style={sel} value={semesterId} onChange={e => { setSemesterId(e.target.value); setSubjectId('') }} disabled={!courseId}>
+            <option value="">Any semester</option>
+            {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
           </select>
         </div>
         <div>
-          <label style={lbl}>Semester</label>
-          <select style={sel} value={semesterId} onChange={e => setSemesterId(e.target.value)} disabled={!courseId}>
-            <option value="">Any semester</option>
-            {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
+          <label style={lbl}>Subject</label>
+          <select style={sel} value={subjectId} onChange={e => setSubjectId(e.target.value)} disabled={!semesterId}>
+            <option value="">Any subject</option>
+            <option value="__syllabus__">📋 Syllabus — full course</option>
+            {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
           </select>
         </div>
       </div>

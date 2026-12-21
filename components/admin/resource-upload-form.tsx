@@ -55,24 +55,12 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
       .then(({ data }) => setSemesters(data || []))
   }, [courseId])
 
-  // Subjects are course-level: load every subject across the course's semesters
+  // Subjects belong to a semester — load them once a semester is chosen
   useEffect(() => {
-    if (!courseId) { setSubjects([]); setSubjectId(''); return }
-    supabase.from('subjects')
-      .select('id,name,code,semesters!inner(course_id,semester_number)')
-      .eq('semesters.course_id', courseId)
-      .eq('is_active', true)
-      .order('name')
-      .then(({ data }) => {
-        const seen = new Set<string>()
-        const list = (data || []).filter((s: any) => {
-          if (seen.has(s.id)) return false
-          seen.add(s.id)
-          return true
-        }).map((s: any) => ({ ...s, semester_number: s.semesters?.semester_number }))
-        setSubjects(list)
-      })
-  }, [courseId])
+    if (!semesterId) { setSubjects([]); setSubjectId(''); return }
+    supabase.from('subjects').select('id,name,code').eq('semester_id', semesterId).eq('is_active', true).order('name')
+      .then(({ data }) => setSubjects(data || []))
+  }, [semesterId])
 
   // "__syllabus__" is a pseudo-option meaning course-wide syllabus (no subject_id)
   const effectiveSubjectId = subjectId === '__syllabus__' ? '' : subjectId
@@ -411,18 +399,18 @@ export function ResourceUploadForm({ universities, resourceTypes, driveEnabled =
             </select>
           </div>
           <div>
-            <label style={optional}>Subject</label>
-            <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={{ ...sel, fontSize: 16 }} disabled={loading || !courseId}>
-              <option value="">Any subject</option>
-              <option value="__syllabus__">📋 Syllabus — full course</option>
-              {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code}){s.semester_number ? ` — Sem ${s.semester_number}` : ''}</option>)}
+            <label style={optional}>Semester</label>
+            <select value={semesterId} onChange={e => { setSemesterId(e.target.value); setSubjectId('') }} style={{ ...sel, fontSize: 16 }} disabled={loading}>
+              <option value="">Any semester</option>
+              {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
             </select>
           </div>
           <div>
-            <label style={optional}>Semester</label>
-            <select value={semesterId} onChange={e => setSemesterId(e.target.value)} style={{ ...sel, fontSize: 16 }} disabled={loading}>
-              <option value="">Any semester</option>
-              {semesters.map(s => <option key={s.id} value={s.id}>Sem {s.semester_number} — {s.name}</option>)}
+            <label style={optional}>Subject</label>
+            <select value={subjectId} onChange={e => setSubjectId(e.target.value)} style={{ ...sel, fontSize: 16 }} disabled={loading || !semesterId}>
+              <option value="">Any subject</option>
+              <option value="__syllabus__">📋 Syllabus — full course</option>
+              {subjects.map(s => <option key={s.id} value={s.id}>{s.name} ({s.code})</option>)}
             </select>
           </div>
         </div>
