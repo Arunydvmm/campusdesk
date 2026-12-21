@@ -21,18 +21,18 @@ export default async function EditResourcePage({ params }: { params: Promise<{ i
 
   let resource: any = null
   let resourceTypes: any[] = []
-  let subjects: any[] = []
+  let universities: any[] = []
 
   try {
     const service = createServiceClient()
-    const [resourceRes, typesRes, subjectsRes] = await Promise.all([
-      service.from('resources').select('id, title, description, year, tags, status, resource_type_id, subject_id, uploaded_by, file_url').eq('id', id).single(),
+    const [resourceRes, typesRes, uRes] = await Promise.all([
+      service.from('resources').select('id, title, description, year, tags, status, resource_type_id, subject_id, semester_id, course_id, university_id, uploaded_by, file_url').eq('id', id).single(),
       service.from('resource_types').select('id, name').eq('is_active', true).order('name'),
-      service.from('subjects').select('id, name').eq('is_active', true).order('name'),
+      service.from('universities').select('id, name, short_name').eq('is_active', true).order('name'),
     ]) as any[]
     resource = resourceRes.data
     resourceTypes = typesRes.data || []
-    subjects = subjectsRes.data || []
+    universities = uRes.data || []
   } catch {}
 
   if (!resource) {
@@ -71,7 +71,7 @@ export default async function EditResourcePage({ params }: { params: Promise<{ i
       </div>
 
       <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 32, boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>
-        <EditResourceForm resource={resource} resourceTypes={resourceTypes} subjects={subjects} />
+        <EditResourceForm resource={resource} resourceTypes={resourceTypes} universities={universities} />
       </div>
     </div>
   )
