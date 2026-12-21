@@ -10,6 +10,24 @@ export const metadata: Metadata = {
   description: 'Search notes, PYQs and study materials on CampusDeskAKTU.',
 }
 
+async function searchNotices(q: string) {
+  try {
+    const service: any = createServiceClient()
+    const safe = q.replace(/[%_]/g, '')
+    if (!safe) return []
+    const { data } = await service
+      .from('notices')
+      .select('id, title, slug, category, excerpt, published_at')
+      .eq('is_published', true)
+      .or(`title.ilike.%${safe}%,excerpt.ilike.%${safe}%`)
+      .order('published_at', { ascending: false })
+      .limit(5) as any
+    return data || []
+  } catch {
+    return []
+  }
+}
+
 async function searchResources(q: string) {
   try {
     const supabase = createServiceClient()
@@ -41,7 +59,9 @@ async function searchResources(q: string) {
 export default async function SearchPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const { q = '' } = await searchParams
   const query = q.trim()
-  const results = query ? await searchResources(query) : []
+  const [results, noticeHits] = query
+    ? await Promise.all([searchResources(query), searchNotices(query)])
+    : [[], []]
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
@@ -54,7 +74,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           </h1>
           <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
             {query
-              ? `${results.length} resource${results.length === 1 ? '' : 's'} found`
+              ? `${results.length} resource${results.length === 1 ? '' : 's'}${noticeHits.length ? ` + ${noticeHits.length} announcement${noticeHits.length === 1 ? '' : 's'}` : ''} found`
               : 'Type in the search bar above to find notes, PYQs and study materials.'}
           </p>
         </div>
@@ -74,7 +94,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </form>
 
         {/* Results */}
-        {query && results.length === 0 && (
+        {query && results.length === 0 && noticeHits.length === 0 && (
           <div style={{ background: '#fff', borderRadius: 16, padding: '56px 24px', textAlign: 'center', border: '1.5px solid #f1f5f9' }}>
             <div style={{ fontSize: 52, marginBottom: 14 }}>🔍</div>
             <h3 style={{ fontSize: 20, fontWeight: 800, color: '#0f172a', margin: '0 0 8px' }}>No results found</h3>
@@ -84,6 +104,25 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
             <a href="/#content-request" style={{ display: 'inline-block', padding: '12px 26px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', borderRadius: 12, fontWeight: 700, fontSize: 15, textDecoration: 'none' }}>
               Request This Content
             </a>
+          </div>
+        )}
+
+        {/* Matching notices/announcements — direct links to dedicated pages */}
+        {noticeHits.length > 0 && (
+          <div style={{ marginBottom: 28 }}>
+            <h2 style={{ fontSize: 17, fontWeight: 800, color: '#0f172a', margin: '0 0 12px' }}>📢 Related Announcements</h2>
+            <div style={{ display: 'grid', gap: 10 }}>
+              {noticeHits.map((n: any) => (
+                <Link key={n.id} href={`/notices/${n.slug}`} style={{ background: '#fff', borderRadius: 14, padding: '14px 18px', border: '1.5px solid #e0e7ff', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 14 }}>
+                  <span style={{ fontSize: 24 }}>📢</span>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{n.title}</div>
+                    {n.excerpt && <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{n.excerpt}</div>}
+                  </div>
+                  <span style={{ color: '#2563eb', fontWeight: 700, fontSize: 13, flexShrink: 0 }}>Open →</span>
+                </Link>
+              ))}
+            </div>
           </div>
         )}
 

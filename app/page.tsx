@@ -17,11 +17,12 @@ async function getData() {
   try {
     const { createServiceClient } = await import('@/lib/supabase/server')
     const supabase = createServiceClient()
-    const [rt, cr, rr, cmsRes] = await Promise.allSettled([
+    const [rt, cr, rr, cmsRes, nt] = await Promise.allSettled([
       supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
       supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).order('name'),
       supabase.from('resources').select('id,title,resource_types(name),subjects(name,code)').eq('is_published', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
       supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['faq', 'hero_image']),
+      supabase.from('notices').select('id,title,slug,category,published_at').eq('is_published', true).order('published_at', { ascending: false, nullsFirst: false }).limit(4),
     ])
     const courses = cr.status === 'fulfilled' ? (cr.value.data || []) : []
     // Fetch resource and subject counts per course
@@ -42,11 +43,12 @@ async function getData() {
         }
       })
     )
-    const result: { resourceTypes: any[]; courses: any[]; recent: any[]; cms: any[] } = {
+    const result: { resourceTypes: any[]; courses: any[]; recent: any[]; cms: any[]; notices: any[] } = {
       resourceTypes: rt.status === 'fulfilled' ? (rt.value.data || []) : [],
       courses:       coursesWithCounts,
       recent:        rr.status === 'fulfilled' ? (rr.value.data || []) : [],
       cms:           cmsRes.status === 'fulfilled' ? (cmsRes.value.data || []) : [],
+      notices:       nt.status === 'fulfilled' ? (nt.value.data || []) : [],
     }
 
     // DB outage → rebuild the homepage data from the GitHub-hosted catalog manifest
@@ -84,7 +86,7 @@ async function getData() {
     }
     return result
   } catch {
-    return { resourceTypes: [], courses: [], recent: [], cms: [] }
+    return { resourceTypes: [], courses: [], recent: [], cms: [], notices: [] }
   }
 }
 
@@ -142,7 +144,7 @@ function dedupeById(rows: any[]): any[] {
 }
 
 export default async function HomePage() {
-  const { resourceTypes, courses, recent: rawRecent, cms } = await getData()
+  const { resourceTypes, courses, recent: rawRecent, cms, notices } = await getData()
   const recent = dedupeById(rawRecent).slice(0, 6)
 
   const G = [
@@ -255,6 +257,7 @@ export default async function HomePage() {
             <Link href="/notes"    className="cd-nav-link">Notes</Link>
             <Link href="/pyqs"     className="cd-nav-link">PYQs</Link>
             <Link href="/syllabus" className="cd-nav-link">Syllabus</Link>
+            <Link href="/notices" className="cd-nav-link">Notices</Link>
             <Link href="/sign-in"  className="cd-nav-link">Sign In</Link>
             <Link href="/sign-up"  className="cd-btn-primary">Get Started</Link>
           </div>
@@ -439,6 +442,29 @@ export default async function HomePage() {
         </section>
       )}
 
+      {/* LATEST UPDATES — AKTU notices, exam schedules, results */}
+      {notices.length > 0 && (
+        <section style={{ maxWidth: 1100, margin: '0 auto', padding: '56px 24px 8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
+            <div>
+              <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: 0 }}>📢 Latest AKTU Updates</h2>
+              <p style={{ color: '#64748b', fontSize: 14, margin: '4px 0 0' }}>Notices, exam schedules, results & scholarships</p>
+            </div>
+            <Link href="/notices" style={{ color: '#2563eb', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>View all →</Link>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: 14 }}>
+            {notices.map((n: any) => (
+              <Link key={n.id} href={`/notices/${n.slug}`} style={{ background: '#fff', borderRadius: 14, padding: '18px 20px', border: '1.5px solid #f1f5f9', textDecoration: 'none', color: 'inherit', transition: 'transform .15s, box-shadow .15s' }}>
+                <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{n.title}</div>
+                <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                  {n.published_at ? new Date(n.published_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''} · Read →
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
       {/* FAQ structured data — helps Google rich results and AI answer engines */}
       {faqItems.length > 0 && (
         <JsonLd data={{
@@ -508,7 +534,7 @@ export default async function HomePage() {
               <p className="cd-footer-p">Your complete AKTU academic resource hub. Free for every student.</p>
             </div>
             {[
-              { title: 'Resources', links: [['Notes','/notes'],['PYQs','/pyqs'],['Syllabus','/syllabus'],['Solved Papers','/solved-papers']] as [string,string][] },
+              { title: 'Resources', links: [['Notes','/notes'],['PYQs','/pyqs'],['Syllabus','/syllabus'],['Solved Papers','/solved-papers'],['Notices & Updates','/notices']] as [string,string][] },
               { title: 'Company',   links: [['About','/about'],['Contact','/contact'],['Privacy','/privacy'],['Terms','/terms']] as [string,string][] },
               { title: 'Account',   links: [['Sign In','/sign-in'],['Sign Up','/sign-up'],['Dashboard','/student']] as [string,string][] },
             ].map(col => (

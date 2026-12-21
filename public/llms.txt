@@ -8,6 +8,7 @@ CampusDeskAKTU is a free academic resource platform for students of Dr. A.P.J. A
 - Complete course syllabus documents
 - Solved papers and reference materials
 - Lab manuals and practical guides
+- AKTU official notices, exam date sheets, results, admit cards, scholarships and admission updates
 
 ## Supported courses
 - BCA (Bachelor of Computer Applications) — 3 years, 6 semesters
@@ -21,6 +22,7 @@ CampusDeskAKTU is a free academic resource platform for students of Dr. A.P.J. A
 - Notes: https://campusdeskaktu.online/notes
 - Previous Year Questions: https://campusdeskaktu.online/pyqs
 - Syllabus: https://campusdeskaktu.online/syllabus
+- Notices & Updates: https://campusdeskaktu.online/notices
 - BCA: https://campusdeskaktu.online/courses/bca
 - B.Tech CSE: https://campusdeskaktu.online/courses/btech-cse
 - B.Tech IT: https://campusdeskaktu.online/courses/btech-it

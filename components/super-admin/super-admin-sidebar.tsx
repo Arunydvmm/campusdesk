@@ -12,12 +12,14 @@ import {
   BarChart3,
   GraduationCap,
   BookOpen,
+  Megaphone,
 } from 'lucide-react'
 
 const navigation = [
   { name: 'Dashboard', href: '/superadmin', icon: LayoutDashboard },
   { name: 'Approvals', href: '/superadmin/approvals', icon: CheckSquare },
   { name: 'Resources', href: '/superadmin/resources', icon: FileText },
+  { name: 'Notices', href: '/superadmin/notices', icon: Megaphone },
   { name: 'Academic Structure', href: '/superadmin/academic-structure', icon: BookOpen },
   { name: 'Admins', href: '/superadmin/admins', icon: UserCog },
   { name: 'Analytics', href: '/superadmin/analytics', icon: BarChart3 },
