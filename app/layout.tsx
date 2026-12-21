@@ -5,6 +5,7 @@ import TopLoadingBar from "@/components/TopLoadingBar";
 import PageTransition from "@/components/PageTransition";
 import JsonLd from "@/components/JsonLd";
 import ChatWidget from "@/components/ChatWidget";
+import PageTracker from "@/components/PageTracker";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
@@ -127,6 +128,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <TopLoadingBar />
         <PageTransition>{children}</PageTransition>
         <ChatWidget />
+        <PageTracker />
       </body>
     </html>
   );
