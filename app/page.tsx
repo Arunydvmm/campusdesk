@@ -13,36 +13,81 @@ import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
 // public catalog data doesn't need per-request DB hits.
 export const revalidate = 60
 
+// Shape homepage data from the GitHub-hosted catalog manifest (DB-outage fallback)
+async function dataFromManifest(): Promise<{ resourceTypes: any[]; courses: any[]; recent: any[]; cms: any[]; notices: any[] }> {
+  const empty = { resourceTypes: [] as any[], courses: [] as any[], recent: [] as any[], cms: [] as any[], notices: [] as any[] }
+  try {
+    const m = await getManifest()
+    if (!m) return empty
+    const res = manifestResources(m)
+    const courseCounts = new Map<string, { rc: number; sc: number }>()
+    const subjectSeen = new Map<string, Set<string>>()
+    for (const r of res) {
+      if (r.course_id) {
+        const e = courseCounts.get(r.course_id) || { rc: 0, sc: 0 }
+        e.rc++
+        courseCounts.set(r.course_id, e)
+        if (r.subject_id) {
+          const s = subjectSeen.get(r.course_id) || new Set<string>()
+          if (!s.has(r.subject_id)) { s.add(r.subject_id); e.sc++ }
+          subjectSeen.set(r.course_id, s)
+        }
+      }
+    }
+    return {
+      resourceTypes: (m.taxonomy?.resource_types || []).filter((t: any) => t.is_active !== false),
+      courses: (m.taxonomy?.courses || [])
+        .filter((c: any) => c.is_active !== false)
+        .map((c: any) => ({
+          id: c.id, name: c.name, code: c.code, duration_years: c.duration_years,
+          universities: c.universities || c.university || null,
+          resource_count: courseCounts.get(c.id)?.rc || 0,
+          subject_count: courseCounts.get(c.id)?.sc || 0,
+        })),
+      recent: res.slice(0, 6).map(manifestToRow),
+      cms: [],
+      notices: [],
+    }
+  } catch {
+    return empty
+  }
+}
+
 async function getData() {
+  // During `next build` static generation, skip the DB entirely and use the
+  // manifest — ISR (revalidate = 60) refills with live DB data on first request.
+  // Prevents build timeouts when Supabase is slow/unreachable at build time.
+  if (process.env.NEXT_PHASE === 'phase-production-build') {
+    return dataFromManifest()
+  }
   try {
     const { createServiceClient } = await import('@/lib/supabase/server')
     const supabase = createServiceClient()
-    const [rt, cr, rr, cmsRes, nt] = await Promise.allSettled([
+    const [rt, cr, rr, cmsRes, nt, rcAgg, scAgg] = await Promise.allSettled([
       supabase.from('resource_types').select('id,name,slug,description').eq('is_active', true).limit(6),
       supabase.from('courses').select('id,name,code,duration_years,universities(name)').eq('is_active', true).order('name'),
       supabase.from('resources').select('id,title,resource_types(name),subjects(name,code)').eq('is_published', true).eq('status', 'approved').order('created_at', { ascending: false }).limit(6),
       supabase.from('cms_content').select('section_key,title,content').eq('page_type', 'home').eq('is_published', true).in('section_key', ['faq', 'hero_image']),
       supabase.from('notices').select('id,title,slug,category,published_at').eq('is_published', true).order('published_at', { ascending: false, nullsFirst: false }).limit(4),
+      // Aggregate course_id lists once — counted in JS below (was: 2 queries per course)
+      supabase.from('resources').select('course_id').eq('is_published', true).eq('status', 'approved').limit(20000),
+      supabase.from('subjects').select('course_id').eq('is_active', true).limit(20000),
     ])
     const courses = cr.status === 'fulfilled' ? (cr.value.data || []) : []
-    // Fetch resource and subject counts per course
-    const coursesWithCounts = await Promise.all(
-      courses.map(async (c: any) => {
-        try {
-          const [rcRes, scRes] = await Promise.allSettled([
-            supabase.from('resources').select('id', { count: 'exact', head: true }).eq('course_id', c.id).eq('is_published', true),
-            supabase.from('subjects').select('id', { count: 'exact', head: true }).eq('course_id', c.id).eq('is_active', true),
-          ])
-          return {
-            ...c,
-            resource_count: rcRes.status === 'fulfilled' ? (rcRes.value.count || 0) : 0,
-            subject_count:  scRes.status === 'fulfilled' ? (scRes.value.count || 0) : 0,
-          }
-        } catch {
-          return { ...c, resource_count: 0, subject_count: 0 }
-        }
-      })
-    )
+    // Count resources/subjects per course in JS — 2 queries total instead of 2N
+    const rcMap = new Map<string, number>()
+    for (const r of (rcAgg.status === 'fulfilled' ? rcAgg.value.data || [] : []) as any[]) {
+      if (r.course_id) rcMap.set(r.course_id, (rcMap.get(r.course_id) || 0) + 1)
+    }
+    const scMap = new Map<string, number>()
+    for (const s of (scAgg.status === 'fulfilled' ? scAgg.value.data || [] : []) as any[]) {
+      if (s.course_id) scMap.set(s.course_id, (scMap.get(s.course_id) || 0) + 1)
+    }
+    const coursesWithCounts = courses.map((c: any) => ({
+      ...c,
+      resource_count: rcMap.get(c.id) || 0,
+      subject_count:  scMap.get(c.id) || 0,
+    }))
     const result: { resourceTypes: any[]; courses: any[]; recent: any[]; cms: any[]; notices: any[] } = {
       resourceTypes: rt.status === 'fulfilled' ? (rt.value.data || []) : [],
       courses:       coursesWithCounts,
@@ -53,36 +98,10 @@ async function getData() {
 
     // DB outage → rebuild the homepage data from the GitHub-hosted catalog manifest
     if (result.resourceTypes.length === 0 && result.courses.length === 0 && result.recent.length === 0) {
-      try {
-        const m = await getManifest()
-        if (m) {
-          const res = manifestResources(m)
-          const courseCounts = new Map<string, { rc: number; sc: number }>()
-          const subjectSeen = new Map<string, Set<string>>()
-          for (const r of res) {
-            if (r.course_id) {
-              const e = courseCounts.get(r.course_id) || { rc: 0, sc: 0 }
-              e.rc++
-              courseCounts.set(r.course_id, e)
-              if (r.subject_id) {
-                const s = subjectSeen.get(r.course_id) || new Set<string>()
-                if (!s.has(r.subject_id)) { s.add(r.subject_id); e.sc++ }
-                subjectSeen.set(r.course_id, s)
-              }
-            }
-          }
-          result.resourceTypes = (m.taxonomy?.resource_types || []).filter((t: any) => t.is_active !== false)
-          result.courses = (m.taxonomy?.courses || [])
-            .filter((c: any) => c.is_active !== false)
-            .map((c: any) => ({
-              id: c.id, name: c.name, code: c.code, duration_years: c.duration_years,
-              universities: c.universities || c.university || null,
-              resource_count: courseCounts.get(c.id)?.rc || 0,
-              subject_count: courseCounts.get(c.id)?.sc || 0,
-            }))
-          result.recent = res.slice(0, 6).map(manifestToRow)
-        }
-      } catch {}
+      const fb = await dataFromManifest()
+      result.resourceTypes = fb.resourceTypes
+      result.courses = fb.courses
+      result.recent = fb.recent
     }
     return result
   } catch {

@@ -7,6 +7,7 @@ import { getManifest, manifestResourceById, manifestResources } from '@/lib/mani
 import { getPreviewUrl } from '@/lib/utils';
 import JsonLd from '@/components/JsonLd';
 import ShareButtons from '@/components/ShareButtons';
+import ResourceViewTracker from '@/components/ResourceViewTracker';
 import { AdSlot } from '@/components/AdSlot';
 import type { Metadata } from 'next';
 
@@ -94,13 +95,6 @@ async function checkUserBookmark(resourceId: string, userId: string | null) {
   }
 }
 
-async function incrementViewCount(resourceId: string) {
-  try {
-    const supabase = createServiceClient();
-    await supabase.rpc('increment_view_count', { resource_id: resourceId });
-  } catch { /* non-critical */ }
-}
-
 // Preview URL helper lives in lib/utils (getPreviewUrl)
 
 async function getRelatedResources(resource: any): Promise<any[]> {
@@ -151,9 +145,6 @@ export default async function ResourceDetailPage({
   const isBookmarked = await checkUserBookmark(id, session?.user?.id || null);
   const relatedResources = await getRelatedResources(resource);
 
-  // Increment view count (fire and forget)
-  incrementViewCount(id);
-
   const subjectName = (resource.subject as any)?.name;
   const courseName = (resource.course as any)?.name || (resource.course as any)?.short_name;
   const typeName = (resource.resource_type as any)?.name;
@@ -161,6 +152,7 @@ export default async function ResourceDetailPage({
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif', padding: '32px 24px' }}>
+      <ResourceViewTracker resourceId={id} />
       <JsonLd data={[
         {
           '@context': 'https://schema.org',
