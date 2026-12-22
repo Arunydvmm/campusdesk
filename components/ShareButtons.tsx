@@ -9,9 +9,9 @@ interface Props {
 }
 
 const btn: React.CSSProperties = {
-  display: 'inline-flex', alignItems: 'center', gap: 6,
-  padding: '8px 14px', borderRadius: 10, fontSize: 13, fontWeight: 700,
-  textDecoration: 'none', border: '1.5px solid #e2e8f0', background: '#fff',
+  display: 'inline-flex', alignItems: 'center', gap: 4,
+  padding: '5px 10px', borderRadius: 8, fontSize: 11, fontWeight: 600,
+  textDecoration: 'none', border: '1px solid #e2e8f0', background: '#fff',
   color: '#334155', cursor: 'pointer', transition: 'all .15s',
 }
 
@@ -46,8 +46,8 @@ export default function ShareButtons({ url, title, text }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-      <span style={{ fontSize: 12, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Share:</span>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+      <span style={{ fontSize: 10, fontWeight: 700, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.04em' }}>Share:</span>
       {links.map(l => (
         <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer"
           style={{ ...btn, background: l.bg, borderColor: l.border, color: l.color }}>
