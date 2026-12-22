@@ -4,6 +4,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
 import LiveVisitors from '@/components/LiveVisitors'
+import { countryFlag } from '@/lib/geo'
 
 const DAY = 86400000
 
@@ -23,6 +24,7 @@ export default async function AnalyticsPage() {
   // Visitor analytics
   let vStats = { pageViews: 0, uniqueVisitors: 0, avgPerVisitor: 0 }
   let topPages: { path: string; views: number; visitors: number }[] = []
+  let topCountries: { code: string; count: number }[] = []
   let dailyViews: { day: string; views: number }[] = []
   let recentVisits: any[] = []
 
@@ -57,12 +59,22 @@ export default async function AnalyticsPage() {
     const since30 = new Date(Date.now() - 30 * DAY).toISOString()
     const since14 = new Date(Date.now() - 14 * DAY).toISOString()
 
-    const { data: views } = await service
+    let viewsRes = await service
       .from('page_views')
-      .select('id, path, session_id, user_id, created_at, profiles(email, full_name, role)')
+      .select('id, path, session_id, user_id, created_at, country, city, profiles(email, full_name, role)')
       .gte('created_at', since30)
       .order('created_at', { ascending: false })
       .limit(10000) as any
+    // Fallback if geo columns don't exist yet (migration 025 not run)
+    if (viewsRes.error && /country|city|column/i.test(viewsRes.error.message || '')) {
+      viewsRes = await service
+        .from('page_views')
+        .select('id, path, session_id, user_id, created_at, profiles(email, full_name, role)')
+        .gte('created_at', since30)
+        .order('created_at', { ascending: false })
+        .limit(10000) as any
+    }
+    const views = viewsRes.data
 
     // Exclude admin/super_admin activity from visitor stats
     const pv = (views || []).filter((v: any) =>
@@ -85,6 +97,16 @@ export default async function AnalyticsPage() {
       .map(([path, e]) => ({ path, views: e.views, visitors: e.sessions.size }))
       .sort((a, b) => b.views - a.views)
       .slice(0, 12)
+
+    // Top countries by page views
+    const countryMap = new Map<string, number>()
+    for (const v of pv) {
+      if (v.country) countryMap.set(v.country, (countryMap.get(v.country) || 0) + 1)
+    }
+    topCountries = [...countryMap.entries()]
+      .map(([code, count]) => ({ code, count }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 8)
 
     // Daily views — last 14 days
     const dayCounts = new Map<string, number>()
@@ -202,6 +224,30 @@ export default async function AnalyticsPage() {
           </table>
         </div>
 
+        {/* Top countries */}
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
+            <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: 0 }}>🌍 Top Countries</h3>
+          </div>
+          <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <tbody>
+              {topCountries.map(c => (
+                <tr key={c.code}>
+                  <td style={td}>
+                    <span style={{ fontSize: 18, marginRight: 8 }}>{countryFlag(c.code)}</span>
+                    <span style={{ fontWeight: 700 }}>{c.code}</span>
+                  </td>
+                  <td style={{ ...td, textAlign: 'right' }}>
+                    <span style={{ fontWeight: 700 }}>{c.count.toLocaleString()}</span>
+                    <span style={{ color: '#94a3b8', fontSize: 12 }}> views</span>
+                  </td>
+                </tr>
+              ))}
+              {topCountries.length === 0 && <tr><td style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 30 }}>No geo data yet</td></tr>}
+            </tbody>
+          </table>
+        </div>
+
         {/* Recent visits */}
         <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden' }}>
           <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
@@ -213,7 +259,14 @@ export default async function AnalyticsPage() {
               {recentVisits.map((v: any) => (
                 <tr key={v.id}>
                   <td style={td}>
-                    {v.profiles?.full_name || v.profiles?.email || <span style={{ color: '#94a3b8' }}>Guest</span>}
+                    <div style={{ fontWeight: 600 }}>
+                      {v.profiles?.full_name || v.profiles?.email || <span style={{ color: '#94a3b8' }}>Guest</span>}
+                    </div>
+                    {(v.country || v.city) && (
+                      <div style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}>
+                        {countryFlag(v.country)} {[v.city, v.country].filter(Boolean).join(', ')}
+                      </div>
+                    )}
                   </td>
                   <td style={{ ...td, fontFamily: 'monospace', fontSize: 12 }}>{v.path}</td>
                   <td style={{ ...td, textAlign: 'right', fontSize: 12, color: '#94a3b8' }}>

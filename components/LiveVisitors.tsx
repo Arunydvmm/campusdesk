@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { countryFlag } from '@/lib/geo'
 
 interface Visitor {
   session_id: string
@@ -11,6 +12,8 @@ interface Visitor {
   email: string | null
   logged_in: boolean
   device: 'mobile' | 'desktop'
+  country: string | null
+  city: string | null
 }
 
 function timeAgo(sec: number) {
@@ -93,6 +96,11 @@ export default function LiveVisitors() {
                       {v.name || v.email || 'Guest'}
                     </div>
                     {v.email && v.name && <div style={{ fontSize: 11, color: '#94a3b8' }}>{v.email}</div>}
+                    {(v.country || v.city) && (
+                      <div style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>
+                        {countryFlag(v.country)} {v.city ? `${v.city}, ` : ''}{v.country || ''}
+                      </div>
+                    )}
                     {v.logged_in && <div style={{ fontSize: 10, fontWeight: 700, color: '#7c3aed' }}>● logged in</div>}
                   </td>
                   <td style={{ padding: '8px' }}>

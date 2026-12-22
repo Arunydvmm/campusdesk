@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
+import { getRequestGeo } from '@/lib/geo'
 
 // POST /api/track — record a page view. Public, fire-and-forget.
 export async function POST(request: Request) {
@@ -35,13 +36,20 @@ export async function POST(request: Request) {
     }
 
     const service: any = createServiceClient()
-    const { error } = await service.from('page_views').insert({
+    const geo = getRequestGeo(request)
+    const base = {
       user_id: userId,
       session_id: sessionId,
       path,
       referrer,
       user_agent: (request.headers.get('user-agent') || '').slice(0, 300),
-    }) as any
+    }
+    let { error } = await service.from('page_views')
+      .insert({ ...base, country: geo.country, city: geo.city }) as any
+    // Fallback if geo columns don't exist yet (migration 025 not run)
+    if (error && /country|city|column/i.test(error.message || '')) {
+      ;({ error } = await service.from('page_views').insert(base) as any)
+    }
 
     if (error) {
       console.error('[track] insert failed:', error.message)

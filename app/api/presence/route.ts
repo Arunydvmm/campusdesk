@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession, getUserProfile } from '@/lib/auth/session'
+import { getRequestGeo } from '@/lib/geo'
 
 const ACTIVE_WINDOW_MS = 90_000      // considered "online" if seen within 90s
 const STALE_DELETE_MS = 15 * 60_000  // hard-delete rows older than 15min
@@ -35,14 +36,23 @@ export async function POST(request: Request) {
     }
 
     const service: any = createServiceClient()
-    const { error } = await service.from('visitor_presence').upsert({
+    const geo = getRequestGeo(request)
+    const base = {
       session_id: sessionId,
       user_id: userId,
       path,
       referrer: typeof body?.referrer === 'string' ? body.referrer.slice(0, 500) : null,
       user_agent: (request.headers.get('user-agent') || '').slice(0, 300),
       last_seen: new Date().toISOString(),
-    }, { onConflict: 'session_id' }) as any
+    }
+    let { error } = await service.from('visitor_presence').upsert(
+      { ...base, country: geo.country, city: geo.city },
+      { onConflict: 'session_id' }
+    ) as any
+    // Fallback if geo columns don't exist yet (migration 025 not run)
+    if (error && /country|city|column/i.test(error.message || '')) {
+      ;({ error } = await service.from('visitor_presence').upsert(base, { onConflict: 'session_id' }) as any)
+    }
 
     if (error) {
       console.error('[presence] upsert failed:', error.message)
@@ -65,12 +75,22 @@ export async function GET() {
     const service: any = createServiceClient()
     const cutoff = new Date(Date.now() - ACTIVE_WINDOW_MS).toISOString()
 
-    const { data, error } = await service
+    let { data, error } = await service
       .from('visitor_presence')
-      .select('session_id, user_id, path, referrer, user_agent, last_seen, profiles(full_name, email)')
+      .select('session_id, user_id, path, referrer, user_agent, last_seen, country, city, profiles(full_name, email)')
       .gte('last_seen', cutoff)
       .order('last_seen', { ascending: false })
       .limit(200) as any
+
+    // Fallback if geo columns don't exist yet (migration 025 not run)
+    if (error && /country|city|column/i.test(error.message || '')) {
+      ;({ data, error } = await service
+        .from('visitor_presence')
+        .select('session_id, user_id, path, referrer, user_agent, last_seen, profiles(full_name, email)')
+        .gte('last_seen', cutoff)
+        .order('last_seen', { ascending: false })
+        .limit(200) as any)
+    }
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
@@ -89,6 +109,8 @@ export async function GET() {
       email: r.profiles?.email || null,
       logged_in: !!r.user_id,
       device: /mobile|android|iphone|ipad/i.test(r.user_agent || '') ? 'mobile' : 'desktop',
+      country: r.country || null,
+      city: r.city || null,
     }))
 
     return NextResponse.json({ visitors, count: visitors.length, server_time: new Date().toISOString() })
