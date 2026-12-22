@@ -1,10 +1,11 @@
 export const dynamic = 'force-dynamic'
 
-import { NextResponse } from 'next/server'
+import { NextResponse, after } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
 import { noticeSlugify as slugify } from '@/lib/notice-slug'
+import { notifyNewNotice } from '@/lib/push'
 
 const CATEGORIES = ['notice', 'exam', 'results', 'scholarship'] as const
 
@@ -72,6 +73,13 @@ export async function POST(request: Request) {
       category: 'content', resourceId: data?.id, resourceType: 'notice',
       newValue: { slug: data?.slug, is_published: !!body.is_published },
     })
+
+    // Push notification to subscribed devices when published
+    if (body.is_published && data?.slug) {
+      const notice = { title, slug: data.slug, excerpt: body.excerpt || null, category }
+      after(() => notifyNewNotice(notice).catch(() => {}))
+    }
+
     return NextResponse.json({ ok: true, id: data?.id, slug: data?.slug })
   } catch (e: any) {
     return NextResponse.json({ error: e.message || 'Failed' }, { status: 500 })

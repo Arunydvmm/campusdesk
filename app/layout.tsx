@@ -6,6 +6,7 @@ import PageTransition from "@/components/PageTransition";
 import JsonLd from "@/components/JsonLd";
 import ChatWidget from "@/components/ChatWidget";
 import PageTracker from "@/components/PageTracker";
+import PushOptIn from "@/components/PushOptIn";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
@@ -129,6 +130,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <PageTransition>{children}</PageTransition>
         <ChatWidget />
         <PageTracker />
+        <PushOptIn />
       </body>
     </html>
   );
