@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
+import LiveVisitors from '@/components/LiveVisitors'
 
 const DAY = 86400000
 
@@ -140,6 +141,9 @@ export default async function AnalyticsPage() {
           </div>
         ))}
       </div>
+
+      {/* Live presence — who is on the site right now */}
+      <LiveVisitors />
 
       {/* Visitor stats */}
       <div style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', marginBottom: 14 }}>👣 Visitors (last 30 days)</div>
