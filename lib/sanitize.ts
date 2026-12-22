@@ -26,6 +26,17 @@ const ALLOWED_ATTR = [
   'xmlns', 'preserveAspectRatio', 'role', 'aria-label',
 ]
 
+// Fix pasted links that lack a scheme (e.g. "aktujofficial.com/x" or
+// "www.example.com") — browsers treat them as relative URLs and they 404.
+function fixHref(href: string | undefined): string | undefined {
+  if (!href) return href
+  const h = href.trim()
+  if (/^(https?:|mailto:|tel:|data:|\/|#)/i.test(h)) return h
+  // Looks like a bare domain (has a dot, no spaces) → make it absolute https
+  if (/^[^\s/]+\.[^\s/]+/.test(h)) return `https://${h}`
+  return h
+}
+
 export function sanitizeHtml(html: string): string {
   if (!html) return ''
   return sanitizeHtmlLib(html, {
@@ -35,9 +46,21 @@ export function sanitizeHtml(html: string): string {
     allowedSchemesByTag: { img: ['http', 'https', 'data'], source: ['http', 'https', 'data'] },
     allowProtocolRelative: false,
     transformTags: {
-      a: (tagName, attribs) => ({
+      a: (tagName, attribs) => {
+        const href = fixHref(attribs.href) || attribs.href
+        const isExternal = /^https?:/i.test(href || '')
+        return {
+          tagName,
+          attribs: {
+            ...attribs,
+            href,
+            ...(isExternal ? { target: '_blank', rel: 'noopener noreferrer' } : {}),
+          },
+        }
+      },
+      img: (tagName, attribs) => ({
         tagName,
-        attribs: { ...attribs, rel: 'noopener noreferrer' },
+        attribs: { ...attribs, src: fixHref(attribs.src) || attribs.src },
       }),
     },
   })
