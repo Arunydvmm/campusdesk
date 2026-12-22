@@ -4,20 +4,12 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
+import { noticeSlugify as slugify } from '@/lib/notice-slug'
 
 const CATEGORIES = ['notice', 'exam', 'results', 'scholarship'] as const
 
 function canManageNotices(profile: any) {
   return profile && (profile.role === 'super_admin' || profile.role === 'admin')
-}
-
-function slugify(text: string): string {
-  return text.toLowerCase().trim()
-    .replace(/[^a-z0-9\s-]/g, '')
-    .replace(/[\s_]+/g, '-')
-    .replace(/-+/g, '-')
-    .replace(/^-|-$/g, '')
-    .slice(0, 80) || `notice-${Date.now()}`
 }
 
 // GET /api/superadmin/notices — list all notices (super_admin only)

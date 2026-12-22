@@ -126,6 +126,17 @@ export default function NoticesManager() {
     load()
   }
 
+  async function shortenLink(n: any) {
+    if (!confirm(`Shorten the public link for "${n.title}"?\n\nOld URL (${n.slug}) will stop working.`)) return
+    const r = await fetch(`/api/superadmin/notices/${n.id}`, {
+      method: 'PUT', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ regen_slug: true }),
+    })
+    const j = await r.json().catch(() => ({}))
+    if (!r.ok) { setMsg(j.error || 'Failed to shorten link'); return }
+    load()
+  }
+
   function downloadHtml(n: any) {
     const html = buildStandaloneHtml(n.title, n.content_html || '')
     const blob = new Blob([html], { type: 'text/html' })
@@ -291,6 +302,7 @@ export default function NoticesManager() {
                   <button onClick={() => togglePublish(n)} style={{ fontSize: 12, fontWeight: 700, padding: '7px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', background: n.is_published ? '#fef2f2' : '#ecfdf5', color: n.is_published ? '#dc2626' : '#059669' }}>
                     {n.is_published ? 'Unpublish' : 'Publish'}
                   </button>
+                  <button onClick={() => shortenLink(n)} title="Generate a shorter public URL" style={{ fontSize: 12, fontWeight: 700, padding: '7px 12px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', color: '#475569', cursor: 'pointer' }}>🔗 Shorten</button>
                   <button onClick={() => downloadHtml(n)} style={{ fontSize: 12, fontWeight: 700, padding: '7px 12px', borderRadius: 8, border: '1px solid #e2e8f0', background: '#fff', color: '#2563eb', cursor: 'pointer' }}>⬇️ HTML</button>
                   <button onClick={() => remove(n)} style={{ fontSize: 12, fontWeight: 700, padding: '7px 12px', borderRadius: 8, border: 'none', cursor: 'pointer', background: '#fef2f2', color: '#dc2626' }}>🗑</button>
                 </div>

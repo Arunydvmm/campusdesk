@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
+import { noticeSlugify as slugify } from '@/lib/notice-slug'
 
 const CATEGORIES = ['notice', 'exam', 'results', 'scholarship'] as const
 
@@ -33,6 +34,17 @@ export async function PUT(request: Request, { params }: { params: Promise<{ id: 
     }
 
     const service: any = createServiceClient()
+
+    // Regenerate a short slug from the title when requested
+    if (body.regen_slug === true) {
+      const { data: cur } = await service.from('notices').select('title').eq('id', id).maybeSingle() as any
+      const titleForSlug = updates.title || cur?.title || 'notice'
+      let slug = slugify(titleForSlug)
+      const { data: clash } = await service.from('notices').select('id').eq('slug', slug).neq('id', id).maybeSingle() as any
+      if (clash) slug = `${slug}-${Math.random().toString(36).slice(2, 6)}`
+      updates.slug = slug
+    }
+
     const { error } = await service.from('notices').update(updates).eq('id', id) as any
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
