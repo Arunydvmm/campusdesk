@@ -31,7 +31,9 @@ const ALLOWED_ATTR = [
 function fixHref(href: string | undefined): string | undefined {
   if (!href) return href
   const h = href.trim()
-  if (/^(https?:|mailto:|tel:|data:|\/|#)/i.test(h)) return h
+  if (/^(https?:|mailto:|tel:|data:|\/|#)/i.test(h) && !h.startsWith('//')) return h
+  // Protocol-relative "//example.com/x" → absolute https
+  if (h.startsWith('//')) return `https:${h}`
   // Looks like a bare domain (has a dot, no spaces) → make it absolute https
   if (/^[^\s/]+\.[^\s/]+/.test(h)) return `https://${h}`
   return h
