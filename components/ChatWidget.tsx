@@ -68,18 +68,6 @@ export default function ChatWidget() {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages, loading, open])
 
-  // Auto-open the assistant once on the first homepage visit
-  useEffect(() => {
-    if (!ready || !enabled || pathname !== '/') return
-    try {
-      if (!localStorage.getItem('cd_chat_intro')) {
-        localStorage.setItem('cd_chat_intro', '1')
-        const t = setTimeout(() => setOpen(true), 1500)
-        return () => clearTimeout(t)
-      }
-    } catch {}
-  }, [ready, enabled, pathname])
-
   if (hidden || !ready) return null
 
   async function send(text?: string) {
