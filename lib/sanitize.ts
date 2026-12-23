@@ -10,6 +10,7 @@ const ALLOWED_TAGS = [
   'ul', 'ol', 'li', 'dl', 'dt', 'dd',
   'table', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td', 'caption', 'colgroup', 'col',
   'div', 'span', 'section', 'article', 'header', 'footer', 'figure', 'figcaption',
+  'nav', 'main', 'details', 'summary',
   'img', 'picture', 'source',
   'svg', 'g', 'path', 'rect', 'circle', 'ellipse', 'line', 'polyline', 'polygon',
   'text', 'tspan', 'defs', 'linearGradient', 'radialGradient', 'stop',
@@ -18,7 +19,7 @@ const ALLOWED_TAGS = [
 
 const ALLOWED_ATTR = [
   'href', 'title', 'target', 'rel', 'src', 'alt', 'width', 'height',
-  'colspan', 'rowspan', 'scope', 'class', 'id', 'style', 'loading',
+  'colspan', 'rowspan', 'scope', 'class', 'id', 'style', 'loading', 'open',
   'viewBox', 'fill', 'stroke', 'stroke-width', 'stroke-linecap', 'stroke-linejoin',
   'd', 'x', 'y', 'x1', 'y1', 'x2', 'y2', 'cx', 'cy', 'r', 'rx', 'ry', 'points',
   'offset', 'stop-color', 'stop-opacity', 'opacity', 'transform',
@@ -39,11 +40,29 @@ function fixHref(href: string | undefined): string | undefined {
   return h
 }
 
+// Embedded <style> blocks in notice HTML contain global selectors
+// (body, nav a, table, .c …) that would restyle the whole site. Scope every
+// selector under .notice-content so the notice keeps its design without
+// leaking styles into the page chrome.
+function scopeCss(css: string): string {
+  return css.replace(/([^{}@]+)\{([^{}]*)\}/g, (_m, sel: string, body: string) => {
+    const scoped = sel
+      .split(',')
+      .map(s => {
+        const t = s.trim()
+        if (!t || t.startsWith('@') || t.startsWith('(')) return t
+        return `.notice-content ${t}`
+      })
+      .join(',')
+    return `${scoped}{${body}}`
+  })
+}
+
 export function sanitizeHtml(html: string): string {
   if (!html) return ''
-  return sanitizeHtmlLib(html, {
+  const out = sanitizeHtmlLib(html, {
     allowedTags: ALLOWED_TAGS,
-    allowedAttributes: Object.fromEntries(ALLOWED_ATTR.map(a => [a, ['*']])),
+    allowedAttributes: { '*': ALLOWED_ATTR },
     allowedSchemes: ['http', 'https', 'mailto', 'tel', 'data'],
     allowedSchemesByTag: { img: ['http', 'https', 'data'], source: ['http', 'https', 'data'] },
     allowProtocolRelative: false,
@@ -66,4 +85,5 @@ export function sanitizeHtml(html: string): string {
       }),
     },
   })
+  return out.replace(/<style>([\s\S]*?)<\/style>/gi, (_m, css: string) => `<style>${scopeCss(css)}</style>`)
 }
