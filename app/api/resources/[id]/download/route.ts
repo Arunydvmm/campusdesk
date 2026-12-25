@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
 import { getManifest, manifestResourceById } from '@/lib/manifest'
-
-// Crawlers/link-preview bots hit download URLs — don't count them as downloads
-const BOT_RE = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|discordbot|headless|preview|curl|wget|python-requests/i
+import { BOT_RE } from '@/lib/bots'
 const IP_RE = /^[0-9a-fA-F.:]+$/
 
 // GET — direct redirect to file (no auth required for public resources).

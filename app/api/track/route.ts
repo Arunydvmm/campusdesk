@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
 import { getRequestGeo } from '@/lib/geo'
+import { BOT_RE } from '@/lib/bots'
 
 // POST /api/track — record a page view. Public, fire-and-forget.
 export async function POST(request: Request) {
@@ -35,6 +36,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ ok: true, skipped: 'staff' })
     }
 
+    const ua = (request.headers.get('user-agent') || '').slice(0, 300)
+
+    // Skip crawlers/link-preview bots — they inflate visitor stats
+    if (BOT_RE.test(ua)) {
+      return NextResponse.json({ ok: true, skipped: 'bot' })
+    }
+
     const service: any = createServiceClient()
     const geo = getRequestGeo(request)
     const base = {
@@ -42,7 +50,7 @@ export async function POST(request: Request) {
       session_id: sessionId,
       path,
       referrer,
-      user_agent: (request.headers.get('user-agent') || '').slice(0, 300),
+      user_agent: ua,
     }
     let { error } = await service.from('page_views')
       .insert({ ...base, country: geo.country, city: geo.city }) as any

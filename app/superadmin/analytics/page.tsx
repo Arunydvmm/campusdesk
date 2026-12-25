@@ -7,9 +7,10 @@ import LiveVisitors from '@/components/LiveVisitors'
 import { countryFlag } from '@/lib/geo'
 
 const DAY = 86400000
+const IST_OFFSET = 5.5 * 3600000 // IST = UTC+5:30 — bucket days in Indian time
 
 function dayKey(d: Date) {
-  return d.toISOString().slice(0, 10)
+  return new Date(d.getTime() + IST_OFFSET).toISOString().slice(0, 10)
 }
 
 export default async function AnalyticsPage() {
@@ -25,7 +26,7 @@ export default async function AnalyticsPage() {
   let vStats = { pageViews: 0, uniqueVisitors: 0, avgPerVisitor: 0 }
   let topPages: { path: string; views: number; visitors: number }[] = []
   let topCountries: { code: string; count: number }[] = []
-  let dailyViews: { day: string; views: number }[] = []
+  let dailyViews: { day: string; views: number; visitors: number }[] = []
   let recentVisits: any[] = []
 
   try {
@@ -108,16 +109,26 @@ export default async function AnalyticsPage() {
       .sort((a, b) => b.count - a.count)
       .slice(0, 8)
 
-    // Daily views — last 14 days
+    // Daily views + unique visitors — last 14 days (bucketed in IST)
     const dayCounts = new Map<string, number>()
-    for (let i = 13; i >= 0; i--) dayCounts.set(dayKey(new Date(Date.now() - i * DAY)), 0)
+    const daySessions = new Map<string, Set<string>>()
+    for (let i = 13; i >= 0; i--) {
+      const k = dayKey(new Date(Date.now() - i * DAY))
+      dayCounts.set(k, 0)
+      daySessions.set(k, new Set())
+    }
+    const since14ms = new Date(since14).getTime()
     for (const v of pv) {
-      if (v.created_at >= since14) {
+      const t = v.created_at ? new Date(v.created_at).getTime() : 0
+      if (t >= since14ms) {
         const k = dayKey(new Date(v.created_at))
         dayCounts.set(k, (dayCounts.get(k) || 0) + 1)
+        if (v.session_id) daySessions.get(k)?.add(v.session_id)
       }
     }
-    dailyViews = [...dayCounts.entries()].map(([day, views]) => ({ day, views }))
+    dailyViews = [...dayCounts.entries()].map(([day, views]) => ({
+      day, views, visitors: daySessions.get(day)?.size || 0,
+    }))
 
     recentVisits = pv.slice(0, 20)
   } catch {}
@@ -182,14 +193,23 @@ export default async function AnalyticsPage() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 20, marginBottom: 32 }}>
         {/* Daily page views */}
         <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: '20px 24px' }}>
-          <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: '0 0 16px' }}>Page views — last 14 days</h3>
+          <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: '0 0 16px' }}>Visitors &amp; page views — last 14 days</h3>
           <div style={{ display: 'flex', alignItems: 'flex-end', gap: 6, height: 120 }}>
-            {dailyViews.map(d => (
-              <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }} title={`${d.day}: ${d.views} views`}>
-                <div style={{ fontSize: 10, color: '#94a3b8' }}>{d.views || ''}</div>
-                <div style={{ width: '100%', height: `${Math.max(4, (d.views / maxDayViews) * 80)}px`, background: 'linear-gradient(180deg,#3b82f6,#2563eb)', borderRadius: '4px 4px 0 0' }} />
-              </div>
-            ))}
+            {dailyViews.map(d => {
+              const maxV = Math.max(1, ...dailyViews.map(x => x.visitors))
+              return (
+                <div key={d.day} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4 }} title={`${d.day}: ${d.visitors} visitors · ${d.views} views`}>
+                  <div style={{ fontSize: 10, color: '#94a3b8' }}>{d.views || ''}</div>
+                  <div style={{ display: 'flex', alignItems: 'flex-end', gap: 2, height: 80 }}>
+                    <div style={{ width: '45%', height: `${Math.max(3, (d.visitors / maxV) * 80)}px`, background: 'linear-gradient(180deg,#10b981,#059669)', borderRadius: '3px 3px 0 0' }} />
+                    <div style={{ width: '45%', height: `${Math.max(3, (d.views / maxDayViews) * 80)}px`, background: 'linear-gradient(180deg,#3b82f6,#2563eb)', borderRadius: '3px 3px 0 0' }} />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+          <div style={{ display: 'flex', gap: 14, fontSize: 10, color: '#64748b', marginTop: 6 }}>
+            <span>🟢 visitors</span><span>🔵 page views</span>
           </div>
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: '#94a3b8', marginTop: 6 }}>
             <span>{dailyViews[0]?.day.slice(5)}</span>
