@@ -105,6 +105,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               "url": SITE_URL,
               "logo": `${SITE_URL}/favicon.ico`,
               "description": SITE_DESC,
+              "inLanguage": "en",
+              "areaServed": { "@type": "Country", "name": "India" },
+              "contactPoint": {
+                "@type": "ContactPoint",
+                "email": "campusdeskaktu@gmail.com",
+                "contactType": "customer support",
+                "availableLanguage": ["English", "Hindi"]
+              },
+              "knowsAbout": ["AKTU", "Dr. A.P.J. Abdul Kalam Technical University", "study materials", "previous year question papers", "BCA", "B.Tech", "MCA", "BBA", "MBA"]
             },
             {
               "@type": "WebSite",

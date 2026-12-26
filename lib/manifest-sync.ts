@@ -1,4 +1,5 @@
 import { after } from 'next/server'
+import { pingIndexNow } from '@/lib/indexnow'
 import { createServiceClient } from '@/lib/supabase/server'
 import type { CatalogManifest, ManifestResource } from '@/lib/manifest'
 
@@ -113,6 +114,8 @@ export async function syncManifestToGitHub(): Promise<{ ok: boolean; skipped?: b
       const text = await putRes.text()
       return { ok: false, error: `GitHub API ${putRes.status}: ${text.slice(0, 300)}` }
     }
+    // Content changed — notify IndexNow (Bing/ChatGPT-search/Copilot discovery)
+    pingIndexNow().catch(() => {})
     return { ok: true }
   } catch (e: any) {
     return { ok: false, error: e?.message || 'sync failed' }
@@ -124,12 +127,14 @@ export async function syncManifestToGitHub(): Promise<{ ok: boolean; skipped?: b
  * Safe to call from route handlers; never throws and never blocks the response.
  */
 export function scheduleManifestSync(): void {
+  const run = async () => {
+    await syncManifestToGitHub().catch(() => {})
+    await pingIndexNow().catch(() => {})
+  }
   try {
-    after(async () => {
-      await syncManifestToGitHub().catch(() => {})
-    })
+    after(run)
   } catch {
     // Outside a request context (e.g. build) — run detached.
-    syncManifestToGitHub().catch(() => {})
+    run().catch(() => {})
   }
 }

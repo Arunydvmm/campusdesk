@@ -127,15 +127,32 @@ export default async function CourseSlugPage({
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'system-ui, sans-serif' }}>
-      <JsonLd data={{
-        '@context': 'https://schema.org',
-        '@type': 'BreadcrumbList',
-        itemListElement: [
-          { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
-          { '@type': 'ListItem', position: 2, name: 'Courses', item: `${BASE}/courses` },
-          { '@type': 'ListItem', position: 3, name: course.name, item: `${BASE}/courses/${slug}` },
-        ],
-      }} />
+      <JsonLd data={[
+        {
+          '@context': 'https://schema.org',
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            { '@type': 'ListItem', position: 1, name: 'Home', item: BASE },
+            { '@type': 'ListItem', position: 2, name: 'Courses', item: `${BASE}/courses` },
+            { '@type': 'ListItem', position: 3, name: course.name, item: `${BASE}/courses/${slug}` },
+          ],
+        },
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Course',
+          'name': `${course.name} (${course.code})`,
+          'description': `Free ${course.name} study materials for AKTU students — notes, previous year question papers (PYQs), syllabus, solved papers, lab manuals and assignments for all semesters. Hosted on CampusDeskAKTU.`,
+          'url': `${BASE}/courses/${slug}`,
+          'provider': {
+            '@type': 'CollegeOrUniversity',
+            'name': 'Dr. A.P.J. Abdul Kalam Technical University',
+            'sameAs': 'https://aktu.ac.in',
+          },
+          'isAccessibleForFree': true,
+          'inLanguage': 'en',
+          ...(course.duration_years ? { 'timeToComplete': `P${course.duration_years}Y` } : {}),
+        },
+      ]} />
       {/* Nav */}
       <nav style={{ position: 'sticky', top: 0, zIndex: 100, background: 'rgba(255,255,255,0.95)', backdropFilter: 'blur(20px)', borderBottom: '1px solid #e2e8f0' }}>
         <div style={{ maxWidth: 1200, margin: '0 auto', padding: '0 24px', display: 'flex', alignItems: 'center', height: 64, gap: 24 }}>

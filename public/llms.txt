@@ -15,6 +15,12 @@ CampusDeskAKTU is a free academic resource platform for students of Dr. A.P.J. A
 - B.Tech CSE (Computer Science & Engineering) — 4 years, 8 semesters
 - B.Tech IT (Information Technology) — 4 years, 8 semesters
 - MCA (Master of Computer Applications) — 2 years, 4 semesters
+- BBA, MBA, B.Tech (all branches) — see full catalog
+
+## Full catalog for AI agents
+- Complete course/subject/resource catalog + latest notices: https://campusdeskaktu.online/llms-full.txt
+- JSON catalog manifest: https://campusdeskaktu.online/sitemap.xml (URLs) and the GitHub catalog manifest linked from llms-full.txt
+- XML sitemap: https://campusdeskaktu.online/sitemap.xml
 
 ## Important pages
 - Homepage: https://campusdeskaktu.online/
