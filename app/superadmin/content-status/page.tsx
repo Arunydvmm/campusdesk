@@ -7,14 +7,14 @@ import ContentStatusReport from '@/components/ContentStatusReport'
 export default async function SuperAdminContentStatusPage({
   searchParams,
 }: {
-  searchParams: Promise<{ status?: string; q?: string; type?: string }>
+  searchParams: Promise<{ status?: string; q?: string; type?: string; course?: string }>
 }) {
   const profile = await getUserProfile() as any
   if (!profile || profile.role !== 'super_admin') {
     return <div style={{ padding: 40, textAlign: 'center' }}><a href="/superadmin-login" style={{ color: '#7c3aed' }}>Sign in →</a></div>
   }
 
-  const { status, q, type } = await searchParams
+  const { status, q, type, course } = await searchParams
 
   return (
     <div style={{ padding: '32px 24px', maxWidth: 1200, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
@@ -25,7 +25,7 @@ export default async function SuperAdminContentStatusPage({
         <p style={{ color: '#64748b', marginTop: 4 }}>Complete overview — what's live, what's pending review, and what content is still missing</p>
       </div>
 
-      <ContentStatusReport scope="all" status={status} q={q} type={type} />
+      <ContentStatusReport scope="all" status={status} q={q} type={type} course={course} />
     </div>
   )
 }

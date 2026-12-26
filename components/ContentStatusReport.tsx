@@ -11,6 +11,7 @@ type Props = {
   status?: string
   q?: string
   type?: string
+  course?: string
 }
 
 const STATUS_META: Record<string, { label: string; bg: string; fg: string }> = {
@@ -26,7 +27,7 @@ const BACKEND_META: Record<string, { label: string; bg: string; fg: string }> = 
   supabase: { label: '🗄️ Supabase', bg: '#f1f5f9', fg: '#475569' },
 }
 
-export default async function ContentStatusReport({ scope, userId, status, q, type }: Props) {
+export default async function ContentStatusReport({ scope, userId, status, q, type, course }: Props) {
   const service = createServiceClient()
 
   let resources: any[] = []
@@ -40,7 +41,7 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
   try {
     let query = service
       .from('resources')
-      .select('id, title, status, is_published, created_at, file_url, storage_backend, file_size, uploaded_by, subject_id, resource_type_id, course:courses(name), semester:semesters(name,semester_number), subject:subjects(name), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
+      .select('id, title, status, is_published, created_at, file_url, storage_backend, file_size, uploaded_by, subject_id, course_id, resource_type_id, course:courses(name), semester:semesters(name,semester_number), subject:subjects(name), resource_types(name), profiles!resources_uploaded_by_fkey(full_name, email)')
       .order('created_at', { ascending: false }) as any
 
     if (scope === 'mine' && userId) query = query.eq('uploaded_by', userId)
@@ -131,6 +132,44 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
     return { s, sem, course, m, liveTypes, pendingTypes, totalItems, missing }
   }).sort((a, b) => a.liveTypes - b.liveTypes || b.totalItems - a.totalItems || a.s.name.localeCompare(b.s.name))
 
+  // ---- course-wise coverage summary ----
+  const courseFilter = course || 'all'
+  type CourseStat = { id: string; name: string; code?: string; subjects: number; withContent: number; liveTypes: number; slots: number; liveRes: number; pendingRes: number; totalRes: number; missing: number }
+  const blankStat = (id: string, name: string, code?: string): CourseStat => ({ id, name, code, subjects: 0, withContent: 0, liveTypes: 0, slots: 0, liveRes: 0, pendingRes: 0, totalRes: 0, missing: 0 })
+  const statMap = new Map<string, CourseStat>()
+  for (const c of courses) statMap.set(c.id, blankStat(c.id, c.name, c.code))
+  const ensureStat = (cid: string, fallback?: any) => {
+    if (!statMap.has(cid)) {
+      statMap.set(cid, blankStat(cid, fallback?.name || (cid ? 'Unknown course' : 'General / uncategorized'), fallback?.code))
+    }
+    return statMap.get(cid)!
+  }
+  for (const row of subjectRows) {
+    const cid = row.sem?.course_id || ''
+    const st = ensureStat(cid, row.course)
+    st.subjects++
+    st.slots += rtypes.length
+    st.liveTypes += row.liveTypes
+    st.missing += row.missing.length
+    if (row.totalItems > 0) st.withContent++
+  }
+  for (const r of resources) {
+    const st = ensureStat(r.course_id || '', (r.course as any))
+    st.totalRes++
+    if (isLive(r)) st.liveRes++
+    else if (r.status === 'pending') st.pendingRes++
+  }
+  const UNASSIGNED = '__none'
+  const courseRows = [...statMap.entries()]
+    .filter(([cid, st]) => cid !== '' || st.subjects + st.totalRes > 0)
+    .map(([cid, st]) => ({ key: cid === '' ? UNASSIGNED : cid, ...st }))
+    .sort((a, b) => a.name.localeCompare(b.name))
+  const activeCourse = courseRows.find(c => c.key === courseFilter)
+
+  const rowsForCourse = (cid: string) =>
+    cid === 'all' ? subjectRows : subjectRows.filter(r => (r.sem?.course_id || '') === (cid === UNASSIGNED ? '' : cid))
+  const visibleSubjectRows = rowsForCourse(courseFilter)
+
   // ---- filters ----
   const statusFilter = status || 'all'
   const typeFilter = type || 'all'
@@ -139,6 +178,7 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
   const filtered = resources.filter(r => {
     if (statusFilter !== 'all' && r.status !== statusFilter) return false
     if (typeFilter !== 'all' && ((r.resource_types as any)?.name || 'Other') !== typeFilter) return false
+    if (courseFilter !== 'all' && (r.course_id || '') !== (courseFilter === UNASSIGNED ? '' : courseFilter)) return false
     if (search) {
       const hay = `${r.title} ${(r.subject as any)?.name || ''} ${(r.profiles as any)?.full_name || ''} ${(r.profiles as any)?.email || ''}`.toLowerCase()
       if (!hay.includes(search)) return false
@@ -149,7 +189,7 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
   const basePath = scope === 'all' ? '/superadmin/content-status' : '/admin/content-status'
   const filterHref = (over: Record<string, string | undefined>) => {
     const p = new URLSearchParams()
-    const merged = { status: statusFilter === 'all' ? undefined : statusFilter, type: typeFilter === 'all' ? undefined : typeFilter, q: q || undefined, ...over }
+    const merged = { status: statusFilter === 'all' ? undefined : statusFilter, type: typeFilter === 'all' ? undefined : typeFilter, course: courseFilter === 'all' ? undefined : courseFilter, q: q || undefined, ...over }
     for (const [k, v] of Object.entries(merged)) if (v) p.set(k, v)
     const s = p.toString()
     return s ? `${basePath}?${s}` : basePath
@@ -249,13 +289,76 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
         </div>
       </div>
 
+      {/* Course-wise coverage — pick a course to drill into its matrix + content list */}
+      {courseRows.length > 0 && (
+        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+          <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap' as any, gap: 8 }}>
+            <div>
+              <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>🎓 Course-wise Coverage</h2>
+              <p style={{ color: '#64748b', fontSize: 12, marginTop: 2 }}>Select a course to filter the coverage matrix and content list below</p>
+            </div>
+            {courseFilter !== 'all' && activeCourse && (
+              <Link href={filterHref({ course: undefined })} style={{ fontSize: 12, fontWeight: 700, color: '#dc2626', textDecoration: 'none', background: '#fef2f2', padding: '6px 12px', borderRadius: 8 }}>
+                ✕ Clear: {activeCourse.name}
+              </Link>
+            )}
+          </div>
+          <div style={{ overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+              <thead>
+                <tr>
+                  <th style={th}>Course</th>
+                  <th style={{ ...th, textAlign: 'right' }}>Subjects</th>
+                  <th style={{ ...th, textAlign: 'right' }}>With Content</th>
+                  <th style={{ ...th, textAlign: 'center' }}>Type Coverage</th>
+                  <th style={{ ...th, textAlign: 'right' }}>✅ Live</th>
+                  <th style={{ ...th, textAlign: 'right' }}>⏳ Pending</th>
+                  <th style={{ ...th, textAlign: 'right' }}>📄 Resources</th>
+                  <th style={th}></th>
+                </tr>
+              </thead>
+              <tbody>
+                {courseRows.map(c => {
+                  const pct = c.slots ? Math.round((c.liveTypes / c.slots) * 100) : 0
+                  const active = courseFilter === c.key
+                  return (
+                    <tr key={c.key} style={{ background: active ? '#eef2ff' : c.withContent === 0 && c.totalRes === 0 ? '#fef2f2' : 'transparent' }}>
+                      <td style={{ ...td, fontWeight: 700 }}>
+                        {c.name}
+                        {c.code && <span style={{ fontSize: 11, color: '#94a3b8', fontWeight: 600 }}> ({c.code})</span>}
+                      </td>
+                      <td style={{ ...td, textAlign: 'right' }}>{c.subjects || '—'}</td>
+                      <td style={{ ...td, textAlign: 'right', color: c.withContent === 0 ? '#dc2626' : '#059669', fontWeight: 700 }}>{c.withContent || '—'}</td>
+                      <td style={{ ...td, textAlign: 'center' }}>
+                        <span style={{ fontSize: 12, fontWeight: 900, color: pct === 0 ? '#dc2626' : pct < 50 ? '#d97706' : '#059669' }}>{pct}%</span>
+                      </td>
+                      <td style={{ ...td, textAlign: 'right', color: '#059669', fontWeight: 700 }}>{c.liveRes || '—'}</td>
+                      <td style={{ ...td, textAlign: 'right', color: c.pendingRes > 0 ? '#d97706' : '#94a3b8', fontWeight: 700 }}>{c.pendingRes || '—'}</td>
+                      <td style={{ ...td, textAlign: 'right' }}>{c.totalRes || '—'}</td>
+                      <td style={td}>
+                        <Link href={filterHref({ course: c.key })} style={{ fontSize: 12, color: active ? '#4f46e5' : '#64748b', fontWeight: 700, textDecoration: 'none', whiteSpace: 'nowrap' as any }}>
+                          {active ? '● Active' : 'View →'}
+                        </Link>
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
       {/* Subject × Type coverage matrix */}
       {rtypes.length > 0 && subjects.length > 0 && (
         <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', overflow: 'hidden', marginBottom: 28, boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
           <div style={{ padding: '16px 20px', borderBottom: '1px solid #f1f5f9' }}>
-            <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>🧩 Subject Coverage Matrix</h2>
+            <h2 style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', margin: 0 }}>
+              🧩 Subject Coverage Matrix{activeCourse ? ` — ${activeCourse.name}` : ''}
+            </h2>
             <p style={{ color: '#64748b', fontSize: 12, marginTop: 2 }}>
               ✅ = live content count · ⏳ = pending review · — = not uploaded. Sorted worst-first so gaps appear on top.
+              {courseFilter !== 'all' && <> Showing only <strong>{activeCourse?.name || 'selected course'}</strong> subjects.</>}
             </p>
           </div>
           <div style={{ overflowX: 'auto' }}>
@@ -272,7 +375,7 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
                 </tr>
               </thead>
               <tbody>
-                {subjectRows.map(({ s, sem, course, m, liveTypes, pendingTypes, totalItems, missing }) => {
+                {visibleSubjectRows.map(({ s, sem, course, m, liveTypes, pendingTypes, totalItems, missing }) => {
                   const covPct = rtypes.length ? Math.round((liveTypes / rtypes.length) * 100) : 0
                   const covColor = covPct === 0 ? '#dc2626' : covPct < 50 ? '#d97706' : '#059669'
                   return (
@@ -322,8 +425,8 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
                     </tr>
                   )
                 })}
-                {subjectRows.length === 0 && (
-                  <tr><td style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 32 }} colSpan={rtypes.length + 3}>No subjects found</td></tr>
+                {visibleSubjectRows.length === 0 && (
+                  <tr><td style={{ ...td, textAlign: 'center', color: '#94a3b8', padding: 32 }} colSpan={rtypes.length + 3}>No subjects found{courseFilter !== 'all' ? ' for this course' : ''}</td></tr>
                 )}
               </tbody>
             </table>
@@ -341,6 +444,12 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
         <div style={{ padding: '14px 20px', borderBottom: '1px solid #f1f5f9', display: 'flex', gap: 10, flexWrap: 'wrap' as any, alignItems: 'center' }}>
           <form action={basePath} method="get" style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' as any }}>
             <input type="text" name="q" defaultValue={q || ''} placeholder="Search title, subject, uploader…" style={{ padding: '8px 12px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, minWidth: 220 }} />
+            <select name="course" defaultValue={courseFilter} style={{ padding: '8px 10px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 13, fontWeight: 600, color: '#334155', background: '#fff', cursor: 'pointer' }}>
+              <option value="all">All courses</option>
+              {courseRows.map(c => (
+                <option key={c.key} value={c.key}>{c.name}{c.code ? ` (${c.code})` : ''}</option>
+              ))}
+            </select>
             {statusFilter !== 'all' && <input type="hidden" name="status" value={statusFilter} />}
             {typeFilter !== 'all' && <input type="hidden" name="type" value={typeFilter} />}
             <button type="submit" style={{ padding: '8px 16px', background: '#0f172a', color: '#fff', border: 'none', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer' }}>Search</button>
