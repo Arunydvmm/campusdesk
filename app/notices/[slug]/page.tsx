@@ -79,28 +79,49 @@ export default async function NoticeDetailPage({ params }: { params: Promise<{ s
             <ShareButtons url={`/notices/${notice.slug}`} title={notice.title} text={notice.excerpt || notice.title} />
           </div>
 
+          {/* Base typography for sanitized rich HTML — placed BEFORE the content
+              so a notice's own embedded <style> (scoped under .notice-content)
+              and inline styles override these defaults. */}
+          <style>{`
+            .notice-content{font-size:15px;line-height:1.75;color:#1e293b}
+            .notice-content p{margin:0 0 12px}
+            .notice-content h1{font-size:26px;margin:28px 0 12px;color:#0f172a;line-height:1.3}
+            .notice-content h2{font-size:22px;margin:26px 0 10px;color:#0f172a;border-left:4px solid #2563eb;padding-left:12px;line-height:1.3}
+            .notice-content h3{font-size:18px;margin:22px 0 8px;color:#1e293b;line-height:1.35}
+            .notice-content h4{font-size:16px;margin:18px 0 8px;color:#334155}
+            .notice-content strong{color:#0f172a}
+            .notice-content a{color:#2563eb;text-decoration:none}
+            .notice-content a:hover{text-decoration:underline}
+            .notice-content ul,.notice-content ol{padding-left:22px;margin:0 0 12px}
+            .notice-content li{margin-bottom:4px}
+            .notice-content li::marker{color:#2563eb}
+            .notice-content hr{border:none;border-top:1px solid #e2e8f0;margin:24px 0}
+            .notice-content table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
+            .notice-content th,.notice-content td{padding:10px 12px;border:1px solid #e2e8f0;text-align:left;vertical-align:top}
+            .notice-content th{background:#f8fafc;font-weight:700}
+            .notice-content tr:nth-child(even) td{background:#fafbfc}
+            .notice-content img{max-width:100%;height:auto;border-radius:10px}
+            .notice-content figure{margin:16px 0}
+            .notice-content figcaption{font-size:13px;color:#64748b;text-align:center;margin-top:8px}
+            .notice-content blockquote{border-left:4px solid #c7d2fe;background:#eff6ff;padding:12px 18px;border-radius:0 10px 10px 0;margin:16px 0;color:#334155}
+            .notice-content code{background:#f1f5f9;padding:2px 7px;border-radius:6px;font-size:13px}
+            .notice-content pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:12px;overflow-x:auto;font-size:13px}
+            .notice-content small{font-size:13px;color:#64748b}
+            .notice-content details{border:1.5px solid #e2e8f0;border-radius:12px;margin:14px 0;background:#fff;overflow:hidden}
+            .notice-content summary{cursor:pointer;padding:12px 16px;font-weight:700;color:#1e293b;font-size:15px;list-style:none;display:flex;align-items:center;gap:8px}
+            .notice-content summary::-webkit-details-marker{display:none}
+            .notice-content summary::before{content:'▸';color:#2563eb;font-size:13px;transition:transform .15s;flex-shrink:0}
+            .notice-content details[open]>summary::before{transform:rotate(90deg)}
+            .notice-content nav{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}
+            .notice-content nav a{display:inline-block;padding:8px 14px;border-radius:999px;background:#eff6ff;color:#2563eb;font-weight:600;font-size:13px;border:1px solid #dbeafe}
+            .notice-content nav a:hover{background:#dbeafe;text-decoration:none}
+          `}</style>
+
           {/* Sanitized rich HTML content — tables, colors, charts */}
           <div
             className="notice-content"
-            style={{ fontSize: 15, lineHeight: 1.75, color: '#1e293b' }}
             dangerouslySetInnerHTML={{ __html: html }}
           />
-
-          <style>{`
-            .notice-content h1{font-size:26px;margin:28px 0 12px;color:#0f172a}
-            .notice-content h2{font-size:22px;margin:26px 0 10px;color:#0f172a;border-left:4px solid #2563eb;padding-left:12px}
-            .notice-content h3{font-size:18px;margin:22px 0 8px;color:#1e293b}
-            .notice-content table{width:100%;border-collapse:collapse;margin:18px 0;font-size:14px}
-            .notice-content th,.notice-content td{padding:10px 12px;border:1px solid #e2e8f0;text-align:left}
-            .notice-content th{background:#f8fafc;font-weight:700}
-            .notice-content tr:nth-child(even) td{background:#fafbfc}
-            .notice-content a{color:#2563eb}
-            .notice-content img{max-width:100%;height:auto;border-radius:10px}
-            .notice-content blockquote{border-left:4px solid #c7d2fe;background:#eff6ff;padding:12px 18px;border-radius:0 10px 10px 0;margin:16px 0;color:#334155}
-            .notice-content ul,.notice-content ol{padding-left:22px}
-            .notice-content code{background:#f1f5f9;padding:2px 7px;border-radius:6px;font-size:13px}
-            .notice-content pre{background:#0f172a;color:#e2e8f0;padding:16px;border-radius:12px;overflow-x:auto;font-size:13px}
-          `}</style>
         </article>
 
         {/* Resources below — study materials stay the priority */}

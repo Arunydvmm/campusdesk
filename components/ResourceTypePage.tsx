@@ -107,14 +107,19 @@ export default async function ResourceTypePage({ slug, title, subtitle, color }:
             <p style={{ color: '#64748b', fontSize: 15, marginBottom: 24, fontWeight: 500 }}>
               {resources.length} resource{resources.length !== 1 ? 's' : ''} available
             </p>
+            <style>{`
+              .rt-card{transition:transform .18s ease, box-shadow .18s ease}
+              .rt-card:hover{transform:translateY(-3px);box-shadow:0 10px 28px rgba(15,23,42,.10)}
+              .rt-title{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+              .rt-desc{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+            `}</style>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(300px,1fr))', gap: 20 }}>
               {resources.map((r: any, i: number) => (
-                <Link key={r.id} href={'/resources/' + r.id} style={{ textDecoration: 'none', display: 'block' }}>
+                <Link key={r.id} href={'/resources/' + r.id} className="rt-card" style={{ textDecoration: 'none', display: 'block' }}>
                   <div style={{
-                    background: '#fff', borderRadius: 16,
+                    background: '#fff', borderRadius: 16, height: '100%',
                     border: '1.5px solid #f1f5f9', overflow: 'hidden',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.04)',
-                    transition: 'transform 0.2s, box-shadow 0.2s',
                   }}>
                     <div style={{ height: 4, background: G[i % G.length] }} />
                     <div style={{ padding: 20 }}>
@@ -123,12 +128,12 @@ export default async function ResourceTypePage({ slug, title, subtitle, color }:
                         {(r.courses as any)?.code ? ` · ${(r.courses as any).code}` : ''}
                         {(r.semesters as any)?.semester_number ? ` · Sem ${(r.semesters as any).semester_number}` : ''}
                       </div>
-                      <h3 style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: '0 0 8px', lineHeight: 1.3 }}>
+                      <h3 className="rt-title" style={{ fontSize: 15, fontWeight: 800, color: '#0f172a', margin: '0 0 8px', lineHeight: 1.3 }}>
                         {r.title}
                       </h3>
                       {r.description && (
-                        <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 12px', lineHeight: 1.5 }}>
-                          {r.description.length > 100 ? r.description.slice(0, 100) + '…' : r.description}
+                        <p className="rt-desc" style={{ fontSize: 13, color: '#64748b', margin: '0 0 12px', lineHeight: 1.5 }}>
+                          {r.description}
                         </p>
                       )}
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: '#94a3b8' }}>

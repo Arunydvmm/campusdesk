@@ -87,7 +87,7 @@ export default async function NoticesPage({ searchParams }: { searchParams: Prom
                       {n.published_at ? new Date(n.published_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''}
                     </span>
                   </div>
-                  <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', lineHeight: 1.35, marginBottom: 8 }}>{n.title}</div>
+                  <div style={{ fontSize: 16, fontWeight: 800, color: '#0f172a', lineHeight: 1.35, marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{n.title}</div>
                   {n.excerpt && <div style={{ fontSize: 13, color: '#64748b', lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 3, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{n.excerpt}</div>}
                   <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 10 }}>👁 {n.views || 0} views · Read more →</div>
                 </Link>
