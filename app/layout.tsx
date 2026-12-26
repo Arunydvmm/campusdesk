@@ -46,6 +46,9 @@ export const metadata: Metadata = {
     follow: true,
     googleBot: { index: true, follow: true, 'max-image-preview': 'large', 'max-snippet': -1 },
   },
+  verification: {
+    other: { 'msvalidate.01': '0E470795FC034CD4429FD2B3F2252F31' },
+  },
   icons: {
     icon: '/favicon.ico', // Fallback - actual favicon loaded dynamically in head
     apple: '/apple-touch-icon.png',
