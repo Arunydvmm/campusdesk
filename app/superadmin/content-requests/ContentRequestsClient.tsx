@@ -3,10 +3,11 @@ import { useState } from 'react'
 
 const statusStyle = (s: string) => ({ padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: s === 'fulfilled' ? '#dcfce7' : s === 'in_progress' ? '#fef9c3' : s === 'rejected' ? '#fee2e2' : '#eff6ff', color: s === 'fulfilled' ? '#16a34a' : s === 'in_progress' ? '#ca8a04' : s === 'rejected' ? '#dc2626' : '#3b82f6' } as any)
 
-export default function ContentRequestsClient({ requests: initial }: { requests: any[] }) {
+export default function ContentRequestsClient({ requests: initial, admins = [] }: { requests: any[]; admins?: { id: string; name: string }[] }) {
   const [requests, setRequests] = useState(initial)
   const [filter, setFilter] = useState('all')
   const [updating, setUpdating] = useState<string | null>(null)
+  const [assigning, setAssigning] = useState<string | null>(null)
   const [mailFor, setMailFor] = useState<string | null>(null)
   const [mailBody, setMailBody] = useState('')
   const [mailSending, setMailSending] = useState(false)
@@ -26,6 +27,20 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
     setMailFor(mailFor === id ? null : id)
     setMailBody('')
     setMailMsg(null)
+  }
+
+  async function assign(id: string, adminId: string) {
+    setAssigning(id)
+    try {
+      const res = await fetch(`/api/superadmin/content-requests/${id}/assign`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminId: adminId || null }),
+      })
+      if (res.ok) {
+        const admin = admins.find(a => a.id === adminId)
+        setRequests(prev => prev.map(r => r.id === id ? { ...r, assigned_to: adminId || null, assignee: admin ? { full_name: admin.name } : null } : r))
+      }
+    } catch {} finally { setAssigning(null) }
   }
 
   async function sendMail(id: string) {
@@ -69,6 +84,9 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
               <span style={statusStyle(r.status)}>{r.status.replace('_', ' ')}</span>
               <span style={{ fontSize: 11, fontWeight: 700, color: '#6366f1', background: '#eef2ff', padding: '3px 8px', borderRadius: 6 }}>{r.resource_type}</span>
+              {r.assignee && (
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#7c3aed', background: '#f5f3ff', padding: '3px 8px', borderRadius: 6 }}>🛠 {r.assignee.full_name}</span>
+              )}
             </div>
             <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15, marginBottom: 4 }}>{r.subject_name}</div>
             <div style={{ fontSize: 12, color: '#94a3b8' }}>
@@ -82,6 +100,18 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
             {r.description && <div style={{ fontSize: 13, color: '#64748b', marginTop: 6 }}>{r.description}</div>}
           </div>
           <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' as any, alignItems: 'flex-start' }}>
+            {admins.length > 0 && (
+              <select
+                value={r.assigned_to || ''}
+                onChange={e => assign(r.id, e.target.value)}
+                disabled={assigning === r.id}
+                title="Assign to admin"
+                style={{ padding: '6px 8px', border: '1.5px solid #e2e8f0', borderRadius: 8, fontSize: 12, fontWeight: 600, color: '#475569', background: '#fff', cursor: 'pointer', maxWidth: 160 }}
+              >
+                <option value="">🛠 Assign…</option>
+                {admins.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+              </select>
+            )}
             {(r.profiles?.email || r.email) && (
               <button type="button" onClick={() => toggleMail(r.id)}
                 style={{ padding: '6px 12px', background: mailFor === r.id ? '#e0e7ff' : '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>

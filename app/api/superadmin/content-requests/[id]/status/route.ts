@@ -10,7 +10,7 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.onl
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const profile = await getUserProfile() as any
-    if (!profile || profile.role !== 'super_admin') return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
+    if (!profile || (profile.role !== 'super_admin' && profile.role !== 'admin')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const { id } = await params
     const { status, resourceId } = await request.json()
     if (!VALID.includes(status)) {

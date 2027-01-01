@@ -15,7 +15,7 @@ const STATUS_LABEL: Record<string, string> = {
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const profile = await getUserProfile() as any
-    if (!profile || profile.role !== 'super_admin') {
+    if (!profile || (profile.role !== 'super_admin' && profile.role !== 'admin')) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
@@ -63,7 +63,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       `CampusDeskAKTU Support`,
     ].filter((l): l is string => l !== null).join('\n')
 
-    const result = await sendCustomEmail(to, subject, body, senderName, 'Super Admin', SUPPORT_ADDR)
+    const result = await sendCustomEmail(to, subject, body, senderName, profile.role === 'super_admin' ? 'Super Admin' : 'Admin', SUPPORT_ADDR)
     if (!result.ok) return NextResponse.json({ error: result.error || 'Email failed' }, { status: 500 })
 
     await logActivity({
