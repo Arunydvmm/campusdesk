@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import { createServiceClient } from '@/lib/supabase/server'
+import TrackMessageForm from './TrackMessageForm'
 
 export const metadata: Metadata = {
   title: 'Request Status — CampusDeskAKTU',
@@ -57,6 +58,16 @@ export default async function TrackRequestPage({ params }: { params: Promise<{ t
   const stepIndex = isDone ? 3 : isRejected ? -1 : STEPS.indexOf(req.status === 'new' ? 'new' : req.status)
   const resourceTitle = (req.resources as any)?.title
   const rid = req.fulfilled_resource_id
+
+  // Message thread (student ↔ admin) — table may not exist pre-migration
+  let messages: any[] = []
+  try {
+    const { data } = await (service.from('content_request_messages') as any)
+      .select('*')
+      .eq('request_id', req.id)
+      .order('created_at', { ascending: true })
+    messages = data || []
+  } catch {}
 
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', fontFamily: 'ui-sans-serif,system-ui,sans-serif', padding: '48px 24px' }}>
@@ -122,6 +133,42 @@ export default async function TrackRequestPage({ params }: { params: Promise<{ t
               📄 {resourceTitle ? `Open: ${resourceTitle}` : 'Open Resource'} →
             </Link>
           )}
+
+          {/* Rejection reason + appeal */}
+          {isRejected && req.rejection_reason && (
+            <div style={{ marginTop: 20, background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '14px 18px' }}>
+              <div style={{ fontSize: 11, fontWeight: 800, color: '#b91c1c', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>Reason for rejection</div>
+              <p style={{ fontSize: 14, color: '#7f1d1d', lineHeight: 1.6, margin: 0, whiteSpace: 'pre-wrap' }}>{req.rejection_reason}</p>
+            </div>
+          )}
+
+          {/* Message thread */}
+          {messages.length > 0 && (
+            <div style={{ marginTop: 24 }}>
+              <div style={{ fontSize: 12, fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 10 }}>Messages with our team</div>
+              {messages.map((m: any) => {
+                const isAdmin = m.sender_type === 'admin'
+                return (
+                  <div key={m.id} style={{ display: 'flex', justifyContent: isAdmin ? 'flex-start' : 'flex-end', marginBottom: 10 }}>
+                    <div style={{
+                      maxWidth: '85%', padding: '10px 14px', borderRadius: 14,
+                      background: isAdmin ? '#f1f5f9' : '#eef2ff',
+                      border: `1px solid ${isAdmin ? '#e2e8f0' : '#c7d2fe'}`,
+                    }}>
+                      <div style={{ fontSize: 10, fontWeight: 800, color: isAdmin ? '#64748b' : '#4338ca', marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                        {isAdmin ? (m.sender_name || 'CampusDesk Team') : (m.sender_name || 'You')}{m.is_appeal ? ' · ⚠️ appeal' : ''}
+                      </div>
+                      <p style={{ fontSize: 13, color: '#334155', lineHeight: 1.55, margin: 0, whiteSpace: 'pre-wrap' }}>{m.message}</p>
+                      <div style={{ fontSize: 10, color: '#94a3b8', marginTop: 5 }}>{new Date(m.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</div>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+
+          {/* Student → admin message / appeal */}
+          <TrackMessageForm token={token} isRejected={isRejected} />
         </div>
 
         <p style={{ textAlign: 'center', fontSize: 12, color: '#94a3b8', marginTop: 24 }}>

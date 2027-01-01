@@ -12,9 +12,15 @@ export default async function ContentRequestsPage() {
   let requests: any[] = []
   let admins: { id: string; name: string }[] = []
   try {
-    const { data } = await service.from('content_requests')
-      .select('id, subject_name, resource_type, status, description, type, name, email, mobile, created_at, assigned_to, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name), assignee:profiles!content_requests_assigned_to_fkey(full_name, email)')
+    const base = 'id, subject_name, resource_type, status, description, type, name, email, mobile, created_at, assigned_to, appealed_at, rejection_reason, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name), assignee:profiles!content_requests_assigned_to_fkey(full_name, email)'
+    const baseOld = 'id, subject_name, resource_type, status, description, type, name, email, mobile, created_at, assigned_to, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name), assignee:profiles!content_requests_assigned_to_fkey(full_name, email)'
+    let { data, error } = await service.from('content_requests')
+      .select(base)
       .order('created_at', { ascending: false }) as any
+    if (error) {
+      const r2 = await service.from('content_requests').select(baseOld).order('created_at', { ascending: false }) as any
+      data = r2.data
+    }
     requests = data || []
 
     const { data: adminRows } = await service

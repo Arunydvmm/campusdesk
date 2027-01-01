@@ -12,15 +12,55 @@ export default function ContentRequestsClient({ requests: initial, admins = [] }
   const [mailBody, setMailBody] = useState('')
   const [mailSending, setMailSending] = useState(false)
   const [mailMsg, setMailMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null)
+  const [msgFor, setMsgFor] = useState<string | null>(null)
+  const [thread, setThread] = useState<any[] | null>(null)
+  const [threadReq, setThreadReq] = useState<any>(null)
+  const [replyText, setReplyText] = useState('')
+  const [replySending, setReplySending] = useState(false)
+  const [replyMsg, setReplyMsg] = useState<string | null>(null)
 
   const filtered = filter === 'all' ? requests : requests.filter(r => r.status === filter)
 
-  async function updateStatus(id: string, status: string) {
+  async function updateStatus(id: string, status: string, rejectionReason?: string) {
     setUpdating(id)
     try {
-      const res = await fetch(`/api/superadmin/content-requests/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
-      if (res.ok) setRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r))
+      const res = await fetch(`/api/superadmin/content-requests/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status, rejectionReason }) })
+      if (res.ok) setRequests(prev => prev.map(r => r.id === id ? { ...r, status, appealed_at: null, rejection_reason: status === 'rejected' ? rejectionReason : null } : r))
     } catch {} finally { setUpdating(null) }
+  }
+
+  function rejectWithReason(id: string) {
+    const reason = window.prompt('Reason for rejection (shown to the student + in their rejection email):')
+    if (reason === null) return // cancelled
+    updateStatus(id, 'rejected', reason.trim() || undefined)
+  }
+
+  async function toggleMessages(id: string) {
+    if (msgFor === id) { setMsgFor(null); setThread(null); return }
+    setMsgFor(id); setThread(null); setReplyText(''); setReplyMsg(null)
+    try {
+      const res = await fetch(`/api/superadmin/content-requests/${id}/messages`)
+      const json = await res.json()
+      if (res.ok) { setThread(json.messages || []); setThreadReq(json.request || null) }
+    } catch {}
+  }
+
+  async function sendReply(id: string) {
+    if (!replyText.trim()) { setReplyMsg('Write a reply first'); return }
+    setReplySending(true); setReplyMsg(null)
+    try {
+      const res = await fetch(`/api/superadmin/content-requests/${id}/messages`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: replyText.trim() }),
+      })
+      const json = await res.json()
+      if (!res.ok) { setReplyMsg(json.error || 'Failed'); return }
+      setReplyText(''); setReplyMsg('✅ Reply sent — student notified by email + tracking page')
+      const r = await fetch(`/api/superadmin/content-requests/${id}/messages`)
+      const j = await r.json()
+      if (r.ok) setThread(j.messages || [])
+    } catch (e: any) { setReplyMsg(e.message) }
+    finally { setReplySending(false) }
   }
 
   function toggleMail(id: string) {
@@ -87,6 +127,9 @@ export default function ContentRequestsClient({ requests: initial, admins = [] }
               {r.assignee && (
                 <span style={{ fontSize: 11, fontWeight: 700, color: '#7c3aed', background: '#f5f3ff', padding: '3px 8px', borderRadius: 6 }}>🛠 {r.assignee.full_name}</span>
               )}
+              {r.appealed_at && (
+                <span style={{ fontSize: 11, fontWeight: 700, color: '#b91c1c', background: '#fee2e2', padding: '3px 8px', borderRadius: 6 }}>⚠️ Appeal</span>
+              )}
             </div>
             <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15, marginBottom: 4 }}>{r.subject_name}</div>
             <div style={{ fontSize: 12, color: '#94a3b8' }}>
@@ -130,8 +173,18 @@ export default function ContentRequestsClient({ requests: initial, admins = [] }
                 ✅ Fulfilled
               </button>
             )}
+            <button type="button" onClick={() => toggleMessages(r.id)}
+              style={{ padding: '6px 12px', background: msgFor === r.id ? '#e0e7ff' : '#f5f3ff', color: '#6d28d9', border: '1px solid #ddd6fe', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+              💬 Messages
+            </button>
+            {r.status === 'rejected' && (
+              <button type="button" onClick={() => updateStatus(r.id, 'pending')} disabled={updating === r.id}
+                style={{ padding: '6px 12px', background: '#e0e7ff', color: '#4338ca', border: '1px solid #c7d2fe', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                ↩️ Reopen
+              </button>
+            )}
             {r.status !== 'rejected' && r.status !== 'fulfilled' && (
-              <button type="button" onClick={() => updateStatus(r.id, 'rejected')} disabled={updating === r.id}
+              <button type="button" onClick={() => rejectWithReason(r.id)} disabled={updating === r.id}
                 style={{ padding: '6px 12px', background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
                 Reject
               </button>
@@ -163,6 +216,58 @@ export default function ContentRequestsClient({ requests: initial, admins = [] }
             <button type="button" onClick={() => toggleMail(r.id)}
               style={{ padding: '9px 16px', background: '#fff', color: '#64748b', border: '1.5px solid #e2e8f0', borderRadius: 9, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
               Cancel
+            </button>
+          </div>
+        </div>
+        )}
+        {msgFor === r.id && (
+        <div style={{ background: '#faf5ff', border: '1.5px solid #ddd6fe', borderTop: 'none', borderRadius: '0 0 14px 14px', padding: '16px 20px', marginBottom: 12 }}>
+          {threadReq?.rejection_reason && (
+            <div style={{ fontSize: 12, color: '#b91c1c', background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 12px', marginBottom: 10 }}>
+              🚫 Rejection reason: {threadReq.rejection_reason}
+            </div>
+          )}
+          {threadReq?.appealed_at && (
+            <div style={{ fontSize: 12, color: '#b91c1c', background: '#fee2e2', border: '1px solid #fecaca', borderRadius: 8, padding: '8px 12px', marginBottom: 10, fontWeight: 700 }}>
+              ⚠️ Student appealed this rejection — reply below or hit ↩️ Reopen
+            </div>
+          )}
+          {thread === null ? (
+            <div style={{ fontSize: 13, color: '#94a3b8', padding: '8px 0' }}>Loading messages…</div>
+          ) : thread.length === 0 ? (
+            <div style={{ fontSize: 13, color: '#94a3b8', padding: '8px 0' }}>No messages yet — student can message you from their tracking link.</div>
+          ) : (
+            <div style={{ maxHeight: 280, overflowY: 'auto', marginBottom: 12 }}>
+              {thread.map((m: any) => {
+                const isAdmin = m.sender_type === 'admin'
+                return (
+                  <div key={m.id} style={{ marginBottom: 8 }}>
+                    <div style={{ fontSize: 10, fontWeight: 800, color: isAdmin ? '#6d28d9' : '#2563eb', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      {isAdmin ? `You (${m.sender_name || 'admin'})` : (m.sender_name || 'Student')}{m.is_appeal ? ' · ⚠️ appeal' : ''}
+                    </div>
+                    <div style={{ fontSize: 13, color: '#334155', background: '#fff', border: '1px solid #e9d5ff', borderRadius: 10, padding: '8px 12px', marginTop: 3, whiteSpace: 'pre-wrap' }}>{m.message}</div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+          <textarea
+            value={replyText}
+            onChange={e => setReplyText(e.target.value)}
+            rows={3}
+            maxLength={2000}
+            placeholder="Reply to student… (they're notified by email + tracking page)"
+            style={{ width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 9, fontSize: 13, outline: 'none', boxSizing: 'border-box', resize: 'vertical', background: '#fff' }}
+          />
+          {replyMsg && <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: replyMsg.startsWith('✅') ? '#16a34a' : '#dc2626' }}>{replyMsg}</div>}
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button type="button" onClick={() => sendReply(r.id)} disabled={replySending}
+              style={{ padding: '9px 20px', background: 'linear-gradient(135deg,#6d28d9,#7c3aed)', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, fontSize: 13, cursor: replySending ? 'wait' : 'pointer', opacity: replySending ? 0.7 : 1 }}>
+              {replySending ? 'Sending…' : '📨 Send Reply'}
+            </button>
+            <button type="button" onClick={() => toggleMessages(r.id)}
+              style={{ padding: '9px 16px', background: '#fff', color: '#64748b', border: '1.5px solid #e2e8f0', borderRadius: 9, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+              Close
             </button>
           </div>
         </div>

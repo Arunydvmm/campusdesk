@@ -28,14 +28,26 @@ export default async function AdminContentRequestsPage({ searchParams }: { searc
   const { tab = 'mine' } = await searchParams
   const service = createServiceClient()
 
+  const cols = 'id, subject_name, resource_type, status, description, type, name, email, mobile, created_at, assigned_to, appealed_at, rejection_reason, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name), assignee:profiles!content_requests_assigned_to_fkey(full_name, email)'
+  const colsOld = 'id, subject_name, resource_type, status, description, type, name, email, mobile, created_at, assigned_to, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name), assignee:profiles!content_requests_assigned_to_fkey(full_name, email)'
+
   let qb = service.from('content_requests')
-    .select('id, subject_name, resource_type, status, description, type, name, email, mobile, created_at, assigned_to, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name), assignee:profiles!content_requests_assigned_to_fkey(full_name, email)')
+    .select(cols)
     .order('created_at', { ascending: false }) as any
 
   if (tab === 'mine') qb = qb.eq('assigned_to', profile.id)
   else if (tab === 'unassigned') qb = qb.is('assigned_to', null)
 
-  const { data: requests } = await qb
+  let { data: requests, error: reqErr } = await qb
+  if (reqErr) {
+    let qb2 = service.from('content_requests')
+      .select(colsOld)
+      .order('created_at', { ascending: false }) as any
+    if (tab === 'mine') qb2 = qb2.eq('assigned_to', profile.id)
+    else if (tab === 'unassigned') qb2 = qb2.is('assigned_to', null)
+    const r2 = await qb2
+    requests = r2.data
+  }
 
   return (
     <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>

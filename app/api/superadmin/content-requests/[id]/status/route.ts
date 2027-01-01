@@ -12,7 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const profile = await getUserProfile() as any
     if (!profile || (profile.role !== 'super_admin' && profile.role !== 'admin')) return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     const { id } = await params
-    const { status, resourceId } = await request.json()
+    const { status, resourceId, rejectionReason } = await request.json()
     if (!VALID.includes(status)) {
       return NextResponse.json({ error: `Status must be one of: ${VALID.join(', ')}` }, { status: 400 })
     }
@@ -20,6 +20,13 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     const update: any = { status, updated_at: new Date().toISOString() }
     if (resourceId) update.fulfilled_resource_id = resourceId
+    if (status === 'rejected') {
+      if (rejectionReason) update.rejection_reason = String(rejectionReason).slice(0, 1000)
+    } else {
+      // Reopening/any non-rejected state clears the appeal + reason
+      update.appealed_at = null
+      update.rejection_reason = null
+    }
 
     const { data: req, error } = await (service
       .from('content_requests') as any)
@@ -68,7 +75,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             await sendCustomEmail(
               email,
               'Update on your content request — CampusDeskAKTU',
-              `Hi ${stu?.full_name || 'there'},\n\nThank you for your content request for "${req.subject_name}". After review, we're unable to add this resource right now.\n\nYou can browse existing materials or submit a different request here: ${SITE_URL}/student/requests${trackUrl ? `\n\nRequest details: ${trackUrl}` : ''}\n\nBest regards,\nCampusDeskAKTU Team`,
+              `Hi ${stu?.full_name || 'there'},\n\nThank you for your content request for "${req.subject_name}". After review, we're unable to add this resource right now.${rejectionReason ? `\n\nReason: ${String(rejectionReason).slice(0, 500)}` : ''}\n\nYou can browse existing materials, submit a different request, or reply to this email / use your tracking link to appeal if you think this is a mistake: ${SITE_URL}/student/requests${trackUrl ? `\n\nRequest details: ${trackUrl}` : ''}\n\nBest regards,\nCampusDeskAKTU Team`,
               'CampusDeskAKTU Team', 'Support', undefined, true
             )
           }
