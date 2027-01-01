@@ -47,9 +47,23 @@ export default function ChatWidget() {
   const [disabledMsg, setDisabledMsg] = useState('The AI assistant is currently unavailable. Please browse our study materials or check back later.')
   const [suggestions, setSuggestions] = useState<string[]>([])
   const [messages, setMessages] = useState<Msg[]>([])
+  const [siteDown, setSiteDown] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
 
-  const hidden = HIDDEN_PREFIXES.some(p => pathname?.startsWith(p))
+  const hidden = HIDDEN_PREFIXES.some(p => pathname?.startsWith(p)) || siteDown
+
+  // Maintenance mode rewrites pages server-side, so pathname never shows
+  // /maintenance — poll the public flag instead.
+  useEffect(() => {
+    let stop = false
+    const check = () => fetch('/api/maintenance')
+      .then(r => r.json())
+      .then(d => { if (!stop) setSiteDown(!!d.enabled) })
+      .catch(() => {})
+    check()
+    const t = setInterval(check, 30_000)
+    return () => { stop = true; clearInterval(t) }
+  }, [])
 
   useEffect(() => {
     fetch('/api/chat')
