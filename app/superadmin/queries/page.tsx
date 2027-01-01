@@ -3,6 +3,7 @@ export const dynamic = 'force-dynamic'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import Link from 'next/link'
+import AssignQueryInline from './AssignQueryInline'
 import { formatDate } from '@/lib/datetime'
 
 const STATUSES = ['all', 'pending', 'in_progress', 'resolved', 'closed'] as const
@@ -35,6 +36,15 @@ export default async function SuperAdminQueriesPage({ searchParams }: { searchPa
   const { status = 'all' } = await searchParams
   const service = createServiceClient()
 
+  // Active admins available for assignment
+  const { data: adminRows } = await service
+    .from('profiles')
+    .select('id, full_name, email')
+    .eq('role', 'admin')
+    .eq('is_active', true)
+    .order('full_name') as any
+  const admins = (adminRows || []).map((a: any) => ({ id: a.id, name: a.full_name || a.email }))
+
   let queryBuilder = service
     .from('queries')
     .select(`
@@ -48,7 +58,19 @@ export default async function SuperAdminQueriesPage({ searchParams }: { searchPa
 
   if (status !== 'all') queryBuilder = queryBuilder.eq('status', status)
 
-  const { data: queries } = await queryBuilder
+  let { data: queries, error: qErr } = await queryBuilder
+
+  // Fallback for DBs without migration 028 (no assigned_to column)
+  if (qErr) {
+    let qb2 = service
+      .from('queries')
+      .select(`id, title, description, category, priority, status, created_at, updated_at, user:profiles!queries_user_id_fkey(full_name, email), resource:resources(title)`)
+      .order('created_at', { ascending: false })
+      .limit(200) as any
+    if (status !== 'all') qb2 = qb2.eq('status', status)
+    const r2 = await qb2
+    queries = r2.data
+  }
   const list = queries || []
 
   // Response counts per query
@@ -98,21 +120,25 @@ export default async function SuperAdminQueriesPage({ searchParams }: { searchPa
             const st = STATUS_STYLE[q.status] || STATUS_STYLE.pending
             const pr = PRIORITY_STYLE[q.priority] || PRIORITY_STYLE.medium
             return (
-              <Link
+              <div
                 key={q.id}
-                href={`/superadmin/queries/${q.id}`}
-                style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 24px', borderTop: i === 0 ? 'none' : '1px solid #f1f5f9', textDecoration: 'none' }}
+                style={{ display: 'flex', alignItems: 'center', gap: 16, padding: '16px 24px', borderTop: i === 0 ? 'none' : '1px solid #f1f5f9' }}
               >
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15, marginBottom: 3 }}>{q.title}</div>
-                  <div style={{ fontSize: 12, color: '#64748b' }}>
-                    👤 {q.user?.full_name || q.user?.email || 'Unknown student'}
-                    {q.assignee && <span style={{ color: '#7c3aed', fontWeight: 600 }}> · 🛠 {q.assignee.full_name || q.assignee.email}</span>}
-                    {q.resource?.title ? ` · 📄 ${q.resource.title}` : ''}
-                    {q.category ? ` · ${q.category}` : ''}
+                <Link href={`/superadmin/queries/${q.id}`} style={{ flex: 1, minWidth: 0, textDecoration: 'none', display: 'flex', alignItems: 'center', gap: 16 }}>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15, marginBottom: 3 }}>{q.title}</div>
+                    <div style={{ fontSize: 12, color: '#64748b' }}>
+                      👤 {q.user?.full_name || q.user?.email || 'Unknown student'}
+                      {q.assignee && <span style={{ color: '#7c3aed', fontWeight: 600 }}> · 🛠 {q.assignee.full_name || q.assignee.email}</span>}
+                      {q.resource?.title ? ` · 📄 ${q.resource.title}` : ''}
+                      {q.category ? ` · ${q.category}` : ''}
+                    </div>
                   </div>
-                </div>
+                </Link>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0 }}>
+                  {admins.length > 0 && (
+                    <AssignQueryInline queryId={q.id} currentAssigneeId={q.assigned_to || null} admins={admins} />
+                  )}
                   {countMap[q.id] > 0 && (
                     <span style={{ fontSize: 11, fontWeight: 700, color: '#6366f1', background: '#eef2ff', padding: '3px 9px', borderRadius: 999 }}>
                       💬 {countMap[q.id]}
@@ -128,7 +154,7 @@ export default async function SuperAdminQueriesPage({ searchParams }: { searchPa
                     {formatDate(q.created_at)}
                   </span>
                 </div>
-              </Link>
+              </div>
             )
           })}
         </div>
