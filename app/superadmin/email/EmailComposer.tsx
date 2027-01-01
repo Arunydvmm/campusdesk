@@ -1,5 +1,5 @@
 'use client'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 const TEMPLATES = [
   { label: 'Blank', subject: '', body: '' },
@@ -9,14 +9,30 @@ const TEMPLATES = [
   { label: 'Announcement', subject: 'Important Announcement from CampusDesk', body: 'Dear Students,\n\nWe have an important announcement for all CampusDesk users.\n\n[Write your announcement here]\n\nThank you for using CampusDesk.\n\nBest regards,\nCampusDesk Team' },
 ]
 
-export default function EmailComposer({ senderName, senderRole, studentCount = 0 }: { senderName: string; senderRole: string; studentCount?: number }) {
-  const [to, setTo] = useState('')
-  const [audience, setAudience] = useState<'manual' | 'students'>('manual')
+type SenderOption = { address: string; label: string; hint: string }
+type StudentRow = { id: string; email: string; name: string | null; source: string }
+
+export default function EmailComposer({ senderName, senderRole, studentCount = 0, senderOptions = [], initialTo = '', initialAudience = 'manual' }: {
+  senderName: string; senderRole: string; studentCount?: number
+  senderOptions?: SenderOption[]; initialTo?: string; initialAudience?: 'manual' | 'students'
+}) {
+  const [to, setTo] = useState(initialTo)
+  const [audience, setAudience] = useState<'manual' | 'students'>(initialAudience)
+  const [fromAddress, setFromAddress] = useState(senderOptions[0]?.address || 'support@campusdeskaktu.online')
+  const [students, setStudents] = useState<StudentRow[]>([])
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null)
   const [preview, setPreview] = useState(false)
+
+  // Load recorded students for the recipient picker (once)
+  useEffect(() => {
+    fetch('/api/superadmin/students')
+      .then(r => r.json())
+      .then(j => setStudents(j.students || []))
+      .catch(() => {})
+  }, [])
 
   function applyTemplate(t: typeof TEMPLATES[0]) {
     setSubject(t.subject)
@@ -35,7 +51,7 @@ export default function EmailComposer({ senderName, senderRole, studentCount = 0
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...(audience === 'students' ? { audience: 'students' } : { to: emails }),
-          subject, body, senderName, senderRole,
+          subject, body, senderName, senderRole, fromAddress,
         }),
       })
       const json = await res.json()
@@ -72,11 +88,42 @@ export default function EmailComposer({ senderName, senderRole, studentCount = 0
               <label style={lbl}>Recipients (comma-separated) *</label>
               <input value={to} onChange={e => setTo(e.target.value)} placeholder="admin@example.com, student@example.com" style={inp} disabled={sending} />
               <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>Separate multiple emails with commas</div>
+              {students.length > 0 && (
+                <select
+                  value=""
+                  onChange={e => {
+                    const s = students.find(x => x.id === e.target.value)
+                    if (s && !to.split(',').map(x => x.trim()).includes(s.email)) {
+                      setTo(to.trim() ? `${to.trim()}, ${s.email}` : s.email)
+                    }
+                  }}
+                  style={{ ...inp, marginTop: 8, fontSize: 13, color: '#475569' }}
+                  disabled={sending}
+                >
+                  <option value="">＋ Pick a recorded student… ({students.length})</option>
+                  {students.slice(0, 200).map(s => (
+                    <option key={s.id} value={s.id}>{s.name ? `${s.name} — ` : ''}{s.email}</option>
+                  ))}
+                </select>
+              )}
             </div>
           )}
           {audience === 'students' && (
             <div style={{ padding: '12px 16px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 9, fontSize: 13, color: '#1d4ed8' }}>
               📣 This will email <strong>all {studentCount} recorded student email{studentCount === 1 ? '' : 's'}</strong> — collected automatically from content requests, queries and contact form. No manual entry needed.
+            </div>
+          )}
+          {senderOptions.length > 0 && (
+            <div>
+              <label style={lbl}>Send from *</label>
+              <select value={fromAddress} onChange={e => setFromAddress(e.target.value)} style={inp} disabled={sending}>
+                {senderOptions.map(o => (
+                  <option key={o.address} value={o.address}>{o.label} — {o.address}</option>
+                ))}
+              </select>
+              <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>
+                {senderOptions.find(o => o.address === fromAddress)?.hint}
+              </div>
             </div>
           )}
           <div>
@@ -90,7 +137,7 @@ export default function EmailComposer({ senderName, senderRole, studentCount = 0
         </div>
 
         <div style={{ marginTop: 12, padding: '12px 16px', background: '#f8fafc', borderRadius: 9, fontSize: 13, color: '#64748b' }}>
-          Sender: <strong>{senderName}</strong> ({senderRole}) via CampusDesk
+          From: <strong>"{senderName}"</strong> &lt;{fromAddress}&gt; · via CampusDesk
         </div>
 
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>

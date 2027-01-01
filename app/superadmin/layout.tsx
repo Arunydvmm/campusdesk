@@ -10,6 +10,7 @@ const navItems = [
   { href: '/superadmin/approvals',          label: '✅ Approvals' },
   { href: '/superadmin/content-requests',   label: '📨 Requests' },
   { href: '/superadmin/email',              label: '✉️ Email' },
+  { href: '/superadmin/students',           label: '🎓 Students' },
   { href: '/superadmin/email-log',          label: '📧 Email Log' },
   { href: '/superadmin/messages',           label: '📬 Messages' },
   { href: '/superadmin/resources',          label: '📚 Resources' },

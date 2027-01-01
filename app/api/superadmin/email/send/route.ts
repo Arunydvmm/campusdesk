@@ -11,7 +11,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
     }
 
-    const { to, subject, body, senderName, senderRole, audience } = await request.json()
+    const { to, subject, body, senderName, senderRole, audience, fromAddress } = await request.json()
     if (!subject || !body) return NextResponse.json({ error: 'subject and body are required' }, { status: 400 })
     if (!to && audience !== 'students') return NextResponse.json({ error: 'to is required' }, { status: 400 })
 
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     const errors: string[] = []
     for (let i = 0; i < recipients.length; i += CHUNK) {
       const chunk = recipients.slice(i, i + CHUNK)
-      const result = await sendCustomEmail(chunk, subject, body, senderName || profile.full_name, senderRole || profile.role, process.env.ADMIN_EMAIL || profile.email, false)
+      const result = await sendCustomEmail(chunk, subject, body, senderName || profile.full_name, senderRole || profile.role, process.env.ADMIN_EMAIL || profile.email, false, fromAddress)
       if (result.ok) sent += chunk.length
       else errors.push(result.error || 'send failed')
     }

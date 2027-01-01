@@ -11,8 +11,21 @@ const RESEND_API = 'https://api.resend.com/emails'
 // Custom/manual mail keeps the staff member's name in the display name.
 const ADDR_NOREPLY = 'noreply@campusdeskaktu.online'
 const ADDR_SUPPORT = 'support@campusdeskaktu.online'
+const ADDR_DIRECT  = 'arunkumaryadav@campusdeskaktu.online'
 const FROM_NOREPLY = process.env.EMAIL_FROM_NOREPLY || `CampusDeskAKTU <${ADDR_NOREPLY}>`
 const FROM_SUPPORT = process.env.EMAIL_FROM_SUPPORT || `CampusDeskAKTU Support <${ADDR_SUPPORT}>`
+
+// Mailboxes staff may choose as the sender for manual emails.
+// Everything must stay on the verified domain.
+export const EMAIL_SENDER_OPTIONS = [
+  { address: ADDR_SUPPORT, label: 'Support',        hint: 'support@campusdeskaktu.online — contact & support mail' },
+  { address: ADDR_NOREPLY, label: 'No-reply',       hint: 'noreply@campusdeskaktu.online — automated-style mail' },
+  { address: ADDR_DIRECT,  label: 'Direct mailbox', hint: 'arunkumaryadav@campusdeskaktu.online — personal admin mailbox' },
+]
+const ALLOWED_FROM = new Set<string>([
+  ADDR_NOREPLY, ADDR_SUPPORT, ADDR_DIRECT,
+  ...(process.env.EMAIL_EXTRA_SENDERS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
+])
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
 // Build a valid From header: "Display Name" <addr@domain>
@@ -224,11 +237,12 @@ export async function sendContentFulfilledEmail(studentEmail: string, subjectNam
   return send(studentEmail, `🎉 Your requested content is now available!`, EmailTemplates.contentRequestFulfilled(studentEmail, subjectName, resourceId, trackUrl), undefined, FROM_NOREPLY, 'content_request')
 }
 
-export async function sendCustomEmail(to: string | string[], subject: string, body: string, senderName: string, senderRole: string, replyTo?: string, system = false) {
+export async function sendCustomEmail(to: string | string[], subject: string, body: string, senderName: string, senderRole: string, replyTo?: string, system = false, fromAddress?: string) {
   const toName = Array.isArray(to) ? 'Student' : to
-  // Manual mail shows the staff member's name and goes out as support@;
-  // system/automated notices go out as noreply@.
-  const from = system ? FROM_NOREPLY : fromHeader(senderName, ADDR_SUPPORT)
+  // Manual mail shows the staff member's name; system/automated notices go out as noreply@.
+  // fromAddress lets staff pick the mailbox (support@ / noreply@ / direct@) — whitelisted only.
+  const addr = fromAddress && ALLOWED_FROM.has(fromAddress.toLowerCase()) ? fromAddress.toLowerCase() : ADDR_SUPPORT
+  const from = system ? FROM_NOREPLY : fromHeader(senderName, addr)
   const kind = system ? 'system_notice' : (Array.isArray(to) && to.length > 10 ? 'broadcast' : 'custom')
   return send(to, subject, EmailTemplates.custom(toName, subject, body, system ? 'CampusDeskAKTU' : senderName, system ? 'Notifications' : senderRole), replyTo, from, kind)
 }
