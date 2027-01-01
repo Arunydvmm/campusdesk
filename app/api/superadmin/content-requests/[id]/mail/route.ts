@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
-import { sendCustomEmail } from '@/lib/email'
+import { sendCustomEmail, SUPPORT_ADDR } from '@/lib/email'
 import { logActivity } from '@/lib/permissions'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
@@ -63,7 +63,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       `CampusDeskAKTU Support`,
     ].filter((l): l is string => l !== null).join('\n')
 
-    const result = await sendCustomEmail(to, subject, body, senderName, 'Super Admin', profile.email || process.env.ADMIN_EMAIL)
+    const result = await sendCustomEmail(to, subject, body, senderName, 'Super Admin', SUPPORT_ADDR)
     if (!result.ok) return NextResponse.json({ error: result.error || 'Email failed' }, { status: 500 })
 
     await logActivity({

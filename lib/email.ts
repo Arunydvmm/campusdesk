@@ -26,6 +26,10 @@ const ALLOWED_FROM = new Set<string>([
   ADDR_NOREPLY, ADDR_SUPPORT, ADDR_DIRECT,
   ...(process.env.EMAIL_EXTRA_SENDERS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean),
 ])
+export const SUPPORT_ADDR = ADDR_SUPPORT
+export function isAllowedSenderAddress(addr?: string | null) {
+  return !!addr && ALLOWED_FROM.has(addr.trim().toLowerCase())
+}
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
 // Build a valid From header: "Display Name" <addr@domain>
@@ -61,7 +65,7 @@ export async function logEmailRecord(entry: {
   } catch {}
 }
 
-async function send(to: string | string[], subject: string, html: string, replyTo?: string, from = FROM_NOREPLY, kind = 'general', extraHeaders?: Record<string, string>) {
+async function send(to: string | string[], subject: string, html: string, replyTo: string | undefined = ADDR_SUPPORT, from = FROM_NOREPLY, kind = 'general', extraHeaders?: Record<string, string>) {
   const key = process.env.RESEND_API_KEY
   const toList = Array.isArray(to) ? to : [to]
   if (!key) {

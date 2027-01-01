@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { createServiceClient } from '@/lib/supabase/server'
-import { sendCustomEmail, SITE_URL } from '@/lib/email'
+import { sendCustomEmail, SITE_URL, SUPPORT_ADDR, isAllowedSenderAddress } from '@/lib/email'
 import { logActivity } from '@/lib/permissions'
 
 const BATCH = 10 // concurrent sends for broadcasts
@@ -20,7 +20,8 @@ export async function POST(request: Request) {
     const service = createServiceClient()
     const sName = senderName || profile.full_name
     const sRole = senderRole || profile.role
-    const replyTo = process.env.ADMIN_EMAIL || profile.email
+    // Replies go back to the same mailbox the mail is sent from (support@ by default)
+    const replyTo = isAllowedSenderAddress(fromAddress) ? fromAddress!.trim().toLowerCase() : SUPPORT_ADDR
 
     let sent = 0
     let failed = 0

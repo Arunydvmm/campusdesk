@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
-import { sendCustomEmail } from '@/lib/email'
+import { sendCustomEmail, SUPPORT_ADDR } from '@/lib/email'
 import { logActivity } from '@/lib/permissions'
 
 // POST /api/superadmin/messages/[id]/reply — email the contact-form sender
@@ -31,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       `Re: ${msg.subject || 'Your message'} — CampusDeskAKTU`,
       `Hi ${msg.name || 'there'},\n\n${String(body).trim()}\n\n---\n${senderName}\nCampusDeskAKTU Support`,
       senderName, profile.role === 'super_admin' ? 'Super Admin' : 'Admin',
-      profile.email || process.env.ADMIN_EMAIL // student replies reach the staff member
+      SUPPORT_ADDR // student replies land on the support mailbox
     )
 
     if (!result.ok) return NextResponse.json({ error: result.error || 'Email failed' }, { status: 500 })
