@@ -30,20 +30,22 @@ export default async function TrackRequestPage({ params }: { params: Promise<{ t
   const service = createServiceClient()
   let req: any = null
   try {
-    const { data } = await service
+    const { data, error } = await service
       .from('content_requests')
       .select('id, subject_name, resource_type, description, details, status, created_at, updated_at, fulfilled_resource_id, resources(title)')
       .eq('tracking_token', token)
       .maybeSingle() as any
+    if (error) throw error
     req = data
   } catch {
-    // Older schema without the join — retry minimal
+    // Fallback: select everything — works on any schema variant
     try {
-      const { data } = await service
+      const { data, error } = await service
         .from('content_requests')
-        .select('id, subject_name, resource_type, description, details, status, created_at, updated_at, fulfilled_resource_id')
+        .select('*')
         .eq('tracking_token', token)
         .maybeSingle() as any
+      if (error) throw error
       req = data
     } catch {}
   }
