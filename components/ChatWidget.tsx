@@ -17,7 +17,7 @@ type ResourceCard = {
 
 type Msg = { role: 'user' | 'assistant'; content: string; resources?: ResourceCard[] }
 
-const HIDDEN_PREFIXES = ['/admin', '/superadmin', '/student', '/sign-in', '/sign-up', '/api']
+const HIDDEN_PREFIXES = ['/admin', '/superadmin', '/student', '/sign-in', '/sign-up', '/api', '/maintenance', '/track', '/unsubscribe']
 
 // Render text with clickable links for /paths and https:// URLs
 function Linkified({ text }: { text: string }) {
