@@ -14,6 +14,29 @@ export async function POST(request: Request) {
 
     const service = createServiceClient()
 
+    // Already subscribed? (and not unsubscribed)
+    let existing: any = null
+    try {
+      const { data } = await (service.from('student_emails') as any)
+        .select('id, unsubscribed_at')
+        .eq('email', addr)
+        .maybeSingle()
+      existing = data
+    } catch {}
+
+    if (existing && !existing.unsubscribed_at) {
+      return NextResponse.json({ success: true, already: true })
+    }
+
+    // Resubscribe — clear a previous unsubscribe
+    if (existing?.unsubscribed_at) {
+      try {
+        await (service.from('student_emails') as any)
+          .update({ unsubscribed_at: null })
+          .eq('id', existing.id)
+      } catch {}
+    }
+
     // Record in the student email directory (source: newsletter)
     await recordStudentEmail(service, { email: addr, name: name || null, source: 'newsletter' })
 

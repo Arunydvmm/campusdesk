@@ -5,6 +5,7 @@ import { useState } from 'react'
 export default function SubscribeForm() {
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
+  const [already, setAlready] = useState(false)
   const [error, setError] = useState('')
 
   const inp: any = { width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box', background: '#fff' }
@@ -22,11 +23,20 @@ export default function SubscribeForm() {
       })
       const json = await res.json()
       if (!res.ok) { setError(json.error || 'Failed to subscribe'); return }
+      if (json.already) { setAlready(true); return }
       setDone(true)
       ;(e.target as HTMLFormElement).reset()
     } catch (err: any) {
       setError(err.message || 'Failed to subscribe')
     } finally { setLoading(false) }
+  }
+
+  if (already) {
+    return (
+      <div style={{ background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 14, padding: '20px 24px', color: '#b45309', fontWeight: 700, fontSize: 15, textAlign: 'center' }}>
+        ℹ️ This email is already subscribed — you&apos;re all set!
+      </div>
+    )
   }
 
   if (done) {
