@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
 import { recordStudentEmail } from '@/lib/student-emails'
+import { logEmailRecord } from '@/lib/email'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 const FROM = process.env.EMAIL_FROM_NOREPLY || 'CampusDeskAKTU <noreply@campusdeskaktu.online>'
@@ -10,14 +11,15 @@ async function sendRequestNotification(data: any) {
   const adminEmail = process.env.ADMIN_EMAIL
   const resendKey  = process.env.RESEND_API_KEY
   if (!resendKey || !adminEmail) return
+  const subject = `[CampusDesk] New Content Request: ${data.subject_name}`
   try {
-    await fetch('https://api.resend.com/emails', {
+    const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: FROM,
         to: adminEmail,
-        subject: `[CampusDesk] New Content Request: ${data.subject_name}`,
+        subject,
         html: `
           <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:32px;background:#f8fafc;border-radius:12px;">
             <div style="background:linear-gradient(135deg,#2563eb,#4f46e5);padding:24px;border-radius:10px;color:white;margin-bottom:24px;">
@@ -39,20 +41,25 @@ async function sendRequestNotification(data: any) {
         `,
       }),
     })
-  } catch {}
+    const json = await res.json().catch(() => ({}))
+    await logEmailRecord({ to: adminEmail, subject, kind: 'request_admin_alert', from: FROM, ok: res.ok, error: res.ok ? null : json?.message, resendId: json?.id })
+  } catch (e: any) {
+    await logEmailRecord({ to: adminEmail, subject, kind: 'request_admin_alert', from: FROM, ok: false, error: e?.message })
+  }
 }
 
 async function sendStudentConfirmation(studentEmail: string, subjectName: string, trackUrl?: string | null) {
   const resendKey = process.env.RESEND_API_KEY
   if (!resendKey || !studentEmail) return
+  const subject = 'Content Request Received — CampusDesk'
   try {
-    await fetch('https://api.resend.com/emails', {
+    const res = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: FROM,
         to: studentEmail,
-        subject: 'Content Request Received — CampusDesk',
+        subject,
         html: `
           <div style="font-family:sans-serif;max-width:600px;margin:0 auto;padding:32px;background:#f8fafc;border-radius:12px;">
             <div style="background:linear-gradient(135deg,#2563eb,#4f46e5);padding:24px;border-radius:10px;color:white;margin-bottom:24px;text-align:center;">
@@ -70,7 +77,11 @@ async function sendStudentConfirmation(studentEmail: string, subjectName: string
         `,
       }),
     })
-  } catch {}
+    const json = await res.json().catch(() => ({}))
+    await logEmailRecord({ to: studentEmail, subject, kind: 'request_confirmation', from: FROM, ok: res.ok, error: res.ok ? null : json?.message, resendId: json?.id })
+  } catch (e: any) {
+    await logEmailRecord({ to: studentEmail, subject, kind: 'request_confirmation', from: FROM, ok: false, error: e?.message })
+  }
 }
 
 export async function POST(request: Request) {
