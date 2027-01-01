@@ -5,11 +5,22 @@
  */
 
 const RESEND_API = 'https://api.resend.com/emails'
-// EMAIL_FROM must be a Resend-verified domain — override per environment if needed.
-const FROM = process.env.EMAIL_FROM || 'CampusDeskAKTU <arunkumaryadav@campusdeskaktu.online>'
+// Sender identities — domain must be verified in Resend.
+// Automated/system mail goes out as noreply@; contact/support mail as support@.
+// Custom/manual mail keeps the staff member's name in the display name.
+const ADDR_NOREPLY = 'noreply@campusdeskaktu.online'
+const ADDR_SUPPORT = 'support@campusdeskaktu.online'
+const FROM_NOREPLY = process.env.EMAIL_FROM || process.env.EMAIL_FROM_NOREPLY || `CampusDeskAKTU <${ADDR_NOREPLY}>`
+const FROM_SUPPORT = process.env.EMAIL_FROM_SUPPORT || `CampusDeskAKTU Support <${ADDR_SUPPORT}>`
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
-async function send(to: string | string[], subject: string, html: string, replyTo?: string) {
+// Build a valid From header: "Display Name" <addr@domain>
+function fromHeader(display: string, addr = ADDR_NOREPLY) {
+  const clean = (display || 'CampusDeskAKTU').replace(/["<>\\]/g, '').trim().slice(0, 60) || 'CampusDeskAKTU'
+  return `"${clean}" <${addr}>`
+}
+
+async function send(to: string | string[], subject: string, html: string, replyTo?: string, from = FROM_NOREPLY) {
   const key = process.env.RESEND_API_KEY
   if (!key) {
     console.warn('[Email] RESEND_API_KEY not set — email skipped')
@@ -20,7 +31,7 @@ async function send(to: string | string[], subject: string, html: string, replyT
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: FROM,
+        from,
         to: Array.isArray(to) ? to : [to],
         subject,
         html,
@@ -176,9 +187,12 @@ export async function sendContentFulfilledEmail(studentEmail: string, subjectNam
   return send(studentEmail, `🎉 Your requested content is now available!`, EmailTemplates.contentRequestFulfilled(studentEmail, subjectName, resourceId))
 }
 
-export async function sendCustomEmail(to: string | string[], subject: string, body: string, senderName: string, senderRole: string, replyTo?: string) {
+export async function sendCustomEmail(to: string | string[], subject: string, body: string, senderName: string, senderRole: string, replyTo?: string, system = false) {
   const toName = Array.isArray(to) ? 'Student' : to
-  return send(to, subject, EmailTemplates.custom(toName, subject, body, senderName, senderRole), replyTo)
+  // Manual mail shows the staff member's name and goes out as support@;
+  // system/automated notices go out as noreply@.
+  const from = system ? FROM_NOREPLY : fromHeader(senderName, ADDR_SUPPORT)
+  return send(to, subject, EmailTemplates.custom(toName, subject, body, system ? 'CampusDeskAKTU' : senderName, system ? 'Notifications' : senderRole), replyTo, from)
 }
 
 export async function sendContactFormEmail(adminEmail: string, fromName: string, fromEmail: string, subject: string, message: string) {
@@ -194,5 +208,15 @@ export async function sendContactFormEmail(adminEmail: string, fromName: string,
     </div>
     <p style="color:#94a3b8;font-size:12px;margin-top:16px;">Reply directly to this email to respond to ${fromName}.</p>
   `, `Contact: ${subject}`)
-  return send(adminEmail, `[CampusDeskAKTU Contact] ${subject} — from ${fromName}`, html, fromEmail)
+  return send(adminEmail, `[CampusDeskAKTU Contact] ${subject} — from ${fromName}`, html, fromEmail, FROM_SUPPORT)
+}
+
+// Auto-reply sent to contact-form submitters — comes from support@
+export async function sendSupportAutoReply(email: string, name: string, subject: string) {
+  return send(email, 'We received your message — CampusDeskAKTU', baseLayout(`
+    <h2 style="color:#0f172a;margin:0 0 16px;">Hi ${name}, we got your message 👋</h2>
+    <p style="color:#475569;line-height:1.7;">Thank you for contacting CampusDeskAKTU. We received your message about <strong>"${subject}"</strong> and will get back to you within 24–48 hours.</p>
+    <p style="color:#475569;line-height:1.7;">If it's urgent, just reply to this email.</p>
+    <p style="color:#475569;line-height:1.7;">Best regards,<br><strong>CampusDeskAKTU Support Team</strong></p>
+  `, 'Message Received — CampusDeskAKTU'), undefined, FROM_SUPPORT)
 }

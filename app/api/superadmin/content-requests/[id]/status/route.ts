@@ -60,7 +60,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
                 email,
                 'Your content request was fulfilled — CampusDeskAKTU',
                 `Hi ${stu?.full_name || 'there'},\n\nGood news! Your request for "${req.subject_name}" has been marked as fulfilled.\n\nBrowse the latest study materials here: ${SITE_URL}/notes\n\nBest regards,\nCampusDeskAKTU Team`,
-                'CampusDeskAKTU Team', 'Support'
+                'CampusDeskAKTU Team', 'Support', undefined, true
               )
             }
           } else {
@@ -68,7 +68,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
               email,
               'Update on your content request — CampusDeskAKTU',
               `Hi ${stu?.full_name || 'there'},\n\nThank you for your content request for "${req.subject_name}". After review, we're unable to add this resource right now.\n\nYou can browse existing materials or submit a different request here: ${SITE_URL}/student/requests\n\nBest regards,\nCampusDeskAKTU Team`,
-              'CampusDeskAKTU Team', 'Support'
+              'CampusDeskAKTU Team', 'Support', undefined, true
             )
           }
         }
