@@ -3,7 +3,7 @@ import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
-const FROM = process.env.EMAIL_FROM || 'CampusDeskAKTU <noreply@campusdeskaktu.online>'
+const FROM = process.env.EMAIL_FROM || 'CampusDeskAKTU <arunkumaryadav@campusdeskaktu.online>'
 
 async function sendRequestNotification(data: any) {
   const adminEmail = process.env.ADMIN_EMAIL

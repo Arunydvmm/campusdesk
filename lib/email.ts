@@ -6,7 +6,7 @@
 
 const RESEND_API = 'https://api.resend.com/emails'
 // EMAIL_FROM must be a Resend-verified domain — override per environment if needed.
-const FROM = process.env.EMAIL_FROM || 'CampusDeskAKTU <noreply@campusdeskaktu.online>'
+const FROM = process.env.EMAIL_FROM || 'CampusDeskAKTU <arunkumaryadav@campusdeskaktu.online>'
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
 async function send(to: string | string[], subject: string, html: string, replyTo?: string) {
