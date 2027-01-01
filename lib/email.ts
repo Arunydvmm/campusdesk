@@ -143,13 +143,14 @@ export const EmailTemplates = {
   `, 'Query Answered — CampusDeskAKTU'),
 
   // Content request fulfilled
-  contentRequestFulfilled: (studentEmail: string, subjectName: string, resourceId: string) => baseLayout(`
+  contentRequestFulfilled: (studentEmail: string, subjectName: string, resourceId: string, trackUrl?: string | null) => baseLayout(`
     <h2 style="color:#0f172a;margin:0 0 16px;">Your requested content is available! 🎉</h2>
     <p style="color:#475569;line-height:1.7;">Great news! The resource you requested has been added to CampusDeskAKTU.</p>
     <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:10px;padding:20px;margin:20px 0;">
       <p style="margin:0;font-weight:700;color:#166534;">📄 ${subjectName}</p>
     </div>
     <a href="${SITE_URL}/resources/${resourceId}" style="display:inline-block;padding:12px 24px;background:linear-gradient(135deg,#059669,#10b981);color:#fff;border-radius:10px;text-decoration:none;font-weight:700;">Download Now →</a>
+    ${trackUrl ? `<p style="margin-top:16px;"><a href="${trackUrl}" style="color:#2563eb;font-size:14px;">Track request status (no login needed) →</a></p>` : ''}
   `, 'Requested Content Available — CampusDeskAKTU'),
 
   // Custom email from super admin / admin
@@ -183,8 +184,8 @@ export async function sendQueryResponseEmail(studentEmail: string, studentName: 
   return send(studentEmail, `💬 Your query has been answered`, EmailTemplates.queryResponseToStudent(studentName, queryTitle, responseText))
 }
 
-export async function sendContentFulfilledEmail(studentEmail: string, subjectName: string, resourceId: string) {
-  return send(studentEmail, `🎉 Your requested content is now available!`, EmailTemplates.contentRequestFulfilled(studentEmail, subjectName, resourceId))
+export async function sendContentFulfilledEmail(studentEmail: string, subjectName: string, resourceId: string, trackUrl?: string | null) {
+  return send(studentEmail, `🎉 Your requested content is now available!`, EmailTemplates.contentRequestFulfilled(studentEmail, subjectName, resourceId, trackUrl))
 }
 
 export async function sendCustomEmail(to: string | string[], subject: string, body: string, senderName: string, senderRole: string, replyTo?: string, system = false) {

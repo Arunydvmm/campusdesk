@@ -11,6 +11,7 @@ export default function robots(): MetadataRoute.Robots {
           '/admin',
           '/superadmin',
           '/student',
+          '/track',
           '/api/',
           '/sign-in',
           '/sign-up',
@@ -24,7 +25,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: ['GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-User', 'Claude-SearchBot', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'meta-externalagent', 'CCBot', 'Bytespider'],
         allow: '/',
-        disallow: ['/admin', '/superadmin', '/student', '/api/'],
+        disallow: ['/admin', '/superadmin', '/student', '/track', '/api/'],
       },
     ],
     sitemap: `${baseUrl}/sitemap.xml`,

@@ -21,11 +21,11 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const update: any = { status, updated_at: new Date().toISOString() }
     if (resourceId) update.fulfilled_resource_id = resourceId
 
-    const { data: req, error } = await service
-      .from('content_requests')
+    const { data: req, error } = await (service
+      .from('content_requests') as any)
       .update(update)
       .eq('id', id)
-      .select('id, subject_name, student_id')
+      .select('id, subject_name, student_id, tracking_token')
       .single() as any
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
     if (!req) return NextResponse.json({ error: 'Request not found' }, { status: 404 })
@@ -38,6 +38,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
     // Automated student notification on terminal states
     if (status === 'fulfilled' || status === 'rejected') {
+      const trackUrl = req.tracking_token ? `${SITE_URL}/track/${req.tracking_token}` : null
       try {
         const { data: stu } = req.student_id
           ? await service.from('profiles').select('email, full_name').eq('id', req.student_id).single() as any
@@ -54,12 +55,12 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
               } catch {}
             }
             if (rid) {
-              await sendContentFulfilledEmail(email, req.subject_name, rid)
+              await sendContentFulfilledEmail(email, req.subject_name, rid, trackUrl)
             } else {
               await sendCustomEmail(
                 email,
                 'Your content request was fulfilled — CampusDeskAKTU',
-                `Hi ${stu?.full_name || 'there'},\n\nGood news! Your request for "${req.subject_name}" has been marked as fulfilled.\n\nBrowse the latest study materials here: ${SITE_URL}/notes\n\nBest regards,\nCampusDeskAKTU Team`,
+                `Hi ${stu?.full_name || 'there'},\n\nGood news! Your request for "${req.subject_name}" has been marked as fulfilled.\n\nBrowse the latest study materials here: ${SITE_URL}/notes${trackUrl ? `\n\nTrack your request anytime (no login needed): ${trackUrl}` : ''}\n\nBest regards,\nCampusDeskAKTU Team`,
                 'CampusDeskAKTU Team', 'Support', undefined, true
               )
             }
@@ -67,7 +68,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
             await sendCustomEmail(
               email,
               'Update on your content request — CampusDeskAKTU',
-              `Hi ${stu?.full_name || 'there'},\n\nThank you for your content request for "${req.subject_name}". After review, we're unable to add this resource right now.\n\nYou can browse existing materials or submit a different request here: ${SITE_URL}/student/requests\n\nBest regards,\nCampusDeskAKTU Team`,
+              `Hi ${stu?.full_name || 'there'},\n\nThank you for your content request for "${req.subject_name}". After review, we're unable to add this resource right now.\n\nYou can browse existing materials or submit a different request here: ${SITE_URL}/student/requests${trackUrl ? `\n\nRequest details: ${trackUrl}` : ''}\n\nBest regards,\nCampusDeskAKTU Team`,
               'CampusDeskAKTU Team', 'Support', undefined, true
             )
           }

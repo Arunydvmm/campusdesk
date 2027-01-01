@@ -41,7 +41,7 @@ async function sendRequestNotification(data: any) {
   } catch {}
 }
 
-async function sendStudentConfirmation(studentEmail: string, subjectName: string) {
+async function sendStudentConfirmation(studentEmail: string, subjectName: string, trackUrl?: string | null) {
   const resendKey = process.env.RESEND_API_KEY
   if (!resendKey || !studentEmail) return
   try {
@@ -62,9 +62,8 @@ async function sendStudentConfirmation(studentEmail: string, subjectName: string
               <h2 style="color:#0f172a;margin:0 0 16px;">Your request has been received! ✅</h2>
               <p style="color:#475569;line-height:1.7;">We received your request for: <strong>${subjectName}</strong></p>
               <p style="color:#475569;line-height:1.7;">Our admin team will review your request and add the resource as soon as possible. We'll notify you when it's available.</p>
-              <a href="${SITE_URL}/student/requests" style="display:inline-block;margin-top:16px;padding:12px 24px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:white;border-radius:10px;text-decoration:none;font-weight:700;">
-                View My Requests
-              </a>
+              ${trackUrl ? `<a href="${trackUrl}" style="display:inline-block;margin-top:16px;padding:12px 24px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:white;border-radius:10px;text-decoration:none;font-weight:700;">Track Request Status →</a>` : ''}
+              <p style="color:#94a3b8;font-size:12px;margin-top:16px;">No login needed — this link is unique to your request.</p>
             </div>
           </div>
         `,
@@ -145,6 +144,17 @@ export async function POST(request: Request) {
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
+    // Tracking token for the no-login status page (/track/<token>)
+    let trackUrl: string | null = null
+    try {
+      const tok = crypto.randomUUID()
+      const { error: tokErr } = await (service
+        .from('content_requests') as any)
+        .update({ tracking_token: tok })
+        .eq('id', data.id) as any
+      if (!tokErr) trackUrl = `${SITE_URL}/track/${tok}`
+    } catch {}
+
     // Get student email if logged in
     let studentEmail = guestEmail || session?.user?.email || ''
     if (!studentEmail && session?.user?.id) {
@@ -153,7 +163,7 @@ export async function POST(request: Request) {
     }
 
     await sendRequestNotification({ subject_name: subjectName, resource_type: resourceType, description, student_email: studentEmail, guest_name: guestName || null, mobile: guestMobile })
-    await sendStudentConfirmation(studentEmail, subjectName)
+    await sendStudentConfirmation(studentEmail, subjectName, trackUrl)
 
     return NextResponse.json({ success: true, id: data.id })
   } catch (e: any) {
