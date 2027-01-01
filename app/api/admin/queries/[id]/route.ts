@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
+import { sendQueryResponseEmail } from '@/lib/email'
 
 // POST /api/admin/queries/[id] — respond to a query and/or update its status
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -24,6 +25,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         is_internal:   false,
       } as any)
       if (rErr) return NextResponse.json({ error: rErr.message }, { status: 500 })
+
+      // Email the student — skip contact-form queries (no student account)
+      try {
+        const { data: q } = await service.from('queries').select('title, student_id').eq('id', id).single() as any
+        if (q?.student_id) {
+          const { data: stu } = await service.from('profiles').select('email, full_name').eq('id', q.student_id).single() as any
+          if (stu?.email) {
+            await sendQueryResponseEmail(stu.email, stu.full_name || 'Student', q.title || 'Your query', response.trim())
+          }
+        }
+      } catch {}
     }
 
     const VALID = ['pending', 'in_progress', 'resolved', 'closed']

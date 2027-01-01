@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
+import { sendResourceApprovedEmail } from '@/lib/email'
 import { scheduleManifestSync } from '@/lib/manifest-sync'
 
 export async function POST(request: Request) {
@@ -15,23 +16,27 @@ export async function POST(request: Request) {
     const service = createServiceClient()
     const now = new Date().toISOString()
 
-    // Update approval
     await service.from('approvals').update({
       status: 'approved', reviewed_by: profile.id,
       reviewed_at: now, action: 'approve', reviewer_notes: notes || null
     }).eq('id', approvalId) as any
 
-    // Publish resource
     await service.from('resources').update({
       status: 'approved', is_published: true,
       published_at: now, published_by: profile.id
     }).eq('id', resourceId) as any
 
-    await logActivity({
-      adminId: profile.id, adminName: profile.full_name,
-      action: 'Approved resource: ' + resourceId,
-      category: 'resource', resourceId, resourceType: 'resource',
-    })
+    // Email the admin who uploaded
+    try {
+      const { data: res } = await service.from('resources')
+        .select('title, uploaded_by, profiles!resources_uploaded_by_fkey(email, full_name)')
+        .eq('id', resourceId).single() as any
+      if (res?.profiles?.email) {
+        await sendResourceApprovedEmail(res.profiles.email, res.profiles.full_name || 'Admin', res.title, resourceId, notes)
+      }
+    } catch {}
+
+    await logActivity({ adminId: profile.id, adminName: profile.full_name, action: 'Approved resource: ' + resourceId, category: 'resource', resourceId })
 
     scheduleManifestSync()
     return NextResponse.json({ success: true })

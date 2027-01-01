@@ -7,6 +7,7 @@ import { isR2Configured, uploadResourceToR2 } from '@/lib/services/r2'
 import { isB2Configured, uploadResourceToB2 } from '@/lib/services/b2'
 import { logActivity } from '@/lib/permissions'
 import { scheduleManifestSync } from '@/lib/manifest-sync'
+import { sendNewSubmissionEmail } from '@/lib/email'
 
 export async function POST(request: Request) {
   try {
@@ -234,6 +235,23 @@ export async function POST(request: Request) {
       action: `Uploaded resource: ${title} (${usedBackend === 'drive' ? 'Google Drive' : usedBackend === 'r2' ? 'Cloudflare R2' : usedBackend === 'b2' ? 'Backblaze B2' : 'Supabase'})`,
       category: 'resource', resourceId: resource.id, resourceType: 'resource',
     })
+
+    // Pending review → email all active super admins (fallback: ADMIN_EMAIL)
+    if (!directPublish) {
+      try {
+        const { data: supers } = await service
+          .from('profiles')
+          .select('email')
+          .eq('role', 'super_admin')
+          .eq('is_active', true) as any
+        const emails = (supers || []).map((s: any) => s.email).filter(Boolean)
+        const targets = emails.length > 0 ? emails : (process.env.ADMIN_EMAIL ? [process.env.ADMIN_EMAIL] : [])
+        const uploaderName = profile.full_name || profile.email || 'Admin'
+        for (const to of targets) {
+          await sendNewSubmissionEmail(to, title, uploaderName, resource.id)
+        }
+      } catch {}
+    }
 
     scheduleManifestSync()
     return NextResponse.json({

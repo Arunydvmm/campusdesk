@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { headers } from 'next/headers'
 import type { SignInInput, SignUpInput } from '@/lib/validations/auth'
+import { sendWelcomeEmail } from '@/lib/email'
 
 async function logLogin(entry: { userId?: string | null; email: string; role?: string | null; success: boolean }) {
   try {
@@ -99,6 +100,9 @@ export async function signUp(data: SignUpInput) {
     if (profileError) {
       return { error: 'Failed to create profile' }
     }
+
+    // Welcome email — non-blocking; send() never throws
+    await sendWelcomeEmail(data.email, data.fullName).catch(() => {})
   }
 
   return { success: true, message: 'Account created successfully. Please check your email to verify your account.' }

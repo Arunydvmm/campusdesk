@@ -2,6 +2,9 @@ import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
+const FROM = process.env.EMAIL_FROM || 'CampusDeskAKTU <noreply@campusdesk-uak2.vercel.app>'
+
 async function sendRequestNotification(data: any) {
   const adminEmail = process.env.ADMIN_EMAIL
   const resendKey  = process.env.RESEND_API_KEY
@@ -11,7 +14,7 @@ async function sendRequestNotification(data: any) {
       method: 'POST',
       headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: 'CampusDesk <noreply@campusdesk-uak2.vercel.app>',
+        from: FROM,
         to: adminEmail,
         subject: `[CampusDesk] New Content Request: ${data.subject_name}`,
         html: `
@@ -28,7 +31,7 @@ async function sendRequestNotification(data: any) {
               </table>
             </div>
             <p style="color:#94a3b8;font-size:12px;margin-top:20px;text-align:center;">
-              View all requests at <a href="https://campusdesk-uak2.vercel.app/superadmin/content-requests">Super Admin Dashboard</a>
+              View all requests at <a href="${SITE_URL}/superadmin/content-requests">Super Admin Dashboard</a>
             </p>
           </div>
         `,
@@ -45,7 +48,7 @@ async function sendStudentConfirmation(studentEmail: string, subjectName: string
       method: 'POST',
       headers: { 'Authorization': `Bearer ${resendKey}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: 'CampusDesk <noreply@campusdesk-uak2.vercel.app>',
+        from: FROM,
         to: studentEmail,
         subject: 'Content Request Received — CampusDesk',
         html: `
@@ -58,7 +61,7 @@ async function sendStudentConfirmation(studentEmail: string, subjectName: string
               <h2 style="color:#0f172a;margin:0 0 16px;">Your request has been received! ✅</h2>
               <p style="color:#475569;line-height:1.7;">We received your request for: <strong>${subjectName}</strong></p>
               <p style="color:#475569;line-height:1.7;">Our admin team will review your request and add the resource as soon as possible. We'll notify you when it's available.</p>
-              <a href="https://campusdesk-uak2.vercel.app/student/requests" style="display:inline-block;margin-top:16px;padding:12px 24px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:white;border-radius:10px;text-decoration:none;font-weight:700;">
+              <a href="${SITE_URL}/student/requests" style="display:inline-block;margin-top:16px;padding:12px 24px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:white;border-radius:10px;text-decoration:none;font-weight:700;">
                 View My Requests
               </a>
             </div>
