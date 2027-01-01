@@ -7,6 +7,10 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
   const [requests, setRequests] = useState(initial)
   const [filter, setFilter] = useState('all')
   const [updating, setUpdating] = useState<string | null>(null)
+  const [mailFor, setMailFor] = useState<string | null>(null)
+  const [mailBody, setMailBody] = useState('')
+  const [mailSending, setMailSending] = useState(false)
+  const [mailMsg, setMailMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null)
 
   const filtered = filter === 'all' ? requests : requests.filter(r => r.status === filter)
 
@@ -16,6 +20,28 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
       const res = await fetch(`/api/superadmin/content-requests/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
       if (res.ok) setRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r))
     } catch {} finally { setUpdating(null) }
+  }
+
+  function toggleMail(id: string) {
+    setMailFor(mailFor === id ? null : id)
+    setMailBody('')
+    setMailMsg(null)
+  }
+
+  async function sendMail(id: string) {
+    setMailSending(true); setMailMsg(null)
+    try {
+      const res = await fetch(`/api/superadmin/content-requests/${id}/mail`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: mailBody.trim() || undefined }),
+      })
+      const json = await res.json()
+      if (!res.ok) { setMailMsg({ id, text: json.error || 'Failed to send', ok: false }); return }
+      setMailMsg({ id, text: `✅ Sent to ${json.sentTo}`, ok: true })
+      setMailBody('')
+      setTimeout(() => { setMailFor(null); setMailMsg(null) }, 1800)
+    } catch (e: any) { setMailMsg({ id, text: e.message, ok: false }) }
+    finally { setMailSending(false) }
   }
 
   const tabs = [['all','All'],['pending','Pending'],['in_progress','In Progress'],['fulfilled','Fulfilled'],['rejected','Rejected']]
@@ -37,7 +63,8 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
           <div style={{ fontWeight: 600 }}>No {filter !== 'all' ? filter : ''} requests</div>
         </div>
       ) : filtered.map(r => (
-        <div key={r.id} style={{ background: '#fff', borderRadius: 14, border: '1.5px solid #f1f5f9', padding: '18px 22px', marginBottom: 12, boxShadow: '0 2px 6px rgba(0,0,0,0.04)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' as any }}>
+        <div key={r.id}>
+        <div style={{ background: '#fff', borderRadius: 14, border: '1.5px solid #f1f5f9', padding: '18px 22px', marginBottom: mailFor === r.id ? 0 : 12, borderBottomLeftRadius: mailFor === r.id ? 0 : 14, borderBottomRightRadius: mailFor === r.id ? 0 : 14, boxShadow: '0 2px 6px rgba(0,0,0,0.04)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' as any }}>
           <div style={{ flex: 1 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
               <span style={statusStyle(r.status)}>{r.status.replace('_', ' ')}</span>
@@ -54,7 +81,13 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
             </div>
             {r.description && <div style={{ fontSize: 13, color: '#64748b', marginTop: 6 }}>{r.description}</div>}
           </div>
-          <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' as any }}>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' as any, alignItems: 'flex-start' }}>
+            {(r.profiles?.email || r.email) && (
+              <button type="button" onClick={() => toggleMail(r.id)}
+                style={{ padding: '6px 12px', background: mailFor === r.id ? '#e0e7ff' : '#eef2ff', color: '#4338ca', border: '1px solid #c7d2fe', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                ✉️ Mail
+              </button>
+            )}
             {r.status === 'pending' && (
               <button type="button" onClick={() => updateStatus(r.id, 'in_progress')} disabled={updating === r.id}
                 style={{ padding: '6px 12px', background: '#fef9c3', color: '#ca8a04', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
@@ -74,6 +107,36 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
               </button>
             )}
           </div>
+        </div>
+        {mailFor === r.id && (
+        <div style={{ background: '#f8fafc', border: '1.5px solid #c7d2fe', borderTop: 'none', borderRadius: '0 0 14px 14px', padding: '16px 20px', marginBottom: 12, boxShadow: '0 2px 6px rgba(0,0,0,0.04)' }}>
+          <div style={{ fontSize: 12, fontWeight: 700, color: '#4338ca', marginBottom: 8 }}>
+            ✉️ Emailing {r.profiles?.email || r.email} — request reference & tracking link added automatically
+          </div>
+          <textarea
+            value={mailBody}
+            onChange={e => setMailBody(e.target.value)}
+            rows={4}
+            placeholder="Optional message to include (e.g. 'Your notes are being prepared, expected this week')…"
+            style={{ width: '100%', padding: '10px 12px', border: '1.5px solid #e2e8f0', borderRadius: 9, fontSize: 13, outline: 'none', boxSizing: 'border-box', resize: 'vertical', background: '#fff' }}
+          />
+          {mailMsg && mailMsg.id === r.id && (
+            <div style={{ marginTop: 8, fontSize: 13, fontWeight: 600, color: mailMsg.ok ? '#16a34a' : '#dc2626' }}>
+              {mailMsg.ok ? '✅' : '❌'} {mailMsg.text}
+            </div>
+          )}
+          <div style={{ display: 'flex', gap: 8, marginTop: 10 }}>
+            <button type="button" onClick={() => sendMail(r.id)} disabled={mailSending}
+              style={{ padding: '9px 20px', background: 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', border: 'none', borderRadius: 9, fontWeight: 700, fontSize: 13, cursor: mailSending ? 'wait' : 'pointer', opacity: mailSending ? 0.7 : 1 }}>
+              {mailSending ? 'Sending…' : '📨 Send Update Email'}
+            </button>
+            <button type="button" onClick={() => toggleMail(r.id)}
+              style={{ padding: '9px 16px', background: '#fff', color: '#64748b', border: '1.5px solid #e2e8f0', borderRadius: 9, fontWeight: 600, fontSize: 13, cursor: 'pointer' }}>
+              Cancel
+            </button>
+          </div>
+        </div>
+        )}
         </div>
       ))}
     </div>
