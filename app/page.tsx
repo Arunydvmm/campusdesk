@@ -7,6 +7,7 @@ import ContentRequestForm from '@/components/ContentRequestForm'
 import QuickFilter from '@/components/QuickFilter'
 import { AdSlot } from '@/components/AdSlot'
 import JsonLd from '@/components/JsonLd'
+import NavUser from '@/components/NavUser'
 import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
 
 // ISR: page is cached and regenerated at most once per minute —
@@ -278,8 +279,7 @@ export default async function HomePage() {
             <Link href="/syllabus" className="cd-nav-link">Syllabus</Link>
             <Link href="/subjects" className="cd-nav-link">Subjects</Link>
             <Link href="/notices" className="cd-nav-link">Notices</Link>
-            <Link href="/sign-in"  className="cd-nav-link">Sign In</Link>
-            <Link href="/sign-up"  className="cd-btn-primary">Get Started</Link>
+            <NavUser />
           </div>
         </div>
       </nav>
