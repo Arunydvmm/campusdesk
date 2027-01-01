@@ -14,7 +14,7 @@ export default async function EmailPage({ searchParams }: { searchParams: Promis
   let studentCount = 0
   try {
     const service = createServiceClient()
-    const { count } = await service.from('student_emails').select('id', { count: 'exact', head: true }) as any
+    const { count } = await service.from('student_emails').select('id', { count: 'exact', head: true }).is('unsubscribed_at', null) as any
     studentCount = count ?? 0
   } catch {}
 

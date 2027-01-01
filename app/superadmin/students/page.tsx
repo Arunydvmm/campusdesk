@@ -31,7 +31,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
 
   let qb = service
     .from('student_emails')
-    .select('id, email, name, source, created_at, last_seen_at')
+    .select('id, email, name, source, created_at, last_seen_at, unsubscribed_at')
     .order('last_seen_at', { ascending: false })
     .limit(1000) as any
   if (q) qb = qb.or(`email.ilike.%${q}%,name.ilike.%${q}%`)
@@ -89,6 +89,9 @@ export default async function StudentsPage({ searchParams }: { searchParams: Pro
                 </div>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexShrink: 0, flexWrap: 'wrap' as any, justifyContent: 'flex-end' }}>
                   <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: src.color, color: '#475569' }}>{src.label}</span>
+                  {s.unsubscribed_at && (
+                    <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: '#fee2e2', color: '#b91c1c' }}>Unsubscribed</span>
+                  )}
                   <span style={{ fontSize: 11, color: '#94a3b8' }}>seen {formatDate(s.last_seen_at)}</span>
                   <Link href={`/superadmin/email?to=${encodeURIComponent(s.email)}`} style={{ padding: '6px 14px', background: '#eef2ff', color: '#4338ca', borderRadius: 8, fontWeight: 700, fontSize: 12, textDecoration: 'none' }}>
                     ✉️ Email

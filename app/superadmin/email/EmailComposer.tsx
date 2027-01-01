@@ -79,7 +79,7 @@ export default function EmailComposer({ senderName, senderRole, studentCount = 0
             <select value={audience} onChange={e => setAudience(e.target.value as any)} style={inp} disabled={sending}>
               <option value="manual">Manual recipients (enter emails)</option>
               <option value="students" disabled={studentCount === 0}>
-                📣 All recorded students{studentCount > 0 ? ` (${studentCount})` : ' (none yet)'}
+                📣 All subscribed students{studentCount > 0 ? ` (${studentCount})` : ' (none yet)'}
               </option>
             </select>
           </div>
@@ -110,7 +110,7 @@ export default function EmailComposer({ senderName, senderRole, studentCount = 0
           )}
           {audience === 'students' && (
             <div style={{ padding: '12px 16px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 9, fontSize: 13, color: '#1d4ed8' }}>
-              📣 This will email <strong>all {studentCount} recorded student email{studentCount === 1 ? '' : 's'}</strong> — collected automatically from content requests, queries and contact form. No manual entry needed.
+              📣 This will email <strong>all {studentCount} subscribed student{studentCount === 1 ? '' : 's'}</strong> — collected automatically from content requests, queries and contact form. Students who unsubscribed are excluded automatically, and each email includes an unsubscribe link.
             </div>
           )}
           {senderOptions.length > 0 && (

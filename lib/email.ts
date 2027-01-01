@@ -61,7 +61,7 @@ export async function logEmailRecord(entry: {
   } catch {}
 }
 
-async function send(to: string | string[], subject: string, html: string, replyTo?: string, from = FROM_NOREPLY, kind = 'general') {
+async function send(to: string | string[], subject: string, html: string, replyTo?: string, from = FROM_NOREPLY, kind = 'general', extraHeaders?: Record<string, string>) {
   const key = process.env.RESEND_API_KEY
   const toList = Array.isArray(to) ? to : [to]
   if (!key) {
@@ -79,6 +79,7 @@ async function send(to: string | string[], subject: string, html: string, replyT
         subject,
         html,
         ...(replyTo ? { reply_to: replyTo } : {}),
+        ...(extraHeaders ? { headers: extraHeaders } : {}),
       }),
     })
     const data = await res.json()
@@ -237,14 +238,18 @@ export async function sendContentFulfilledEmail(studentEmail: string, subjectNam
   return send(studentEmail, `🎉 Your requested content is now available!`, EmailTemplates.contentRequestFulfilled(studentEmail, subjectName, resourceId, trackUrl), undefined, FROM_NOREPLY, 'content_request')
 }
 
-export async function sendCustomEmail(to: string | string[], subject: string, body: string, senderName: string, senderRole: string, replyTo?: string, system = false, fromAddress?: string) {
+export async function sendCustomEmail(to: string | string[], subject: string, body: string, senderName: string, senderRole: string, replyTo?: string, system = false, fromAddress?: string, opts?: { unsubscribeUrl?: string; kind?: string }) {
   const toName = Array.isArray(to) ? 'Student' : to
   // Manual mail shows the staff member's name; system/automated notices go out as noreply@.
   // fromAddress lets staff pick the mailbox (support@ / noreply@ / direct@) — whitelisted only.
   const addr = fromAddress && ALLOWED_FROM.has(fromAddress.toLowerCase()) ? fromAddress.toLowerCase() : ADDR_SUPPORT
   const from = system ? FROM_NOREPLY : fromHeader(senderName, addr)
-  const kind = system ? 'system_notice' : (Array.isArray(to) && to.length > 10 ? 'broadcast' : 'custom')
-  return send(to, subject, EmailTemplates.custom(toName, subject, body, system ? 'CampusDeskAKTU' : senderName, system ? 'Notifications' : senderRole), replyTo, from, kind)
+  const kind = opts?.kind || (system ? 'system_notice' : (Array.isArray(to) && to.length > 10 ? 'broadcast' : 'custom'))
+  const headers = opts?.unsubscribeUrl ? {
+    'List-Unsubscribe': `<${opts.unsubscribeUrl}>`,
+    'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
+  } : undefined
+  return send(to, subject, EmailTemplates.custom(toName, subject, body, system ? 'CampusDeskAKTU' : senderName, system ? 'Notifications' : senderRole), replyTo, from, kind, headers)
 }
 
 export async function sendContactFormEmail(adminEmail: string, fromName: string, fromEmail: string, subject: string, message: string) {

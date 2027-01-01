@@ -16,7 +16,7 @@ export async function GET(request: Request) {
 
     let qb = service
       .from('student_emails')
-      .select('id, email, name, source, created_at, last_seen_at')
+      .select('id, email, name, source, created_at, last_seen_at, unsubscribed_at')
       .order('last_seen_at', { ascending: false })
       .limit(500) as any
 
