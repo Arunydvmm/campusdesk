@@ -4,6 +4,7 @@ import { homepageCSS } from './homepage-styles'
 import { codeToSlug } from '@/lib/course-slug'
 import LazySection from '@/components/LazySection'
 import ContentRequestForm from '@/components/ContentRequestForm'
+import SubscribeForm from '@/components/SubscribeForm'
 import QuickFilter from '@/components/QuickFilter'
 import { AdSlot } from '@/components/AdSlot'
 import JsonLd from '@/components/JsonLd'
@@ -523,19 +524,31 @@ export default async function HomePage() {
       {/* AD — homepage_bottom placement */}
       <AdSlot placement="homepage_bottom" style={{ maxWidth: 900, margin: '0 auto 48px', padding: '0 24px' }} />
 
-      {/* CONTENT REQUEST — public, no login required */}
-      <section id="content-request" style={{ maxWidth: 900, margin: '0 auto', padding: '0 24px 64px', scrollMarginTop: 80 }}>
+      {/* CONTENT REQUEST + SUBSCRIBE — public, no login required */}
+      <section id="content-request" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px 64px', scrollMarginTop: 80 }}>
         <LazySection animation="fadeInUp">
           <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f5f3ff)', borderRadius: 20, padding: '40px 36px', border: '1.5px solid #e0e7ff' }}>
-            <div style={{ textAlign: 'center', marginBottom: 28 }}>
+            <div style={{ textAlign: 'center', marginBottom: 32 }}>
               <div style={{ fontSize: 40, marginBottom: 10 }}>🔎</div>
               <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Can&apos;t Find What You Need?</h2>
               <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
-                Tell us what content you&apos;re looking for — we aim to add it within <strong style={{ color: '#0f172a' }}>24 hours</strong> and will notify you when it&apos;s live.
+                Request missing content or subscribe for the latest updates — we notify you when it&apos;s live.
               </p>
             </div>
-            <ContentRequestForm />
-            <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '18px 0 0' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 24, alignItems: 'start' }}>
+              <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #e0e7ff', boxShadow: '0 2px 10px rgba(79,70,229,0.06)' }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#4338ca', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>📥 Request Content</div>
+                <ContentRequestForm />
+              </div>
+              <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #bbf7d0', boxShadow: '0 2px 10px rgba(16,185,129,0.06)' }}>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>🔔 Get Recent Updates</div>
+                <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.6 }}>
+                  New PYQs, notes, lab manuals and notices — straight to your inbox. No spam, unsubscribe anytime.
+                </p>
+                <SubscribeForm />
+              </div>
+            </div>
+            <p style={{ textAlign: 'center', color: '#94a3b8', fontSize: 12, margin: '24px 0 0' }}>
               🔒 Secured with Supabase. We never share your personal details.
             </p>
           </div>

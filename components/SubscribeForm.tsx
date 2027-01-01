@@ -1,0 +1,59 @@
+'use client'
+
+import { useState } from 'react'
+
+export default function SubscribeForm() {
+  const [loading, setLoading] = useState(false)
+  const [done, setDone] = useState(false)
+  const [error, setError] = useState('')
+
+  const inp: any = { width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box', background: '#fff' }
+  const lbl: any = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault()
+    setLoading(true); setError('')
+    const fd = new FormData(e.currentTarget)
+    try {
+      const res = await fetch('/api/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: fd.get('email'), name: fd.get('sname') || undefined }),
+      })
+      const json = await res.json()
+      if (!res.ok) { setError(json.error || 'Failed to subscribe'); return }
+      setDone(true)
+      ;(e.target as HTMLFormElement).reset()
+    } catch (err: any) {
+      setError(err.message || 'Failed to subscribe')
+    } finally { setLoading(false) }
+  }
+
+  if (done) {
+    return (
+      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: '20px 24px', color: '#16a34a', fontWeight: 700, fontSize: 15, textAlign: 'center' }}>
+        ✅ Subscribed! Check your inbox for a confirmation email.
+      </div>
+    )
+  }
+
+  return (
+    <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
+      <div>
+        <label htmlFor="sub-name" style={lbl}>Your Name (optional)</label>
+        <input id="sub-name" name="sname" placeholder="Full name" style={inp} disabled={loading} />
+      </div>
+      <div>
+        <label htmlFor="sub-email" style={lbl}>Email *</label>
+        <input id="sub-email" name="email" type="email" required placeholder="you@example.com" style={inp} disabled={loading} />
+      </div>
+      <button type="submit" disabled={loading} style={{ padding: '14px', background: 'linear-gradient(135deg,#059669,#10b981)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 12, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
+        {loading ? 'Subscribing…' : '🔔 Subscribe for Updates'}
+      </button>
+      <p style={{ fontSize: 12, color: '#94a3b8', textAlign: 'center', margin: 0 }}>
+        Get new uploads, notices &amp; important updates. Unsubscribe anytime.
+      </p>
+    </form>
+  )
+}
