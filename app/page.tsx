@@ -535,10 +535,10 @@ export default async function HomePage() {
                 Request missing content or subscribe for the latest updates — we notify you when it&apos;s live.
               </p>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(320px,1fr))', gap: 24, alignItems: 'start' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(340px,1fr))', gap: 24 }}>
               <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #e0e7ff', boxShadow: '0 2px 10px rgba(79,70,229,0.06)' }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#4338ca', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>📥 Request Content</div>
-                <ContentRequestForm />
+                <ContentRequestForm courses={displayCourses} />
               </div>
               <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #bbf7d0', boxShadow: '0 2px 10px rgba(16,185,129,0.06)' }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>🔔 Get Recent Updates</div>

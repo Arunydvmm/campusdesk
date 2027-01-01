@@ -92,7 +92,9 @@ export async function POST(request: Request) {
     // Two submission shapes share this endpoint:
     //  - Student flow (/student/requests/new): course_id, semester_id, subject_name, resource_type, description
     //  - Public homepage form: type, name, email, mobile, details
-    const isGuestForm = !!body.details && !body.subject_name && !body.resource_type
+    // Guest form sends name/email/details (+ optional course_id/resource_type);
+    // the student flow always sends subject_name.
+    const isGuestForm = !body.subject_name
     const guestName  = (body.name || '').trim()
     const guestEmail = (body.email || '').trim()
     const guestMobile = body.mobile || null
@@ -104,7 +106,7 @@ export async function POST(request: Request) {
     if (!subjectName && isGuestForm) {
       subjectName = String(body.details).slice(0, 120)
       description = body.details
-      resourceType = 'other'
+      resourceType = body.resource_type || 'other'
     }
 
     if (!subjectName) {
@@ -119,7 +121,7 @@ export async function POST(request: Request) {
     // Unified row — works once migration 026 has added all columns.
     const fullRow = {
       student_id:    session?.user?.id || null,
-      course_id:     body.course_id || null,
+      course_id:     body.course_id && body.course_id !== 'other' ? body.course_id : null,
       semester_id:   body.semester_id || null,
       subject_name:  subjectName,
       resource_type: resourceType,

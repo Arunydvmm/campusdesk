@@ -2,7 +2,17 @@
 
 import { useState } from 'react'
 
-export default function ContentRequestForm({ defaultDetails }: { defaultDetails?: string }) {
+const RESOURCE_TYPES = [
+  { value: 'notes', label: '📝 Notes' },
+  { value: 'pyqs', label: '❓ Previous Year Questions' },
+  { value: 'syllabus', label: '📋 Syllabus' },
+  { value: 'solved-papers', label: '✅ Solved Papers' },
+  { value: 'study-material', label: '📚 Study Material' },
+  { value: 'lab-manuals', label: '🧪 Lab Manual' },
+  { value: 'other', label: '📖 Other' },
+]
+
+export default function ContentRequestForm({ defaultDetails, courses = [] }: { defaultDetails?: string; courses?: { id: string; name: string; code?: string }[] }) {
   const [loading, setLoading] = useState(false)
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
@@ -23,6 +33,8 @@ export default function ContentRequestForm({ defaultDetails }: { defaultDetails?
           name: fd.get('name'),
           email: fd.get('email'),
           mobile: fd.get('mobile') || null,
+          course_id: fd.get('course_id') || null,
+          resource_type: fd.get('resource_type') || 'other',
           details: fd.get('details'),
         }),
       })
@@ -59,10 +71,29 @@ export default function ContentRequestForm({ defaultDetails }: { defaultDetails?
           <label htmlFor="cr-mobile" style={lbl}>Mobile (optional)</label>
           <input id="cr-mobile" name="mobile" type="tel" placeholder="+91 …" style={inp} disabled={loading} />
         </div>
+        {courses.length > 0 && (
+          <div>
+            <label htmlFor="cr-course" style={lbl}>Course</label>
+            <select id="cr-course" name="course_id" style={{ ...inp, cursor: 'pointer' }} disabled={loading}>
+              <option value="">— Select course —</option>
+              {courses.map((c) => (
+                <option key={c.id} value={c.id}>{c.code ? `${c.code} — ` : ''}{c.name}</option>
+              ))}
+              <option value="other">Other / Not listed</option>
+            </select>
+          </div>
+        )}
+        <div>
+          <label htmlFor="cr-type" style={lbl}>Content Type *</label>
+          <select id="cr-type" name="resource_type" required style={{ ...inp, cursor: 'pointer' }} disabled={loading}>
+            <option value="">— Select type —</option>
+            {RESOURCE_TYPES.map((t) => <option key={t.value} value={t.value}>{t.label}</option>)}
+          </select>
+        </div>
       </div>
       <div style={{ marginTop: 8 }}>
-        <label htmlFor="cr-details" style={lbl}>What content are you looking for? *</label>
-        <textarea id="cr-details" name="details" required rows={4} defaultValue={defaultDetails} placeholder="e.g. BCA Sem 3 Database Management System notes, or last year's PYQs with solutions…" style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
+        <label htmlFor="cr-details" style={lbl}>Subject / Topic & details *</label>
+        <textarea id="cr-details" name="details" required rows={4} defaultValue={defaultDetails} placeholder="e.g. Database Management System — Unit 3 notes, or last year's PYQs with solutions…" style={{ ...inp, resize: 'vertical' as any }} disabled={loading} />
       </div>
       <button type="submit" disabled={loading} style={{ padding: '14px', background: 'linear-gradient(135deg,#2563eb,#4f46e5)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 12, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
         {loading ? 'Submitting…' : (
