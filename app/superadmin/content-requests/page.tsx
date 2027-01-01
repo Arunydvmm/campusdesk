@@ -1,42 +1,30 @@
 export const dynamic = 'force-dynamic'
-
 import { createServiceClient } from '@/lib/supabase/server'
 import { getUserProfile } from '@/lib/auth/session'
+import Link from 'next/link'
 import ContentRequestsClient from './ContentRequestsClient'
 
 export default async function ContentRequestsPage() {
   const profile = await getUserProfile() as any
-  if (!profile || profile.role !== 'super_admin') {
-    return (
-      <div style={{ padding: 40, textAlign: 'center', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
-        <div style={{ fontSize: 48, marginBottom: 12 }}>🔒</div>
-        <h2 style={{ color: '#0f172a' }}>Super Admin access required</h2>
-        <a href="/superadmin-login" style={{ color: '#7c3aed', fontWeight: 700, textDecoration: 'none' }}>Sign in →</a>
-      </div>
-    )
-  }
+  if (!profile || profile.role !== 'super_admin') return <div style={{ padding: 40 }}><a href="/superadmin-login">Sign in →</a></div>
 
   let requests: any[] = []
-  let loadError = ''
   try {
     const service = createServiceClient()
-    const { data, error } = await service
-      .from('content_requests')
-      .select('id, type, name, email, mobile, details, resource_id, status, created_at, updated_at')
+    const { data } = await service.from('content_requests')
+      .select('id, subject_name, resource_type, status, description, created_at, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name)')
       .order('created_at', { ascending: false }) as any
-    if (error) loadError = error.message
     requests = data || []
-  } catch (e: any) {
-    loadError = e.message
-  }
+  } catch {}
 
   return (
     <div style={{ padding: '32px 24px', maxWidth: 1100, margin: '0 auto', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
-      <h1 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '0 0 4px' }}>📨 Requests & Reports</h1>
-      <p style={{ color: '#64748b', marginTop: 4, marginBottom: 24 }}>
-        Content requests from the homepage and issue reports from resource pages
-      </p>
-      <ContentRequestsClient initialRequests={requests} loadError={loadError} />
+      <Link href="/superadmin" style={{ color: '#7c3aed', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← Dashboard</Link>
+      <div style={{ margin: '20px 0 28px' }}>
+        <h1 style={{ fontSize: 28, fontWeight: 900, color: '#0f172a', margin: 0 }}>📋 Content Requests</h1>
+        <p style={{ color: '#64748b', marginTop: 4 }}>{requests.length} total requests from students</p>
+      </div>
+      <ContentRequestsClient requests={requests} />
     </div>
   )
 }

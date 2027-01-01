@@ -1,153 +1,79 @@
 'use client'
-
 import { useState } from 'react'
-import Link from 'next/link'
-import { formatDateTime } from '@/lib/datetime'
 
-interface Req {
-  id: string
-  type: string
-  name: string
-  email: string
-  mobile?: string | null
-  details: string
-  resource_id?: string | null
-  status: string
-  created_at: string
-}
+const statusStyle = (s: string) => ({ padding: '4px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: s === 'fulfilled' ? '#dcfce7' : s === 'in_progress' ? '#fef9c3' : s === 'rejected' ? '#fee2e2' : '#eff6ff', color: s === 'fulfilled' ? '#16a34a' : s === 'in_progress' ? '#ca8a04' : s === 'rejected' ? '#dc2626' : '#3b82f6' } as any)
 
-const STATUS_STYLE: Record<string, { bg: string; color: string; label: string }> = {
-  new:         { bg: '#eff6ff', color: '#2563eb', label: '🆕 New' },
-  in_progress: { bg: '#fef9c3', color: '#ca8a04', label: '⏳ In Progress' },
-  done:        { bg: '#dcfce7', color: '#16a34a', label: '✅ Done' },
-}
-
-const TYPE_STYLE: Record<string, { bg: string; color: string; label: string }> = {
-  request: { bg: '#f5f3ff', color: '#7c3aed', label: '📝 Content Request' },
-  report:  { bg: '#fff7ed', color: '#ea580c', label: '🚩 Issue Report' },
-}
-
-export default function ContentRequestsClient({ initialRequests, loadError }: { initialRequests: Req[]; loadError?: string }) {
-  const [requests, setRequests] = useState<Req[]>(initialRequests)
-  const [filter, setFilter] = useState<'all' | 'new' | 'in_progress' | 'done'>('all')
+export default function ContentRequestsClient({ requests: initial }: { requests: any[] }) {
+  const [requests, setRequests] = useState(initial)
+  const [filter, setFilter] = useState('all')
   const [updating, setUpdating] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
 
   const filtered = filter === 'all' ? requests : requests.filter(r => r.status === filter)
-  const counts = {
-    all: requests.length,
-    new: requests.filter(r => r.status === 'new').length,
-    in_progress: requests.filter(r => r.status === 'in_progress').length,
-    done: requests.filter(r => r.status === 'done').length,
-  }
 
-  async function setStatus(id: string, status: string) {
-    setUpdating(id); setError(null)
+  async function updateStatus(id: string, status: string) {
+    setUpdating(id)
     try {
-      const res = await fetch(`/api/superadmin/content-requests/${id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status }),
-      })
-      const json = await res.json()
-      if (!res.ok) { setError(json.error || 'Update failed'); return }
-      setRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r))
-    } catch (e: any) {
-      setError(e.message)
-    } finally {
-      setUpdating(null)
-    }
+      const res = await fetch(`/api/superadmin/content-requests/${id}/status`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status }) })
+      if (res.ok) setRequests(prev => prev.map(r => r.id === id ? { ...r, status } : r))
+    } catch {} finally { setUpdating(null) }
   }
 
-  if (loadError) {
-    return (
-      <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: 20, color: '#dc2626', fontSize: 14 }}>
-        ⚠️ Could not load requests: {loadError}
-        {loadError.includes('does not exist') || loadError.includes('permission')
-          ? ' — run supabase/migrations/010_content_requests.sql and 013_fix_content_requests_grants.sql in Supabase SQL Editor.'
-          : ''}
-      </div>
-    )
-  }
+  const tabs = [['all','All'],['pending','Pending'],['in_progress','In Progress'],['fulfilled','Fulfilled'],['rejected','Rejected']]
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {error && (
-        <div style={{ padding: '12px 16px', borderRadius: 10, fontSize: 14, background: '#fef2f2', color: '#dc2626', border: '1px solid #fecaca' }}>❌ {error}</div>
-      )}
-
-      {/* Filter tabs */}
-      <div style={{ display: 'flex', gap: 4, background: '#f1f5f9', borderRadius: 10, padding: 4, width: 'fit-content', flexWrap: 'wrap' }}>
-        {(['all', 'new', 'in_progress', 'done'] as const).map(f => (
-          <button key={f} onClick={() => setFilter(f)}
-            style={{
-              padding: '8px 16px', borderRadius: 8, fontSize: 13, fontWeight: 600, border: 'none', cursor: 'pointer',
-              background: filter === f ? '#fff' : 'transparent',
-              color: filter === f ? '#7c3aed' : '#64748b',
-              boxShadow: filter === f ? '0 1px 4px rgba(0,0,0,0.08)' : 'none',
-            }}>
-            {f === 'all' ? 'All' : STATUS_STYLE[f].label.replace(/[^\w ]/g, '').trim()}
-            <span style={{ marginLeft: 6, padding: '1px 7px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: filter === f ? '#ede9fe' : '#e2e8f0', color: filter === f ? '#7c3aed' : '#64748b' }}>{counts[f]}</span>
+    <div>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
+        {tabs.map(([v, l]) => (
+          <button key={v} type="button" onClick={() => setFilter(v)}
+            style={{ padding: '8px 16px', borderRadius: 10, fontWeight: 700, fontSize: 13, border: 'none', cursor: 'pointer', background: filter === v ? 'linear-gradient(135deg,#7c3aed,#6d28d9)' : '#f1f5f9', color: filter === v ? '#fff' : '#475569' }}>
+            {l} ({v === 'all' ? requests.length : requests.filter(r => r.status === v).length})
           </button>
         ))}
       </div>
 
       {filtered.length === 0 ? (
-        <div style={{ background: '#fff', borderRadius: 16, border: '1.5px solid #f1f5f9', padding: 48, textAlign: 'center' }}>
-          <div style={{ fontSize: 40, marginBottom: 10 }}>📭</div>
-          <div style={{ fontWeight: 700, color: '#0f172a' }}>No {filter === 'all' ? '' : filter.replace('_', ' ')} requests</div>
-          <div style={{ fontSize: 13, color: '#94a3b8', marginTop: 4 }}>Requests and reports submitted on the site will appear here.</div>
+        <div style={{ background: '#fff', borderRadius: 16, padding: 48, textAlign: 'center', color: '#94a3b8', border: '1.5px solid #f1f5f9' }}>
+          <div style={{ fontSize: 40, marginBottom: 12 }}>📋</div>
+          <div style={{ fontWeight: 600 }}>No {filter !== 'all' ? filter : ''} requests</div>
         </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          {filtered.map(r => {
-            const st = STATUS_STYLE[r.status] || STATUS_STYLE.new
-            const tp = TYPE_STYLE[r.type] || TYPE_STYLE.request
-            return (
-              <div key={r.id} style={{ background: '#fff', borderRadius: 14, border: '1.5px solid #f1f5f9', padding: '18px 20px', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 10 }}>
-                  <span style={{ padding: '3px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: tp.bg, color: tp.color }}>{tp.label}</span>
-                  <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 11, fontWeight: 700, background: st.bg, color: st.color }}>{st.label}</span>
-                  {r.resource_id && (
-                    <Link href={`/resources/${r.resource_id}`} target="_blank" style={{ padding: '3px 10px', borderRadius: 6, fontSize: 11, fontWeight: 700, background: '#eff6ff', color: '#2563eb', textDecoration: 'none' }}>
-                      📄 View resource
-                    </Link>
-                  )}
-                </div>
-
-                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15, marginBottom: 4 }}>{r.name}</div>
-                <div style={{ fontSize: 13, color: '#64748b', marginBottom: 8 }}>
-                  <a href={`mailto:${r.email}`} style={{ color: '#2563eb', textDecoration: 'none' }}>{r.email}</a>
-                  {r.mobile && <span> · {r.mobile}</span>}
-                  <span> · {formatDateTime(r.created_at, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span>
-                </div>
-                <div style={{ fontSize: 14, color: '#334155', lineHeight: 1.6, whiteSpace: 'pre-wrap', background: '#f8fafc', borderRadius: 10, padding: '12px 14px' }}>{r.details}</div>
-
-                <div style={{ display: 'flex', gap: 8, marginTop: 12, flexWrap: 'wrap' }}>
-                  {r.status !== 'in_progress' && (
-                    <button onClick={() => setStatus(r.id, 'in_progress')} disabled={updating === r.id}
-                      style={{ padding: '7px 14px', background: '#fef9c3', color: '#92400e', fontWeight: 700, fontSize: 12, border: 'none', borderRadius: 8, cursor: 'pointer' }}>
-                      ⏳ Mark In Progress
-                    </button>
-                  )}
-                  {r.status !== 'done' && (
-                    <button onClick={() => setStatus(r.id, 'done')} disabled={updating === r.id}
-                      style={{ padding: '7px 14px', background: '#dcfce7', color: '#166534', fontWeight: 700, fontSize: 12, border: 'none', borderRadius: 8, cursor: 'pointer' }}>
-                      ✅ Mark Done
-                    </button>
-                  )}
-                  {r.status !== 'new' && (
-                    <button onClick={() => setStatus(r.id, 'new')} disabled={updating === r.id}
-                      style={{ padding: '7px 14px', background: '#f1f5f9', color: '#475569', fontWeight: 700, fontSize: 12, border: 'none', borderRadius: 8, cursor: 'pointer' }}>
-                      ↩ Reopen
-                    </button>
-                  )}
-                </div>
-              </div>
-            )
-          })}
+      ) : filtered.map(r => (
+        <div key={r.id} style={{ background: '#fff', borderRadius: 14, border: '1.5px solid #f1f5f9', padding: '18px 22px', marginBottom: 12, boxShadow: '0 2px 6px rgba(0,0,0,0.04)', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' as any }}>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
+              <span style={statusStyle(r.status)}>{r.status.replace('_', ' ')}</span>
+              <span style={{ fontSize: 11, fontWeight: 700, color: '#6366f1', background: '#eef2ff', padding: '3px 8px', borderRadius: 6 }}>{r.resource_type}</span>
+            </div>
+            <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15, marginBottom: 4 }}>{r.subject_name}</div>
+            <div style={{ fontSize: 12, color: '#94a3b8' }}>
+              {r.courses?.code && <span>{r.courses.code} · </span>}
+              {r.semesters?.semester_number && <span>Sem {r.semesters.semester_number} · </span>}
+              {r.profiles?.email && <span>{r.profiles.full_name || r.profiles.email} · </span>}
+              {new Date(r.created_at).toLocaleDateString('en-IN')}
+            </div>
+            {r.description && <div style={{ fontSize: 13, color: '#64748b', marginTop: 6 }}>{r.description}</div>}
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexShrink: 0, flexWrap: 'wrap' as any }}>
+            {r.status === 'pending' && (
+              <button type="button" onClick={() => updateStatus(r.id, 'in_progress')} disabled={updating === r.id}
+                style={{ padding: '6px 12px', background: '#fef9c3', color: '#ca8a04', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                In Progress
+              </button>
+            )}
+            {(r.status === 'pending' || r.status === 'in_progress') && (
+              <button type="button" onClick={() => updateStatus(r.id, 'fulfilled')} disabled={updating === r.id}
+                style={{ padding: '6px 12px', background: '#dcfce7', color: '#16a34a', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                ✅ Fulfilled
+              </button>
+            )}
+            {r.status !== 'rejected' && r.status !== 'fulfilled' && (
+              <button type="button" onClick={() => updateStatus(r.id, 'rejected')} disabled={updating === r.id}
+                style={{ padding: '6px 12px', background: '#fee2e2', color: '#dc2626', border: 'none', borderRadius: 8, fontWeight: 700, fontSize: 12, cursor: 'pointer' }}>
+                Reject
+              </button>
+            )}
+          </div>
         </div>
-      )}
+      ))}
     </div>
   )
 }
