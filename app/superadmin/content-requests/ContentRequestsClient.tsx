@@ -47,7 +47,9 @@ export default function ContentRequestsClient({ requests: initial }: { requests:
             <div style={{ fontSize: 12, color: '#94a3b8' }}>
               {r.courses?.code && <span>{r.courses.code} · </span>}
               {r.semesters?.semester_number && <span>Sem {r.semesters.semester_number} · </span>}
-              {r.profiles?.email && <span>{r.profiles.full_name || r.profiles.email} · </span>}
+              {r.profiles?.email
+                ? <span>{r.profiles.full_name || r.profiles.email} · </span>
+                : (r.name || r.email) && <span>👤 {r.name || ''}{r.email ? ` · ${r.email}` : ''}{r.mobile ? ` · ${r.mobile}` : ''} · </span>}
               {new Date(r.created_at).toLocaleDateString('en-IN')}
             </div>
             {r.description && <div style={{ fontSize: 13, color: '#64748b', marginTop: 6 }}>{r.description}</div>}

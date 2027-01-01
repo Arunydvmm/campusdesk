@@ -53,8 +53,8 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
   try {
     const { data } = await service
       .from('content_requests')
-      .select('id, type, name, details, status, created_at')
-      .in('status', ['new', 'in_progress'])
+      .select('id, type, name, email, details, subject_name, resource_type, description, status, created_at')
+      .in('status', ['new', 'pending', 'in_progress'])
       .order('created_at', { ascending: false }) as any
     requests = data || []
   } catch {}
@@ -234,8 +234,8 @@ export default async function ContentStatusReport({ scope, userId, status, q, ty
                 {r.type === 'report' ? '🐛 Report' : '📥 Request'}
               </span>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{r.name}</div>
-                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as any }}>{r.details}</div>
+                <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 14 }}>{r.name || r.subject_name || 'Content request'}</div>
+                <div style={{ fontSize: 12, color: '#64748b', marginTop: 2, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' as any }}>{r.details || r.description || ''}</div>
               </div>
               <div style={{ fontSize: 11, color: '#94a3b8', whiteSpace: 'nowrap' as any }}>{formatDate(r.created_at)}</div>
             </div>

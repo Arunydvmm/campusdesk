@@ -12,7 +12,7 @@ export default async function ContentRequestsPage() {
   try {
     const service = createServiceClient()
     const { data } = await service.from('content_requests')
-      .select('id, subject_name, resource_type, status, description, created_at, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name)')
+      .select('id, subject_name, resource_type, status, description, type, name, email, mobile, created_at, courses(name,code), semesters(name,semester_number), profiles!content_requests_student_id_fkey(email,full_name)')
       .order('created_at', { ascending: false }) as any
     requests = data || []
   } catch {}

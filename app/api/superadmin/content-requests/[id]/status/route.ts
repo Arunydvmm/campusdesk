@@ -4,7 +4,7 @@ import { getUserProfile } from '@/lib/auth/session'
 import { logActivity } from '@/lib/permissions'
 import { sendContentFulfilledEmail, sendCustomEmail } from '@/lib/email'
 
-const VALID = ['pending', 'in_progress', 'fulfilled', 'rejected']
+const VALID = ['new', 'pending', 'in_progress', 'fulfilled', 'rejected']
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {

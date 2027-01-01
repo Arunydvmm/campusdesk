@@ -24,9 +24,10 @@ async function sendRequestNotification(data: any) {
             </div>
             <div style="background:white;border-radius:10px;padding:24px;border:1px solid #e2e8f0;">
               <table style="width:100%;border-collapse:collapse;">
-                <tr><td style="padding:8px 0;font-weight:600;color:#374151;width:140px;">Subject:</td><td style="padding:8px 0;color:#111827;">${data.subject_name}</td></tr>
+                <tr><td style="padding:8px 0;font-weight:600;color:#374151;width:140px;">Name:</td><td style="padding:8px 0;color:#111827;">${data.guest_name || '—'}</td></tr>
+                <tr><td style="padding:8px 0;font-weight:600;color:#374151;">Contact:</td><td style="padding:8px 0;color:#111827;">${[data.student_email, data.mobile].filter(Boolean).join(' · ') || '—'}</td></tr>
+                <tr><td style="padding:8px 0;font-weight:600;color:#374151;">Subject:</td><td style="padding:8px 0;color:#111827;">${data.subject_name}</td></tr>
                 <tr><td style="padding:8px 0;font-weight:600;color:#374151;">Resource Type:</td><td style="padding:8px 0;color:#111827;">${data.resource_type}</td></tr>
-                <tr><td style="padding:8px 0;font-weight:600;color:#374151;">Student Email:</td><td style="padding:8px 0;color:#111827;">${data.student_email || 'Anonymous'}</td></tr>
                 <tr><td style="padding:8px 0;font-weight:600;color:#374151;">Description:</td><td style="padding:8px 0;color:#111827;">${data.description || '—'}</td></tr>
               </table>
             </div>
@@ -76,34 +77,83 @@ export async function POST(request: Request) {
   try {
     const session = await getSession()
     const body = await request.json()
-    const { course_id, semester_id, subject_name, resource_type, description } = body
 
-    if (!subject_name || !resource_type) {
+    // Two submission shapes share this endpoint:
+    //  - Student flow (/student/requests/new): course_id, semester_id, subject_name, resource_type, description
+    //  - Public homepage form: type, name, email, mobile, details
+    const isGuestForm = !!body.details && !body.subject_name && !body.resource_type
+    const guestName  = (body.name || '').trim()
+    const guestEmail = (body.email || '').trim()
+    const guestMobile = body.mobile || null
+
+    let subjectName = (body.subject_name || '').trim()
+    let resourceType = body.resource_type || 'notes'
+    let description = body.description || null
+
+    if (!subjectName && isGuestForm) {
+      subjectName = String(body.details).slice(0, 120)
+      description = body.details
+      resourceType = 'other'
+    }
+
+    if (!subjectName) {
       return NextResponse.json({ error: 'Subject name and resource type are required' }, { status: 400 })
+    }
+    if (isGuestForm && (!guestName || !guestEmail)) {
+      return NextResponse.json({ error: 'Name and email are required' }, { status: 400 })
     }
 
     const service = createServiceClient()
-    const { data, error } = await service.from('content_requests').insert({
+
+    // Unified row — works once migration 026 has added all columns.
+    const fullRow = {
       student_id:    session?.user?.id || null,
-      course_id:     course_id || null,
-      semester_id:   semester_id || null,
-      subject_name,
-      resource_type,
-      description:   description || null,
+      course_id:     body.course_id || null,
+      semester_id:   body.semester_id || null,
+      subject_name:  subjectName,
+      resource_type: resourceType,
+      description,
+      type:          'request',
+      name:          guestName || null,
+      email:         guestEmail || session?.user?.email || null,
+      mobile:        guestMobile,
+      details:       isGuestForm ? body.details : (description || subjectName),
       status:        'pending',
-    }).select().single() as any
+    }
+
+    let { data, error } = await service.from('content_requests').insert(fullRow as any).select().single() as any
+
+    // Fallback for whichever legacy column set is live (pre-026 schema)
+    if (error) {
+      const legacyRow = isGuestForm
+        ? { type: 'request', name: guestName, email: guestEmail, mobile: guestMobile, details: body.details, resource_id: null, status: 'new' }
+        : { student_id: session?.user?.id || null, course_id: body.course_id || null, semester_id: body.semester_id || null, subject_name: subjectName, resource_type: resourceType, description, status: 'pending' }
+      const retry = await service.from('content_requests').insert(legacyRow as any).select().single() as any
+      data = retry.data; error = retry.error
+
+      // Guest form on a 013-shape table: no contact columns exist —
+      // still record the request with the fields that do exist.
+      if (error && isGuestForm) {
+        const min = await service.from('content_requests').insert({
+          subject_name: subjectName, resource_type: 'other',
+          description: `Guest: ${guestName} <${guestEmail}>${guestMobile ? ` · ${guestMobile}` : ''}\n\n${body.details}`,
+          status: 'pending',
+        } as any).select().single() as any
+        data = min.data; error = min.error
+      }
+    }
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
 
     // Get student email if logged in
-    let studentEmail = ''
-    if (session?.user?.id) {
+    let studentEmail = guestEmail || session?.user?.email || ''
+    if (!studentEmail && session?.user?.id) {
       const { data: p } = await service.from('profiles').select('email').eq('id', session.user.id).single() as any
       studentEmail = p?.email || ''
     }
 
-    await sendRequestNotification({ subject_name, resource_type, description, student_email: studentEmail })
-    await sendStudentConfirmation(studentEmail, subject_name)
+    await sendRequestNotification({ subject_name: subjectName, resource_type: resourceType, description, student_email: studentEmail, guest_name: guestName || null, mobile: guestMobile })
+    await sendStudentConfirmation(studentEmail, subjectName)
 
     return NextResponse.json({ success: true, id: data.id })
   } catch (e: any) {
