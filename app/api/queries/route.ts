@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
+import { recordStudentEmail } from '@/lib/student-emails'
 
 export async function POST(request: Request) {
   try {
@@ -22,6 +23,15 @@ export async function POST(request: Request) {
     }).select().single() as any
 
     if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+
+    // Record the student's email for future announcements
+    try {
+      const { data: prof } = await service.from('profiles').select('email, full_name').eq('id', session.user.id).single() as any
+      if (prof?.email) {
+        await recordStudentEmail(service, { email: prof.email, name: prof.full_name, source: 'query', userId: session.user.id })
+      }
+    } catch {}
+
     return NextResponse.json({ success: true, query: data })
   } catch (e: any) {
     return NextResponse.json({ error: e.message }, { status: 500 })

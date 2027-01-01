@@ -10,7 +10,7 @@ const RESEND_API = 'https://api.resend.com/emails'
 // Custom/manual mail keeps the staff member's name in the display name.
 const ADDR_NOREPLY = 'noreply@campusdeskaktu.online'
 const ADDR_SUPPORT = 'support@campusdeskaktu.online'
-const FROM_NOREPLY = process.env.EMAIL_FROM || process.env.EMAIL_FROM_NOREPLY || `CampusDeskAKTU <${ADDR_NOREPLY}>`
+const FROM_NOREPLY = process.env.EMAIL_FROM_NOREPLY || `CampusDeskAKTU <${ADDR_NOREPLY}>`
 const FROM_SUPPORT = process.env.EMAIL_FROM_SUPPORT || `CampusDeskAKTU Support <${ADDR_SUPPORT}>`
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
 

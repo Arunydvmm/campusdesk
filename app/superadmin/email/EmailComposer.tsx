@@ -9,8 +9,9 @@ const TEMPLATES = [
   { label: 'Announcement', subject: 'Important Announcement from CampusDesk', body: 'Dear Students,\n\nWe have an important announcement for all CampusDesk users.\n\n[Write your announcement here]\n\nThank you for using CampusDesk.\n\nBest regards,\nCampusDesk Team' },
 ]
 
-export default function EmailComposer({ senderName, senderRole }: { senderName: string; senderRole: string }) {
+export default function EmailComposer({ senderName, senderRole, studentCount = 0 }: { senderName: string; senderRole: string; studentCount?: number }) {
   const [to, setTo] = useState('')
+  const [audience, setAudience] = useState<'manual' | 'students'>('manual')
   const [subject, setSubject] = useState('')
   const [body, setBody] = useState('')
   const [sending, setSending] = useState(false)
@@ -22,19 +23,24 @@ export default function EmailComposer({ senderName, senderRole }: { senderName: 
     setBody(t.body)
   }
 
+  const canSend = !!subject && !!body && (audience === 'students' ? studentCount > 0 : !!to.trim())
+
   async function handleSend() {
-    if (!to || !subject || !body) { setMsg({ text: 'All fields are required', ok: false }); return }
+    if (!canSend) { setMsg({ text: 'Fill in all required fields', ok: false }); return }
     setSending(true); setMsg(null)
     try {
       const emails = to.split(',').map(e => e.trim()).filter(Boolean)
       const res = await fetch('/api/superadmin/email/send', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: emails, subject, body, senderName, senderRole }),
+        body: JSON.stringify({
+          ...(audience === 'students' ? { audience: 'students' } : { to: emails }),
+          subject, body, senderName, senderRole,
+        }),
       })
       const json = await res.json()
       if (!res.ok) { setMsg({ text: json.error || 'Failed to send', ok: false }); return }
-      setMsg({ text: `✅ Email sent to ${emails.length} recipient${emails.length > 1 ? 's' : ''}!`, ok: true })
+      setMsg({ text: `✅ Email sent to ${json.sent ?? emails.length} recipient${(json.sent ?? emails.length) > 1 ? 's' : ''}${json.failed ? ` (${json.failed} failed)` : ''}!`, ok: true })
       setTo(''); setSubject(''); setBody('')
     } catch (e: any) { setMsg({ text: e.message, ok: false }) }
     finally { setSending(false) }
@@ -53,10 +59,26 @@ export default function EmailComposer({ senderName, senderRole }: { senderName: 
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div>
-            <label style={lbl}>To (email addresses, comma-separated) *</label>
-            <input value={to} onChange={e => setTo(e.target.value)} placeholder="admin@example.com, student@example.com" style={inp} disabled={sending} />
-            <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>Separate multiple emails with commas</div>
+            <label style={lbl}>Send to *</label>
+            <select value={audience} onChange={e => setAudience(e.target.value as any)} style={inp} disabled={sending}>
+              <option value="manual">Manual recipients (enter emails)</option>
+              <option value="students" disabled={studentCount === 0}>
+                📣 All recorded students{studentCount > 0 ? ` (${studentCount})` : ' (none yet)'}
+              </option>
+            </select>
           </div>
+          {audience === 'manual' && (
+            <div>
+              <label style={lbl}>Recipients (comma-separated) *</label>
+              <input value={to} onChange={e => setTo(e.target.value)} placeholder="admin@example.com, student@example.com" style={inp} disabled={sending} />
+              <div style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}>Separate multiple emails with commas</div>
+            </div>
+          )}
+          {audience === 'students' && (
+            <div style={{ padding: '12px 16px', background: '#eff6ff', border: '1px solid #bfdbfe', borderRadius: 9, fontSize: 13, color: '#1d4ed8' }}>
+              📣 This will email <strong>all {studentCount} recorded student email{studentCount === 1 ? '' : 's'}</strong> — collected automatically from content requests, queries and contact form. No manual entry needed.
+            </div>
+          )}
           <div>
             <label style={lbl}>Subject *</label>
             <input value={subject} onChange={e => setSubject(e.target.value)} placeholder="Email subject" style={inp} disabled={sending} />
@@ -72,8 +94,8 @@ export default function EmailComposer({ senderName, senderRole }: { senderName: 
         </div>
 
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
-          <button type="button" onClick={handleSend} disabled={sending || !to || !subject || !body}
-            style={{ flex: 1, padding: '13px', background: (sending || !to || !subject || !body) ? '#94a3b8' : 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', fontWeight: 700, fontSize: 15, border: 'none', borderRadius: 10, cursor: (sending || !to || !subject || !body) ? 'not-allowed' : 'pointer' }}>
+          <button type="button" onClick={handleSend} disabled={sending || !canSend}
+            style={{ flex: 1, padding: '13px', background: (sending || !canSend) ? '#94a3b8' : 'linear-gradient(135deg,#7c3aed,#6d28d9)', color: '#fff', fontWeight: 700, fontSize: 15, border: 'none', borderRadius: 10, cursor: (sending || !canSend) ? 'not-allowed' : 'pointer' }}>
             {sending ? '⏳ Sending…' : '📨 Send Email'}
           </button>
           <button type="button" onClick={() => setPreview(!preview)}

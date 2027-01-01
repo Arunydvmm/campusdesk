@@ -5,6 +5,7 @@ import { getUserProfile } from '@/lib/auth/session'
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
 import QueryActions from './QueryActions'
+import AssignAdmin from './AssignAdmin'
 import { formatDateTime } from '@/lib/datetime'
 
 export default async function SuperAdminQueryDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -42,10 +43,32 @@ export default async function SuperAdminQueryDetailPage({ params }: { params: Pr
     .eq('query_id', id)
     .order('created_at', { ascending: true }) as any
 
+  // Admins available for assignment (super admin only)
+  let admins: { id: string; name: string }[] = []
+  if (profile.role === 'super_admin') {
+    const { data: adminRows } = await service
+      .from('profiles')
+      .select('id, full_name, email')
+      .eq('role', 'admin')
+      .eq('is_active', true)
+      .order('full_name') as any
+    admins = (adminRows || []).map((a: any) => ({ id: a.id, name: a.full_name || a.email }))
+  }
+
   return (
     <div style={{ minHeight: '100vh', background: '#f8fafc', padding: '32px 24px', fontFamily: 'ui-sans-serif,system-ui,sans-serif' }}>
       <div style={{ maxWidth: 860, margin: '0 auto' }}>
         <Link href="/superadmin/queries" style={{ color: '#6366f1', textDecoration: 'none', fontSize: 14, fontWeight: 600 }}>← All Queries</Link>
+
+        {/* Assignment (super admin only) */}
+        {profile.role === 'super_admin' && (
+          <AssignAdmin queryId={query.id} currentAssigneeId={query.assigned_to || null} admins={admins} />
+        )}
+        {query.assigned_to && profile.role !== 'super_admin' && (
+          <div style={{ background: '#eef2ff', border: '1px solid #c7d2fe', borderRadius: 12, padding: '10px 16px', marginBottom: 20, fontSize: 13, color: '#4338ca', fontWeight: 600 }}>
+            👤 Assigned to you
+          </div>
+        )}
 
         {/* Query card */}
         <div style={{ background: '#fff', borderRadius: 16, border: '1px solid #e2e8f0', padding: 28, marginTop: 20, boxShadow: '0 2px 8px rgba(0,0,0,0.05)' }}>

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { sendContactFormEmail, sendSupportAutoReply } from '@/lib/email'
+import { recordStudentEmail } from '@/lib/student-emails'
 
 export async function POST(request: Request) {
   try {
@@ -21,6 +22,22 @@ export async function POST(request: Request) {
         description: `From: ${name} <${email}>\n\n${message}`,
         category: 'general', priority: 'medium', status: 'open',
       }) as any
+    } catch {}
+
+    // Store the message so staff can reply from the dashboard
+    try {
+      const service = createServiceClient()
+      await (service.from('contact_messages') as any).insert({
+        name, email, subject, message,
+      })
+    } catch (e: any) {
+      console.warn('[contact] contact_messages insert failed:', e?.message)
+    }
+
+    // Record the sender's email in the student directory
+    try {
+      const service = createServiceClient()
+      await recordStudentEmail(service, { email, name, source: 'contact' })
     } catch {}
 
     // Email to admin

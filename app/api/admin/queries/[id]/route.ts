@@ -28,9 +28,10 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
       // Email the student — skip contact-form queries (no student account)
       try {
-        const { data: q } = await service.from('queries').select('title, student_id').eq('id', id).single() as any
-        if (q?.student_id) {
-          const { data: stu } = await service.from('profiles').select('email, full_name').eq('id', q.student_id).single() as any
+        const { data: q } = await service.from('queries').select('title, user_id').eq('id', id).single() as any
+        const studentId = q?.user_id || q?.student_id
+        if (studentId) {
+          const { data: stu } = await service.from('profiles').select('email, full_name').eq('id', studentId).single() as any
           if (stu?.email) {
             await sendQueryResponseEmail(stu.email, stu.full_name || 'Student', q.title || 'Your query', response.trim())
           }

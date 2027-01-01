@@ -38,8 +38,9 @@ export default async function SuperAdminQueriesPage({ searchParams }: { searchPa
   let queryBuilder = service
     .from('queries')
     .select(`
-      id, title, description, category, priority, status, created_at, updated_at,
+      id, title, description, category, priority, status, created_at, updated_at, assigned_to,
       user:profiles!queries_user_id_fkey(full_name, email),
+      assignee:profiles!queries_assigned_to_fkey(full_name, email),
       resource:resources(title)
     `)
     .order('created_at', { ascending: false })
@@ -106,6 +107,7 @@ export default async function SuperAdminQueriesPage({ searchParams }: { searchPa
                   <div style={{ fontWeight: 700, color: '#0f172a', fontSize: 15, marginBottom: 3 }}>{q.title}</div>
                   <div style={{ fontSize: 12, color: '#64748b' }}>
                     👤 {q.user?.full_name || q.user?.email || 'Unknown student'}
+                    {q.assignee && <span style={{ color: '#7c3aed', fontWeight: 600 }}> · 🛠 {q.assignee.full_name || q.assignee.email}</span>}
                     {q.resource?.title ? ` · 📄 ${q.resource.title}` : ''}
                     {q.category ? ` · ${q.category}` : ''}
                   </div>

@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { getSession } from '@/lib/auth/session'
+import { recordStudentEmail } from '@/lib/student-emails'
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || 'https://campusdeskaktu.online'
-const FROM = process.env.EMAIL_FROM || 'CampusDeskAKTU <arunkumaryadav@campusdeskaktu.online>'
+const FROM = process.env.EMAIL_FROM_NOREPLY || 'CampusDeskAKTU <noreply@campusdeskaktu.online>'
 
 async function sendRequestNotification(data: any) {
   const adminEmail = process.env.ADMIN_EMAIL
@@ -157,10 +158,18 @@ export async function POST(request: Request) {
 
     // Get student email if logged in
     let studentEmail = guestEmail || session?.user?.email || ''
+    let studentName = guestName || ''
     if (!studentEmail && session?.user?.id) {
-      const { data: p } = await service.from('profiles').select('email').eq('id', session.user.id).single() as any
-      studentEmail = p?.email || ''
+      const { data: p } = await service.from('profiles').select('email, full_name').eq('id', session.user.id).single() as any
+      studentEmail = p?.email || studentEmail
+      studentName = studentName || p?.full_name || ''
     }
+
+    // Record into the student email directory for future announcements
+    await recordStudentEmail(service, {
+      email: studentEmail, name: studentName,
+      source: 'content_request', userId: session?.user?.id || null,
+    })
 
     await sendRequestNotification({ subject_name: subjectName, resource_type: resourceType, description, student_email: studentEmail, guest_name: guestName || null, mobile: guestMobile })
     await sendStudentConfirmation(studentEmail, subjectName, trackUrl)
