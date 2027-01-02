@@ -339,7 +339,7 @@ export default async function HomePage() {
       <section className="cd-section">
         <div className="cd-section-inner">
           <div className="cd-section-head">
-            <div className="cd-section-pill" style={{ background: '#eef2ff', color: '#4f46e5' }}>📚 Study Resources</div>
+            <div className="cd-section-pill" style={{ background: '#eef2ff', color: '#2563eb' }}>📚 Study Resources</div>
             <h2 className="cd-section-h2">Everything You Need</h2>
             <p className="cd-section-p">Select a resource type, pick your course and semester — find what you need instantly.</p>
           </div>
@@ -390,7 +390,7 @@ export default async function HomePage() {
                     {(c.resource_count ?? 0) === 0 ? (
                       <div style={{ fontSize: 12, color: '#94a3b8', fontWeight: 600, marginTop: 6 }}>Content uploading soon</div>
                     ) : (
-                      <div style={{ fontSize: 12, color: '#4f46e5', fontWeight: 700, marginTop: 6 }}>Explore →</div>
+                      <div style={{ fontSize: 12, color: '#2563eb', fontWeight: 700, marginTop: 6 }}>Explore →</div>
                     )}
                   </div>
                 </div>
@@ -433,15 +433,15 @@ export default async function HomePage() {
                   <p className="cd-recent-sub">Freshly uploaded study materials</p>
                 </div>
               </div>
-              <Link href="/notes" style={{ color: '#4f46e5', fontWeight: 700, textDecoration: 'none', fontSize: 14, marginTop: 6 }}>View All →</Link>
+              <Link href="/notes" style={{ color: '#2563eb', fontWeight: 700, textDecoration: 'none', fontSize: 14, marginTop: 6 }}>View All →</Link>
             </div>
             <div className="cd-grid-3">
               {recent.map((r: any, i: number) => (
                 <Link href={'/resources/' + r.id} key={r.id} className="cd-ritem">
                   <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start', flex: 1 }}>
-                    <div style={{ width: 42, height: 42, borderRadius: 10, background: G[i % G.length], display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>📄</div>
+                    <div style={{ width: 42, height: 42, borderRadius: 12, background: G[i % G.length], display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 18, flexShrink: 0 }}>📄</div>
                     <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ fontSize: 11, fontWeight: 700, color: '#4f46e5', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
+                      <div style={{ fontSize: 12, fontWeight: 700, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 3 }}>
                         {(r.resource_types as any)?.name || 'Resource'}
                       </div>
                       <div style={{ fontSize: 14, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
@@ -454,7 +454,7 @@ export default async function HomePage() {
                       {(r.subjects as any)?.name || 'General'}
                       {(r.subjects as any)?.code ? ` (${(r.subjects as any).code})` : ''}
                     </span>
-                    <span style={{ color: '#4f46e5', fontWeight: 600 }}>Download ⬇</span>
+                    <span style={{ color: '#2563eb', fontWeight: 600 }}>Download ⬇</span>
                   </div>
                 </Link>
               ))}
@@ -468,14 +468,14 @@ export default async function HomePage() {
         <section style={{ maxWidth: 1100, margin: '0 auto', padding: '56px 24px 8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
             <div>
-              <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: 0 }}>📢 Latest AKTU Updates</h2>
+              <h2 style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', margin: 0 }}>📢 Latest AKTU Updates</h2>
               <p style={{ color: '#64748b', fontSize: 14, margin: '4px 0 0' }}>Notices, exam schedules, results & scholarships</p>
             </div>
             <Link href="/notices" style={{ color: '#2563eb', fontWeight: 700, fontSize: 14, textDecoration: 'none' }}>View all →</Link>
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(260px,1fr))', gap: 14 }}>
             {notices.map((n: any) => (
-              <Link key={n.id} href={`/notices/${n.slug}`} style={{ background: '#fff', borderRadius: 14, padding: '18px 20px', border: '1.5px solid #f1f5f9', textDecoration: 'none', color: 'inherit', transition: 'transform .15s, box-shadow .15s' }}>
+              <Link key={n.id} href={`/notices/${n.slug}`} style={{ background: '#fff', borderRadius: 16, padding: '18px 20px', border: '1.5px solid #f1f5f9', textDecoration: 'none', color: 'inherit', transition: 'transform .15s, box-shadow .15s' }}>
                 <div style={{ fontSize: 13, fontWeight: 700, color: '#0f172a', lineHeight: 1.4, marginBottom: 8, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{n.title}</div>
                 <div style={{ fontSize: 12, color: '#94a3b8' }}>
                   {n.published_at ? new Date(n.published_at).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : ''} · Read →
@@ -503,7 +503,7 @@ export default async function HomePage() {
       {faqItems.length > 0 && (
         <section style={{ maxWidth: 900, margin: '0 auto', padding: '64px 24px' }}>
           <LazySection animation="fadeInUp">
-            <h2 style={{ fontSize: 30, fontWeight: 900, color: '#0f172a', textAlign: 'center', marginBottom: 8 }}>
+            <h2 style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', textAlign: 'center', marginBottom: 8 }}>
               {faqSection?.title || 'Frequently Asked Questions'}
             </h2>
             <p style={{ color: '#64748b', textAlign: 'center', marginBottom: 36, fontSize: 15 }}>
@@ -511,9 +511,9 @@ export default async function HomePage() {
             </p>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
               {faqItems.map((item, i) => (
-                <div key={i} style={{ background: '#fff', borderRadius: 14, padding: '20px 24px', border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
+                <div key={i} style={{ background: '#fff', borderRadius: 16, padding: '20px 24px', border: '1.5px solid #f1f5f9', boxShadow: '0 2px 8px rgba(0,0,0,0.04)' }}>
                   <div style={{ fontWeight: 800, color: '#0f172a', fontSize: 15, marginBottom: 6 }}>❓ {item.q}</div>
-                  <p style={{ color: '#475569', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{item.a}</p>
+                  <p style={{ color: '#64748b', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{item.a}</p>
                 </div>
               ))}
             </div>
@@ -527,21 +527,21 @@ export default async function HomePage() {
       {/* CONTENT REQUEST + SUBSCRIBE — public, no login required */}
       <section id="content-request" style={{ maxWidth: 1100, margin: '0 auto', padding: '0 24px 64px', scrollMarginTop: 80 }}>
         <LazySection animation="fadeInUp">
-          <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f5f3ff)', borderRadius: 20, padding: '40px 36px', border: '1.5px solid #e0e7ff' }}>
+          <div style={{ background: 'linear-gradient(135deg,#eff6ff,#f5f3ff)', borderRadius: 16, padding: '40px 36px', border: '1.5px solid #e0e7ff' }}>
             <div style={{ textAlign: 'center', marginBottom: 32 }}>
               <div style={{ fontSize: 40, marginBottom: 10 }}>🔎</div>
-              <h2 style={{ fontSize: 26, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Can&apos;t Find What You Need?</h2>
+              <h2 style={{ fontSize: 32, fontWeight: 900, color: '#0f172a', margin: '0 0 8px' }}>Can&apos;t Find What You Need?</h2>
               <p style={{ color: '#64748b', fontSize: 15, margin: 0 }}>
                 Request missing content or subscribe for the latest updates — we notify you when it&apos;s live.
               </p>
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(340px,1fr))', gap: 24 }}>
               <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #e0e7ff', boxShadow: '0 2px 10px rgba(79,70,229,0.06)', minHeight: 520, display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#4338ca', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>📥 Request Content</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>📥 Request Content</div>
                 <div style={{ flex: 1 }}><ContentRequestForm courses={displayCourses} /></div>
               </div>
               <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #bbf7d0', boxShadow: '0 2px 10px rgba(16,185,129,0.06)', minHeight: 520, display: 'flex', flexDirection: 'column' }}>
-                <div style={{ fontSize: 13, fontWeight: 800, color: '#047857', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>🔔 Get Recent Updates</div>
+                <div style={{ fontSize: 13, fontWeight: 800, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>🔔 Get Recent Updates</div>
                 <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.6 }}>
                   New PYQs, notes, lab manuals and notices — straight to your inbox. No spam, unsubscribe anytime.
                 </p>

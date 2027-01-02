@@ -53,7 +53,7 @@ export default function NavUser() {
   const firstName = user.name.trim().split(/\s+/)[0] || 'there'
   const href = user.role === 'super_admin' ? '/superadmin' : user.role === 'admin' ? '/admin' : '/student'
   return (
-    <Link href={href} className="cd-nav-link" style={{ fontWeight: 700, color: '#4f46e5' }}>
+    <Link href={href} className="cd-nav-link" style={{ fontWeight: 700, color: '#2563eb' }}>
       👋 Hi, {firstName}
     </Link>
   )

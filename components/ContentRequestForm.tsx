@@ -17,8 +17,8 @@ export default function ContentRequestForm({ defaultDetails, courses = [] }: { d
   const [done, setDone] = useState(false)
   const [error, setError] = useState('')
 
-  const inp: any = { width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 10, fontSize: 15, outline: 'none', boxSizing: 'border-box', background: '#fff' }
-  const lbl: any = { display: 'block', fontSize: 13, fontWeight: 600, color: '#374151', marginBottom: 6 }
+  const inp: any = { width: '100%', padding: '12px 14px', border: '1.5px solid #e2e8f0', borderRadius: 12, fontSize: 15, outline: 'none', boxSizing: 'border-box', background: '#fff' }
+  const lbl: any = { display: 'block', fontSize: 13, fontWeight: 600, color: '#0f172a', marginBottom: 6 }
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault()
@@ -49,7 +49,7 @@ export default function ContentRequestForm({ defaultDetails, courses = [] }: { d
 
   if (done) {
     return (
-      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 14, padding: '20px 24px', color: '#16a34a', fontWeight: 700, fontSize: 15, textAlign: 'center' }}>
+      <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 16, padding: '20px 24px', color: '#059669', fontWeight: 700, fontSize: 15, textAlign: 'center' }}>
         ✅ Request submitted! We will add the content soon.
       </div>
     )
@@ -57,7 +57,7 @@ export default function ContentRequestForm({ defaultDetails, courses = [] }: { d
 
   return (
     <form onSubmit={handleSubmit} {...({ toolname: 'request_study_resource', tooldescription: 'Request a study resource that is not yet on CampusDeskAKTU — provides name, email and details of the content needed' } as any)} style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 10, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
+      {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14 }}>
         <div>
           <label htmlFor="cr-name" style={lbl}>Your Name *</label>

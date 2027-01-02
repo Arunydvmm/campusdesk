@@ -8,8 +8,8 @@ interface Semester { id: string; semester_number: number; name?: string; subject
 interface Course { id: string; name: string; code: string; semesters: Semester[] }
 
 const selStyle: any = {
-  flex: 1, minWidth: 140, padding: '12px 14px', borderRadius: 10,
-  border: '1.5px solid #e2e8f0', fontSize: 14, fontWeight: 600, color: '#1e293b',
+  flex: 1, minWidth: 140, padding: '12px 14px', borderRadius: 12,
+  border: '1.5px solid #e2e8f0', fontSize: 14, fontWeight: 600, color: '#0f172a',
   background: '#fff', cursor: 'pointer', outline: 'none', appearance: 'auto',
 }
 
@@ -48,24 +48,24 @@ export default function QuickFilter() {
       marginTop: -34, position: 'relative', zIndex: 20,
     }}>
       <div style={{
-        background: '#fff', borderRadius: 18, padding: '18px 20px',
+        background: '#fff', borderRadius: 16, padding: '18px 20px',
         border: '1.5px solid #e0e7ff',
         boxShadow: '0 12px 40px rgba(37,99,235,0.12)',
         display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap',
       }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 14, color: '#4f46e5', whiteSpace: 'nowrap' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 800, fontSize: 14, color: '#2563eb', whiteSpace: 'nowrap' }}>
           ⚡ Quick Jump
         </div>
         <select aria-label="Select course" value={courseId} onChange={e => { setCourseId(e.target.value); setSemId(''); setSubjectId('') }} style={selStyle}>
           <option value="">Select Course</option>
           {courses.map(c => <option key={c.id} value={c.id}>{c.code} — {c.name}</option>)}
         </select>
-        <span style={{ color: '#cbd5e1', fontWeight: 700 }}>→</span>
+        <span style={{ color: '#94a3b8', fontWeight: 700 }}>→</span>
         <select aria-label="Select semester" value={semId} onChange={e => { setSemId(e.target.value); setSubjectId('') }} style={selStyle} disabled={!course}>
           <option value="">Select Semester</option>
           {semesters.map(s => <option key={s.id} value={s.id}>Semester {s.semester_number}{s.name ? ` — ${s.name}` : ''}</option>)}
         </select>
-        <span style={{ color: '#cbd5e1', fontWeight: 700 }}>→</span>
+        <span style={{ color: '#94a3b8', fontWeight: 700 }}>→</span>
         <select aria-label="Select subject" value={subjectId} onChange={e => setSubjectId(e.target.value)} style={selStyle} disabled={!semester}>
           <option value="">Select Subject</option>
           {subjects.map(s => <option key={s.id} value={s.id}>{s.name}{s.code ? ` (${s.code})` : ''}</option>)}
@@ -74,7 +74,7 @@ export default function QuickFilter() {
           onClick={go}
           disabled={!semester}
           style={{
-            padding: '12px 24px', border: 'none', borderRadius: 10, cursor: semester ? 'pointer' : 'not-allowed',
+            padding: '12px 24px', border: 'none', borderRadius: 12, cursor: semester ? 'pointer' : 'not-allowed',
             background: semester ? 'linear-gradient(135deg,#2563eb,#4f46e5)' : '#e2e8f0',
             color: semester ? '#fff' : '#94a3b8', fontWeight: 800, fontSize: 14, whiteSpace: 'nowrap',
           }}
