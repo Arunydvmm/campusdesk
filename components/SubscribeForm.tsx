@@ -50,13 +50,15 @@ export default function SubscribeForm() {
   return (
     <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {error && <div style={{ background: '#fef2f2', border: '1px solid #fecaca', borderRadius: 12, padding: '12px 16px', color: '#dc2626', fontSize: 14 }}>⚠️ {error}</div>}
-      <div>
-        <label htmlFor="sub-name" style={lbl}>Your Name (optional)</label>
-        <input id="sub-name" name="sname" placeholder="Full name" style={inp} disabled={loading} />
-      </div>
-      <div>
-        <label htmlFor="sub-email" style={lbl}>Email *</label>
-        <input id="sub-email" name="email" type="email" required placeholder="you@example.com" style={inp} disabled={loading} />
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(180px,1fr))', gap: 14 }}>
+        <div>
+          <label htmlFor="sub-name" style={lbl}>Your Name (optional)</label>
+          <input id="sub-name" name="sname" placeholder="Full name" style={inp} disabled={loading} />
+        </div>
+        <div>
+          <label htmlFor="sub-email" style={lbl}>Email *</label>
+          <input id="sub-email" name="email" type="email" required placeholder="you@example.com" style={inp} disabled={loading} />
+        </div>
       </div>
       <button type="submit" disabled={loading} style={{ padding: '14px', background: 'linear-gradient(135deg,#059669,#10b981)', color: '#fff', fontWeight: 700, fontSize: 16, border: 'none', borderRadius: 12, cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
         {loading ? 'Subscribing…' : '🔔 Subscribe for Updates'}

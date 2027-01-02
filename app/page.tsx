@@ -536,11 +536,11 @@ export default async function HomePage() {
               </p>
             </div>
             <div className="cd-req-grid">
-              <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #e0e7ff', boxShadow: '0 2px 10px rgba(79,70,229,0.06)', minHeight: 520, display: 'flex', flexDirection: 'column' }}>
+              <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #e0e7ff', boxShadow: '0 2px 10px rgba(79,70,229,0.06)' }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>📥 Request Content</div>
                 <div style={{ flex: 1 }}><ContentRequestForm courses={displayCourses} /></div>
               </div>
-              <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #bbf7d0', boxShadow: '0 2px 10px rgba(16,185,129,0.06)', minHeight: 520, display: 'flex', flexDirection: 'column' }}>
+              <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #bbf7d0', boxShadow: '0 2px 10px rgba(16,185,129,0.06)' }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#059669', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>🔔 Get Recent Updates</div>
                 <p style={{ fontSize: 13, color: '#64748b', margin: '0 0 16px', lineHeight: 1.6 }}>
                   New PYQs, notes, lab manuals and notices — straight to your inbox. No spam, unsubscribe anytime.
