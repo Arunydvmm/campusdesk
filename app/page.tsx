@@ -9,6 +9,7 @@ import QuickFilter from '@/components/QuickFilter'
 import { AdSlot } from '@/components/AdSlot'
 import JsonLd from '@/components/JsonLd'
 import NavUser from '@/components/NavUser'
+import MobileNav from '@/components/MobileNav'
 import { getManifest, manifestResources, manifestToRow } from '@/lib/manifest'
 
 // ISR: page is cached and regenerated at most once per minute —
@@ -282,6 +283,7 @@ export default async function HomePage() {
             <Link href="/notices" className="cd-nav-link">Notices</Link>
             <NavUser />
           </div>
+          <MobileNav />
         </div>
       </nav>
 
