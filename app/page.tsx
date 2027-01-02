@@ -535,7 +535,7 @@ export default async function HomePage() {
                 Request missing content or subscribe for the latest updates — we notify you when it&apos;s live.
               </p>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(340px,1fr))', gap: 24 }}>
+            <div className="cd-req-grid">
               <div style={{ background: '#fff', borderRadius: 16, padding: '28px 26px', border: '1.5px solid #e0e7ff', boxShadow: '0 2px 10px rgba(79,70,229,0.06)', minHeight: 520, display: 'flex', flexDirection: 'column' }}>
                 <div style={{ fontSize: 13, fontWeight: 800, color: '#2563eb', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 16 }}>📥 Request Content</div>
                 <div style={{ flex: 1 }}><ContentRequestForm courses={displayCourses} /></div>
